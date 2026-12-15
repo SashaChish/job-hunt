@@ -1,0 +1,50 @@
+---
+import type { BoardYield } from '@/core/domain/summaries';
+
+interface Props {
+  boards: readonly BoardYield[];
+}
+
+const { boards } = Astro.props;
+---
+
+<div class="table-wrap">
+  <table class="data">
+    <thead>
+      <tr>
+        <th scope="col">Board</th>
+        <th scope="col" class="num">Listings, latest run</th>
+        <th scope="col" class="num">New, all days</th>
+        <th scope="col" class="num">Filtered out</th>
+        <th scope="col" class="num">Matches</th>
+        <th scope="col">State</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        boards.map((board) => (
+          <tr>
+            <td>{board.name}</td>
+            <td class="num">{board.problem ? '–' : board.listings}</td>
+            <td class="num">{board.newPostings}</td>
+            <td class="num">{board.filteredOut}</td>
+            <td class="num">{board.matches}</td>
+            <td>
+              {board.problem ? (
+                <span class="state">
+                  <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                    <circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5" />
+                    <path d="M7 3.5v4M7 9.6v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                  </svg>
+                  not read: {board.problem}
+                </span>
+              ) : (
+                'ok'
+              )}
+            </td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

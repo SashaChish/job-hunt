@@ -1,0 +1,286 @@
+---
+import { ROUTES } from '@/core/constants/routes';
+import { axisMax, axisTicks, formatTick } from '@/core/utils/axis';
+import { dayOfMonth, formatLongDate, formatShortDate } from '@/core/utils/formatDate';
+
+interface ChartSeries {
+  name: string;
+  /** One value per date; null when there is no run for that day. */
+  values: (number | null)[];
+}
+
+interface Props {
+  title: string;
+  /** Oldest first. */
+  dates: string[];
+  series: ChartSeries[];
+}
+
+const { title, dates, series } = Astro.props;
+
+const widestValue = Math.max(0, ...series.flatMap((item) => item.values.map((value) => value ?? 0)));
+const maximum = axisMax(widestValue);
+const ticks = axisTicks(maximum);
+
+const widestDateIndex = series[0]?.values.findIndex((value) => value === widestValue) ?? -1;
+const labelledSeriesIndex = series.findIndex((item) => item.values[widestDateIndex] === widestValue);
+const isLabelled = (dateIndex: number, seriesIndex: number): boolean =>
+  widestValue > 0 && dateIndex === widestDateIndex && seriesIndex === labelledSeriesIndex;
+
+const lastDateIndex = dates.length - 1;
+const hasLabel = (date: string, dateIndex: number): boolean =>
+  dateIndex === 0 || dateIndex === lastDateIndex || dayOfMonth(date) % 5 === 0;
+
+const tooltipFor = (date: string, dateIndex: number): string =>
+  [formatShortDate(date), ...series.map((item) => `${item.values[dateIndex] ?? '–'} ${item.name}`)].join('|');
+
+const percent = (value: number): string => `${(value / maximum) * 100}%`;
+---
+
+<figure class="chart">
+  <div class="chart-head">
+    <h3>{title}</h3>
+    {
+      series.length > 1 && (
+        <ul class="legend">
+          {series.map((item, seriesIndex) => (
+            <li>
+              <span class={`swatch series-${seriesIndex + 1}`} />
+              {item.name}
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+
+  <div class="plot">
+    <div class="bands">
+      {ticks.map((tick) => <span class="gridline" style={`--pos:${percent(tick)}`} />)}
+      {ticks.map((tick) => <span class="tick" style={`--pos:${percent(tick)}`}>{formatTick(tick)}</span>)}
+      {
+        dates.map((date, dateIndex) => (
+          <a
+            class="band"
+            href={ROUTES.day(date)}
+            data-tooltip={tooltipFor(date, dateIndex)}
+            aria-label={tooltipFor(date, dateIndex).replaceAll('|', ', ')}
+          >
+            <span class={`columns ${series.length > 1 ? 'with-gap' : ''}`}>
+              {series.map((item, seriesIndex) => {
+                const value = item.values[dateIndex];
+                return value !== null && <span class={`bar series-${seriesIndex + 1}`} style={`--share:${value / maximum}`} />;
+              })}
+            </span>
+            {series.map((item, seriesIndex) => {
+              const value = item.values[dateIndex] ?? 0;
+              return isLabelled(dateIndex, seriesIndex) && (
+                <span class="cap-label" style={`--top:${value / maximum}`}>{value}</span>
+              );
+            })}
+          </a>
+        ))
+      }
+    </div>
+    <div class="x-labels">
+      {dates.map((date, dateIndex) => <span>{hasLabel(date, dateIndex) ? formatShortDate(date) : ''}</span>)}
+    </div>
+  </div>
+
+  <details class="table-view">
+    <summary>Table view</summary>
+    <table class="data">
+      <thead>
+        <tr>
+          <th scope="col">Day</th>
+          {series.map((item) => <th scope="col" class="num">{item.name}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          dates.map((date, dateIndex) => (
+            <tr>
+              <td>{formatLongDate(date)}</td>
+              {series.map((item) => (
+                <td class="num">{item.values[dateIndex] ?? '–'}</td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </details>
+</figure>
+
+<style>
+  .chart {
+    margin: 0;
+  }
+
+  .chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin-bottom: 12px;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    color: var(--ink-secondary);
+    font-size: 12px;
+    list-style: none;
+  }
+
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .series-1 {
+    background: var(--series-1);
+  }
+
+  .series-2 {
+    background: var(--series-2);
+  }
+
+  .plot {
+    --plot-height: 170px;
+    --cap-room: 16px;
+    --max-bar: calc(var(--plot-height) - var(--cap-room));
+  }
+
+  /* One band per day; hover shows every value of that day and links to its page */
+  .bands {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: var(--plot-height);
+    margin-left: 36px;
+    border-bottom: 1px solid var(--axis);
+  }
+
+  .gridline {
+    position: absolute;
+    right: 0;
+    left: 0;
+    bottom: var(--pos);
+    height: 1px;
+    background: var(--grid);
+    pointer-events: none;
+  }
+
+  .tick {
+    position: absolute;
+    bottom: var(--pos);
+    left: -36px;
+    width: 28px;
+    color: var(--ink-secondary);
+    font-size: 11px;
+    text-align: right;
+    transform: translateY(50%);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .band {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    align-items: flex-end;
+    justify-content: center;
+    min-width: 0;
+    height: 100%;
+    padding: 0 1px;
+    border-radius: 6px;
+    text-decoration: none;
+  }
+
+  .band:hover,
+  .band:focus-visible {
+    background: var(--hover-wash);
+  }
+
+  .band:hover .bar {
+    filter: brightness(1.12);
+  }
+
+  /* Bars stay thin: at most 24px wide, with a 2px surface gap between two series */
+  .columns {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  .bar {
+    display: block;
+    width: min(14px, 100%);
+    height: calc(var(--share) * var(--max-bar));
+    border-radius: 4px 4px 0 0;
+  }
+
+  .columns.with-gap {
+    gap: 2px;
+  }
+
+  .columns.with-gap .bar {
+    width: calc((100% - 2px) / 2);
+    max-width: 12px;
+  }
+
+  /* Only the tallest bar carries its value */
+  .cap-label {
+    position: absolute;
+    bottom: calc(var(--top) * var(--max-bar) + 3px);
+    left: 50%;
+    color: var(--ink-secondary);
+    font-size: 11px;
+    transform: translateX(-50%);
+  }
+
+  .x-labels {
+    display: flex;
+    margin-left: 36px;
+    margin-top: 6px;
+  }
+
+  .x-labels > span {
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--ink-secondary);
+    font-size: 11px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .table-view {
+    margin-top: 10px;
+    font-size: 12px;
+  }
+
+  .table-view summary {
+    width: fit-content;
+    color: var(--ink-secondary);
+    cursor: pointer;
+  }
+</style>

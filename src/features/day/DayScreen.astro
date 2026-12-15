@@ -1,0 +1,68 @@
+---
+import { ROUTES } from '@/core/constants/routes';
+import type { Day } from '@/core/schemas/daySchema';
+import { loadDashboardData } from '@/core/store/dashboardData';
+import { formatDayDate } from '@/core/utils/formatDate';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BoardsTable from './BoardsTable.astro';
+import DayMatches from './DayMatches.astro';
+import FilteredOutGroups from './FilteredOutGroups.astro';
+
+interface Props {
+  day: Day;
+}
+
+const { day } = Astro.props;
+const { days, applications } = loadDashboardData();
+const dayIndex = days.findIndex(({ date }) => date === day.date);
+const newerDay = days[dayIndex - 1];
+const olderDay = days[dayIndex + 1];
+const unread = day.unread.map((line) => {
+  const separator = line.indexOf(': ');
+  return { name: line.slice(0, separator), reason: line.slice(separator + 2) };
+});
+const summary = [
+  day.first_run && 'First run: all currently open matches.',
+  `${day.checked} new postings checked.`,
+  day.other_titles > 0 && `Another ${day.other_titles} roles with other titles were ignored.`,
+].filter(Boolean);
+---
+
+<BaseLayout title={`Shortlist of ${formatDayDate(day.date)}`} section="history">
+  <div class="page-head">
+    <h1>{formatDayDate(day.date)}</h1>
+    <p>{summary.join(' ')} Updated at {day.updated}.</p>
+    <ul class="page-nav">
+      {olderDay !== undefined && <li><a href={ROUTES.day(olderDay.date)}>← {formatDayDate(olderDay.date)}</a></li>}
+      {newerDay !== undefined && <li><a href={ROUTES.day(newerDay.date)}>{formatDayDate(newerDay.date)} →</a></li>}
+      <li><a href={ROUTES.pdf(day.date)}>PDF of this report</a></li>
+    </ul>
+  </div>
+
+  {
+    day.warnings.length > 0 && (
+      <ul class="notice-list">
+        {day.warnings.map((warning) => (
+          <li class="notice">{warning}</li>
+        ))}
+      </ul>
+    )
+  }
+
+  <DayMatches day={day} applications={applications} />
+
+  {
+    day.rejected.length > 0 && (
+      <section class="card">
+        <h2>Filtered out<span class="count">{day.rejected.length}</span></h2>
+        <p class="section-note">Grouped by reason, the most common first. Open a group to see its roles.</p>
+        <FilteredOutGroups roles={day.rejected} />
+      </section>
+    )
+  }
+
+  <section class="card">
+    <h2>Boards</h2>
+    <BoardsTable boards={day.boards} unread={unread} />
+  </section>
+</BaseLayout>

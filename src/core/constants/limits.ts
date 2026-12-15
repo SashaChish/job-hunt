@@ -1,0 +1,6 @@
+export const MAX_NOTE_LENGTH = 500;
+export const MAX_ROLE_KEY_LENGTH = 300;
+export const MAX_STATUS_REQUEST_LENGTH = 2000;
+
+export const MIN_REJECTED_SEARCH_LENGTH = 2;
+export const REJECTED_SEARCH_LIMIT = 50;

@@ -1,43 +1,61 @@
-# Astro Starter Kit: Minimal
+# Job search dashboard
+
+Shows the history of the daily shortlist and tracks the application status of each role. One user, on one Mac.
+
+## Open it
 
 ```sh
-npm create astro@latest -- --template minimal
+cd ~/Documents/alex/job-search/job-hunt/dashboard
+pnpm dashboard
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+This starts a local server on `http://localhost:4321` and opens the browser. Stop it with `q` + Enter, or with `pnpm astro dev stop` from another terminal. It listens on localhost only.
 
-## 🚀 Project Structure
+## Pages
 
-Inside of your Astro project, you'll see the following folders and files:
+| Page | What it is for |
+|---|---|
+| Today | The inbox: every listed role without a status, newest first. Also a warning when the last run was not today or a board could not be read. |
+| Applications | Every role with a status, grouped by status. A role is flagged after seven days in one status. |
+| History | A day strip, charts per day, and what each board gave over every day. |
+| Search | The listed roles with filters. Typing two or more letters also searches the filtered-out roles and shows why each was dropped. |
+| `/day/YYYY-MM-DD` | The report of one day: the same content as the PDF, grouped reasons for the filtered-out roles, and the boards. |
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+## Where the data comes from
+
+- `../search-result/YYYY-MM-DD.json` is written by `find_jobs.py` on every run. Pages are rendered on request and read these files each time, so a new day shows up without a restart.
+- `../search-result/YYYY-MM-DD.pdf` is linked from each day page.
+- `data/applications.json` holds the status and note of each role, with the date the status was set. It is created on the first change and is not under version control.
+
+## Structure
+
+```
+src/
+  core/         Code with no UI, shared by every page
+    api/        Calls to the server
+    constants/  Statuses, limits, routes
+    domain/     Rules and calculations on the data
+    hooks/      React hooks
+    schemas/    Zod schemas of the files and of the API
+    store/      Reading and writing the files on disk
+    utils/      Formatting, search, chart axes
+  components/   UI used by more than one page, one folder per component
+  features/     One folder per page: its screen and the parts only it uses
+  layouts/      The page frame and the tooltip script
+  pages/        Routes; each page file only renders its screen
+  styles/       Tokens and styles shared by several components
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+A style, constant or helper used by one component lives next to it. Tests sit next to the code they cover.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+## Commands
 
-Any static assets, like images, can be placed in the `public/` directory.
+| Command | What it does |
+|---|---|
+| `pnpm dashboard` | Start the local server and open the browser |
+| `pnpm typecheck` | Type-check the project |
+| `pnpm lint` | Run ESLint |
+| `pnpm test:run` | Run the tests |
+| `pnpm build` | Build the production server into `dist/` |
 
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Node 22.23.4 or higher is required (`nvm use 22`).

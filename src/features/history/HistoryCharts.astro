@@ -1,0 +1,56 @@
+---
+import type { History } from '@/core/domain/history';
+import DayColumns from './DayColumns.astro';
+
+interface Props {
+  history: History;
+}
+
+const { history } = Astro.props;
+const { dates } = history;
+---
+
+<div class="charts">
+  <section class="card wide">
+    <DayColumns
+      title="New matches per day"
+      dates={dates}
+      series={[
+        { name: 'salary stated', values: history.valueOn(dates, ({ stated }) => stated) },
+        { name: 'salary not stated', values: history.valueOn(dates, ({ unstated }) => unstated) },
+      ]}
+    />
+  </section>
+  <section class="card">
+    <DayColumns
+      title="Filtered out per day"
+      dates={dates}
+      series={[{ name: 'filtered out', values: history.valueOn(dates, ({ rejected }) => rejected) }]}
+    />
+  </section>
+  <section class="card">
+    <DayColumns
+      title="Postings checked per day"
+      dates={dates}
+      series={[{ name: 'checked', values: history.valueOn(dates, ({ checked }) => checked) }]}
+    />
+  </section>
+</div>
+
+<style>
+  .charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 860px) {
+    .charts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

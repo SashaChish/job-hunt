@@ -1,0 +1,29 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { collectDroppedRoles, listedApplications } from '@/core/domain/roles';
+import { loadDashboardData } from '@/core/store/dashboardData';
+import { SearchBoard } from './SearchBoard';
+import { toDroppedRoleRows, toListedRoleRows } from './searchRows';
+
+const { days, roles, applications } = loadDashboardData();
+---
+
+<BaseLayout title="Search" section="search">
+  <div class="page-head">
+    <h1>Search</h1>
+    <p>Every listed role, with filters. Typing in the search also looks through the roles that were filtered out and shows why.</p>
+  </div>
+
+  {
+    roles.length > 0 ? (
+      <SearchBoard
+        client:load
+        roles={toListedRoleRows(roles)}
+        droppedRoles={toDroppedRoleRows(collectDroppedRoles(days))}
+        initialApplications={listedApplications(roles, applications)}
+      />
+    ) : (
+      <p class="section-note">No role has been listed yet.</p>
+    )
+  }
+</BaseLayout>

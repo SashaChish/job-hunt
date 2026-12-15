@@ -1,0 +1,76 @@
+---
+import { formatSalary } from '@/core/utils/formatRole';
+import { groupRejections } from '@/core/domain/rejectionGroups';
+import type { Rejected } from '@/core/schemas/daySchema';
+
+interface Props {
+  roles: readonly Rejected[];
+}
+
+const { roles } = Astro.props;
+const groups = groupRejections(roles);
+---
+
+<div class="groups">
+  {
+    groups.map((group) => (
+      <details class="group">
+        <summary>
+          <span class="reason">{group.name}</span>
+          <span class="count">{group.roles.length}</span>
+        </summary>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th scope="col">Board</th>
+                <th scope="col">Role</th>
+                <th scope="col">Company</th>
+                <th scope="col">Salary</th>
+              </tr>
+            </thead>
+            <tbody>
+              {group.roles.map((role) => (
+                <tr>
+                  <td>{role.source}</td>
+                  <td class="wrap">
+                    {role.url ? (
+                      <a href={role.url} target="_blank" rel="noopener noreferrer">
+                        {role.title} <span class="new-tab" aria-hidden="true">↗</span>
+                      </a>
+                    ) : (
+                      role.title
+                    )}
+                  </td>
+                  <td>{role.company}</td>
+                  <td>{formatSalary(role.contracts)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    ))
+  }
+</div>
+
+<style>
+  .groups {
+    display: grid;
+    gap: 8px;
+  }
+
+  .group summary {
+    color: var(--ink);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .group[open] summary {
+    margin-bottom: 8px;
+  }
+
+  .new-tab {
+    color: var(--ink-secondary);
+  }
+</style>

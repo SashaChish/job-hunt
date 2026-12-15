@@ -1,0 +1,79 @@
+---
+import '@/styles/global.css';
+import { ROUTES } from '@/core/constants/routes';
+
+const SECTIONS = [
+  { id: 'today', label: 'Today', href: ROUTES.today },
+  { id: 'applications', label: 'Applications', href: ROUTES.applications },
+  { id: 'history', label: 'History', href: ROUTES.history },
+  { id: 'search', label: 'Search', href: ROUTES.search },
+] as const;
+
+type Section = (typeof SECTIONS)[number]['id'];
+
+interface Props {
+  title: string;
+  section: Section;
+}
+
+const { title, section } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <span class="brand">Job search</span>
+      <nav aria-label="Main">
+        {SECTIONS.map((item) => <a href={item.href} aria-current={item.id === section ? 'page' : undefined}>{item.label}</a>)}
+      </nav>
+    </header>
+    <main class="page">
+      <slot />
+    </main>
+    <script>
+      import './tooltip';
+    </script>
+  </body>
+</html>
+
+<style>
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 16px 24px;
+  }
+
+  .brand {
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  nav {
+    display: flex;
+    gap: 4px;
+  }
+
+  nav a {
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: var(--ink-secondary);
+    text-decoration: none;
+  }
+
+  nav a[aria-current='page'] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+</style>

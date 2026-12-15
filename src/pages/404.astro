@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { ROUTES } from '@/core/constants/routes';
+
+Astro.response.status = 404;
+---
+
+<BaseLayout title="Not found" section="today">
+  <div class="page-head">
+    <h1>Not found</h1>
+    <p>There is no report for this address.</p>
+    <ul class="page-nav">
+      <li><a href={ROUTES.today}>Back to Today</a></li>
+    </ul>
+  </div>
+</BaseLayout>

@@ -1,0 +1,138 @@
+---
+import { ROUTES } from '@/core/constants/routes';
+import { formatShortDate, shortMonth } from '@/core/utils/formatDate';
+
+interface Props {
+  /** Oldest first. */
+  dates: string[];
+  matchesByDate: Map<string, number>;
+  /** Days with a PDF but no day file. */
+  pdfDates: readonly string[];
+}
+
+const { dates, matchesByDate, pdfDates } = Astro.props;
+
+const UPPER_BOUNDS: [number, string][] = [[2, 'level-1'], [5, 'level-2'], [9, 'level-3'], [Infinity, 'level-4']];
+
+const levelFor = (count: number): string => UPPER_BOUNDS.find(([upperBound]) => count <= upperBound)?.[1] ?? '';
+
+const cellLabel = (date: string, dateIndex: number): string => {
+  const showsMonth = dateIndex === 0 || date.endsWith('-01');
+  return `${formatShortDate(date)}${showsMonth ? ` ${shortMonth(date)}` : ''}`;
+};
+
+const matchesText = (count: number): string => `${count} ${count === 1 ? 'match' : 'matches'}`;
+---
+
+<nav class="day-strip" aria-label="Tracked days">
+  <ol>
+    {
+      dates.map((date, dateIndex) => {
+        const matches = matchesByDate.get(date) ?? 0;
+        const label = cellLabel(date, dateIndex);
+
+        if (matchesByDate.has(date)) {
+          return (
+            <li>
+              <a
+                class={`day-cell ${levelFor(matches)}`}
+                href={ROUTES.day(date)}
+                data-tooltip={`${label}|${matchesText(matches)}`}
+                aria-label={`${label}: ${matchesText(matches)}`}
+              >
+                <span>{label}</span>
+                <span class="day-count">{matches}</span>
+              </a>
+            </li>
+          );
+        }
+
+        if (pdfDates.includes(date)) {
+          return (
+            <li>
+              <a class="day-cell" href={ROUTES.pdf(date)} data-tooltip={`${label}|PDF report only`} aria-label={`${label}: PDF report only`}>
+                <span>{label}</span>
+                <span class="day-count">PDF</span>
+              </a>
+            </li>
+          );
+        }
+
+        return (
+          <li>
+            <span class="day-cell no-run" data-tooltip={`${label}|– no run recorded`} aria-label={`${label}: no run recorded`}>
+              <span>{label}</span>
+              <span class="day-count">–</span>
+            </span>
+          </li>
+        );
+      })
+    }
+  </ol>
+</nav>
+
+<style>
+  .day-strip {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  ol {
+    display: flex;
+    gap: 4px;
+    min-width: max-content;
+    margin: 0;
+    padding: 2px;
+    list-style: none;
+  }
+
+  .day-cell {
+    --cell-fill: transparent;
+    display: grid;
+    gap: 2px;
+    justify-items: center;
+    min-width: 54px;
+    padding: 8px 6px;
+    border-radius: 8px;
+    background: var(--cell-fill);
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--ink);
+    font-size: 12px;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  a.day-cell:hover {
+    box-shadow: inset 0 0 0 1px var(--axis);
+  }
+
+  .day-count {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .no-run {
+    color: var(--ink-secondary);
+  }
+
+  /* More matches, a darker step of one hue; the count is printed, so the colour only repeats it. */
+  .level-1 {
+    --cell-fill: var(--seq-1);
+    color: var(--ink-on-light-fill);
+  }
+
+  .level-2 {
+    --cell-fill: var(--seq-2);
+    color: var(--ink-on-light-fill);
+  }
+
+  .level-3 {
+    --cell-fill: var(--seq-3);
+    color: #ffffff;
+  }
+
+  .level-4 {
+    --cell-fill: var(--seq-4);
+    color: #ffffff;
+  }
+</style>

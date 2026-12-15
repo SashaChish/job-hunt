@@ -1,0 +1,51 @@
+import { FOLLOW_UP_AFTER_DAYS } from '@/core/constants/followUp';
+import { isWaitingTooLong } from '@/core/domain/followUp';
+import { useApplications } from '@/core/hooks/useApplications';
+import type { Applications } from '@/core/schemas/applicationSchema';
+import type { ApplicationItem } from './applicationItems';
+import { ClosedStatusGroups } from './ClosedStatusGroups';
+import { OpenStatusGroups } from './OpenStatusGroups';
+import { splitByState, statusGroupId, type StatusGroup } from './statusGroups';
+import { StatusSummary } from './StatusSummary';
+import './applications-board.css';
+
+const toSummaryLink = ({ status, label, items }: StatusGroup) => ({
+  status,
+  label,
+  count: items.length,
+  anchor: `#${statusGroupId(status)}`,
+});
+
+interface ApplicationsBoardProps {
+  items: ApplicationItem[];
+  initialApplications: Applications;
+}
+
+export const ApplicationsBoard = ({ items, initialApplications }: ApplicationsBoardProps) => {
+  const editor = useApplications(initialApplications);
+  const { applications, errorMessage } = editor;
+  const { open, closed } = splitByState(items, applications);
+  const groups = [...open, ...closed];
+  const waitingCount = Object.values(applications).filter((application) => isWaitingTooLong(application)).length;
+
+  return (
+    <div className="applications-board">
+      {errorMessage !== '' && (
+        <p className="notice" role="alert">
+          {errorMessage}
+        </p>
+      )}
+      {waitingCount > 0 && (
+        <p className="notice" role="status">
+          {waitingCount} {waitingCount === 1 ? 'role has' : 'roles have'} been waiting {FOLLOW_UP_AFTER_DAYS} days or more.
+        </p>
+      )}
+      {groups.length === 0 && <p className="section-note">No role has a status yet. Set one on the Today page.</p>}
+      {groups.length > 1 && (
+        <StatusSummary links={groups.map(toSummaryLink)} />
+      )}
+      <OpenStatusGroups groups={open} editor={editor} />
+      <ClosedStatusGroups groups={closed} editor={editor} />
+    </div>
+  );
+};

@@ -1,0 +1,26 @@
+---
+import { FOLLOW_UP_AFTER_DAYS } from '@/core/constants/followUp';
+import { ROUTES } from '@/core/constants/routes';
+
+interface Props {
+  hasRoles: boolean;
+  inProgress: number;
+  waiting: number;
+}
+
+const { hasRoles, inProgress, waiting } = Astro.props;
+const isSingle = inProgress === 1;
+---
+
+{
+  hasRoles && (
+    <section class="card">
+      <h2>Applications</h2>
+      <p class="section-note">
+        {inProgress} {isSingle ? 'role is' : 'roles are'} in progress.
+        {waiting > 0 && ` ${waiting} ${waiting === 1 ? 'has' : 'have'} been waiting ${FOLLOW_UP_AFTER_DAYS} days or more.`}
+      </p>
+      <a href={ROUTES.applications}>Go to Applications</a>
+    </section>
+  )
+}

@@ -1,0 +1,52 @@
+.applications-board {
+  display: grid;
+  gap: 16px;
+}
+
+.applications-board .notice[role='alert'] {
+  border-left-color: var(--critical);
+}
+
+.status-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.status-summary a {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.closed-group summary {
+  color: var(--ink-secondary);
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.closed-group[open] summary {
+  margin-bottom: 12px;
+}
+
+.applications-board .state {
+  margin-top: 2px;
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.applications-board .state svg {
+  color: var(--warning);
+}
+
+.note-cell {
+  min-width: 180px;
+}

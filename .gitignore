@@ -22,3 +22,11 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# application status written by the dashboard
+data/
+
+# Claude
+.claude
+.serena
+CLAUDE.md

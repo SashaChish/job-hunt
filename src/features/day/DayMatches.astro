@@ -1,0 +1,46 @@
+---
+import MatchCard from '@/components/MatchCard/MatchCard.astro';
+import { byReportOrder } from '@/core/domain/reportOrder';
+import { roleKey } from '@/core/domain/roleKey';
+import type { Day } from '@/core/schemas/daySchema';
+import type { Applications } from '@/core/schemas/applicationSchema';
+
+interface Props {
+  day: Day;
+  applications: Applications;
+}
+
+const { day, applications } = Astro.props;
+const matches = day.matches.toSorted(byReportOrder);
+const stated = matches.filter((match) => match.salary_from !== null);
+const unstated = matches.filter((match) => match.salary_from === null);
+---
+
+<section class="card">
+  <h2>Matches<span class="count">{matches.length}</span></h2>
+  {matches.length === 0 && <p class="section-note">No new vacancy matched on this day.</p>}
+  {
+    stated.map((match) => (
+      <MatchCard match={match} roleKey={roleKey(match.identity)} application={applications[roleKey(match.identity)] ?? null} />
+    ))
+  }
+  {
+    unstated.length > 0 && (
+      <>
+        <h3 class="subsection">Salary not stated</h3>
+        {unstated.map((match) => (
+          <MatchCard match={match} roleKey={roleKey(match.identity)} application={applications[roleKey(match.identity)] ?? null} />
+        ))}
+      </>
+    )
+  }
+</section>
+
+<style>
+  .subsection {
+    margin: 18px 0 10px;
+    color: var(--ink-secondary);
+    font-size: 13px;
+    font-weight: 600;
+  }
+</style>

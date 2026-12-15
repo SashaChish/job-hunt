@@ -1,0 +1,13 @@
+.job-link-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.new-tab {
+  margin-left: 2px;
+  color: var(--ink-secondary);
+}

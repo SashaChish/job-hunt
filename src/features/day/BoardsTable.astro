@@ -1,0 +1,54 @@
+---
+import type { Board } from '@/core/schemas/daySchema';
+
+interface Props {
+  boards: readonly Board[];
+  /** Boards that could not be read, with the reason. */
+  unread: readonly { name: string; reason: string }[];
+}
+
+const { boards, unread } = Astro.props;
+---
+
+<div class="table-wrap">
+  <table class="data">
+    <thead>
+      <tr>
+        <th scope="col">Board</th>
+        <th scope="col" class="num">Listings read</th>
+        <th scope="col" class="num">New today</th>
+        <th scope="col">Note</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        boards.map((board) => (
+          <tr>
+            <td>{board.name}</td>
+            <td class="num">{board.listings}</td>
+            <td class="num">{board.fresh}</td>
+            <td>{board.notes.join('; ')}</td>
+          </tr>
+        ))
+      }
+      {
+        unread.map((board) => (
+          <tr>
+            <td>{board.name}</td>
+            <td class="num">–</td>
+            <td class="num">–</td>
+            <td>
+              <span class="state">
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                  <circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.5" />
+                  <path d="M7 3.5v4M7 9.6v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+                could not be read: {board.reason}
+              </span>
+            </td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>

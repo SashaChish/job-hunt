@@ -1,0 +1,24 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { loadDashboardData } from '@/core/store/dashboardData';
+import { listedApplications } from '@/core/domain/roles';
+import { toApplicationItems } from './applicationItems';
+import { ApplicationsBoard } from './ApplicationsBoard';
+
+const { roles, applications } = loadDashboardData();
+---
+
+<BaseLayout title="Applications" section="applications">
+  <div class="page-head">
+    <h1>Applications</h1>
+    <p>Every role with a status, grouped by where it stands. The role that has waited longest comes first.</p>
+  </div>
+
+  {
+    roles.length > 0 ? (
+      <ApplicationsBoard client:load items={toApplicationItems(roles)} initialApplications={listedApplications(roles, applications)} />
+    ) : (
+      <p class="section-note">No role has been listed yet.</p>
+    )
+  }
+</BaseLayout>

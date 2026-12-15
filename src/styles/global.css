@@ -1,0 +1,289 @@
+/*
+ * Shared by several components: design tokens, the page frame, cards, notices, tables and form controls.
+ * Styles of one component live next to it.
+ * Chart and ink values come from the data-viz reference palette; dark values are chosen for the dark surface.
+ */
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.1);
+  --hover-wash: rgba(11, 11, 11, 0.05);
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --link: #1b64be;
+  --critical: #dc3c3d;
+  --warning: #f18a59;
+  --seq-1: #b6d5f8;
+  --seq-2: #6aabf1;
+  --seq-3: #257de0;
+  --seq-4: #1757ac;
+  --ink-on-light-fill: #191919;
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-secondary: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.1);
+    --hover-wash: rgba(255, 255, 255, 0.07);
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --link: #6aabf1;
+    --seq-3: #338ced;
+    --seq-4: #1b64be;
+    --ink-on-light-fill: #0b0b0b;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.5 var(--font);
+}
+
+a {
+  color: var(--link);
+}
+
+:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+}
+
+/* Page frame */
+.page {
+  display: grid;
+  gap: 16px;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 4px 24px 48px;
+}
+
+.page-head h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.page-head p {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.page-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cards */
+.card {
+  min-width: 0;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.count {
+  margin-left: 6px;
+  color: var(--ink-secondary);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.section-note {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.card h2 + .section-note {
+  margin: -6px 0 12px;
+}
+
+/* Notices */
+.notice-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notice {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--warning);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.notice svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--warning);
+}
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data th {
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid var(--axis);
+  color: var(--ink-secondary);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.data th.num {
+  text-align: right;
+}
+
+.data td {
+  padding: 7px 12px 7px 0;
+  border-bottom: 1px solid var(--grid);
+  vertical-align: top;
+}
+
+.data tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data tbody tr:hover {
+  background: var(--hover-wash);
+}
+
+.data .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.data .nowrap {
+  white-space: nowrap;
+}
+
+.data .wrap {
+  min-width: 180px;
+}
+
+.data .sort-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cell-title {
+  font-weight: 600;
+}
+
+.cell-secondary {
+  color: var(--ink-secondary);
+}
+
+/* Form controls */
+.select,
+.text-input {
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--axis);
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+}
+
+.text-input {
+  width: 100%;
+}
+
+/* State marks: a colour with an icon and a label, never colour alone */
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.state svg {
+  flex: none;
+  color: var(--critical);
+}
+
+.data td:has(> .state) {
+  padding-left: 8px;
+}
+
+/* Tooltip of charts and day cells */
+.tooltip {
+  position: fixed;
+  z-index: 10;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--page);
+  font-size: 12px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.tooltip-category {
+  opacity: 0.75;
+}
+
+.tooltip strong {
+  font-weight: 650;
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 4px 14px 40px;
+  }
+
+  .site-header {
+    padding: 12px 14px;
+  }
+}

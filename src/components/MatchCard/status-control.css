@@ -1,0 +1,17 @@
+.status-control {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.status-control-label {
+  margin-right: 6px;
+  color: var(--ink-secondary);
+}
+
+.status-control-message {
+  color: var(--critical);
+  font-size: 12px;
+}

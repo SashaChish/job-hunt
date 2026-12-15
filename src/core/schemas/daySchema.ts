@@ -1,0 +1,62 @@
+import { z } from 'zod';
+
+const identitySchema = z.object({
+  company: z.string(),
+  tokens: z.array(z.string()),
+  levels: z.array(z.string()),
+});
+
+/** A listed role as find_jobs.py stores it: what is shown, and what tells it apart from other roles. */
+export const matchSchema = z.object({
+  source: z.string(),
+  title: z.string(),
+  company: z.string(),
+  work_mode: z.string().nullable(),
+  cities: z.array(z.string()),
+  contracts: z.array(z.string()),
+  matched: z.array(z.string()),
+  missing: z.array(z.string()),
+  notes: z.array(z.string()),
+  salary_from: z.number().nullable(),
+  is_polish: z.boolean(),
+  seniorities: z.array(z.string()),
+  posted_on: z.string().nullable(),
+  links: z.array(z.tuple([z.string(), z.string()])),
+  identity: identitySchema,
+});
+
+/** The URL was not stored for filtered-out roles before the evening of 2026-12-15. */
+const rejectedSchema = z.object({
+  source: z.string(),
+  title: z.string(),
+  company: z.string(),
+  contracts: z.array(z.string()),
+  reason: z.string(),
+  url: z.string().nullable().optional(),
+});
+
+const boardSchema = z.object({
+  name: z.string(),
+  listings: z.number(),
+  fresh: z.number().default(0),
+  notes: z.array(z.string()),
+});
+
+export const daySchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  first_run: z.boolean(),
+  matches: z.array(matchSchema),
+  rejected: z.array(rejectedSchema),
+  other_titles: z.number(),
+  checked: z.number(),
+  boards: z.array(boardSchema),
+  warnings: z.array(z.string()),
+  unread: z.array(z.string()),
+  updated: z.string(),
+});
+
+export type Day = z.infer<typeof daySchema>;
+export type Match = z.infer<typeof matchSchema>;
+export type Rejected = z.infer<typeof rejectedSchema>;
+export type Identity = z.infer<typeof identitySchema>;
+export type Board = z.infer<typeof boardSchema>;

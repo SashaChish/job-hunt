@@ -1,0 +1,10 @@
+---
+import DayScreen from '@/features/day/DayScreen.astro';
+import { loadDashboardData } from '@/core/store/dashboardData';
+
+const { date = '' } = Astro.params;
+const day = loadDashboardData().days.find(({ date: dayDate }) => dayDate === date);
+if (!day) return Astro.rewrite('/404');
+---
+
+<DayScreen day={day} />
