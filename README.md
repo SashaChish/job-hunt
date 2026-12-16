@@ -66,14 +66,15 @@ src/
     script/     Starting find_jobs.py and managing its schedule
     store/      Reading and writing the files on disk
     utils/      Formatting, search, chart axes
-  components/   UI used by more than one page, one folder per component
-  features/     One folder per page: its screen and the parts only it uses
+  components/   General UI controls and UI used by more than one page, one folder per component
+  features/     One folder per page, split by kind
+    <page>/     index.ts (the screen), then as far as the page needs them: components/, hooks/, utils/, types/, constants/, styles/
   layouts/      The page frame and the tooltip script
   pages/        Routes; each page file only renders its screen
   styles/       Tokens and styles shared by several components
 ```
 
-A style, constant or helper used by one component lives next to it. Tests sit next to the code they cover.
+Inside a feature, each part goes into the folder of its kind, and the page imports its screen from the feature's `index.ts`. A style or helper used by one shared component lives next to it. Tests sit next to the code they cover.
 
 ## Commands
 
