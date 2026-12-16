@@ -1,0 +1,9 @@
+.save-message {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.save-message-error {
+  color: var(--critical);
+}

@@ -1,0 +1,23 @@
+.string-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.string-list-row {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.string-list-row .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.string-list-row .button {
+  padding: 4px 10px;
+}

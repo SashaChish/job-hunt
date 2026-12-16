@@ -1,0 +1,82 @@
+.settings-board {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+.settings-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.settings-form,
+.settings-fields {
+  display: grid;
+  gap: 14px;
+}
+
+.settings-board-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px 16px;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.settings-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.settings-state svg {
+  flex: none;
+}
+
+.settings-state[data-state='running'] svg,
+.settings-state[data-state='interrupted'] svg {
+  color: var(--warning);
+}
+
+.settings-state[data-state='failed'] svg {
+  color: var(--critical);
+}
+
+.settings-subheading {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-history {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+}
+
+.settings-history li {
+  display: grid;
+  grid-template-columns: minmax(96px, 130px) 1fr;
+  gap: 1px 12px;
+}
+
+.settings-history-detail {
+  color: var(--ink-secondary);
+}
+
+.settings-run .settings-time {
+  width: 110px;
+}

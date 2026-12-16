@@ -5,12 +5,14 @@ Listing rules run on every new posting; each role that passes is then checked
 against its own job page (required skills, years, language). Postings already
 judged are skipped via state/seen.json; each day's result goes to YYYY-MM-DD.pdf and YYYY-MM-DD.json (what the
 dashboard shows). The report they are written from is kept in seen.json for the current day only, so a later run
-the same day updates that one PDF and that one JSON.
+the same day updates that one PDF and that one JSON. One run at a time; how each went is recorded in state/runs.json.
 """
 import argparse
 import datetime
+import fcntl
 import http.client
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -24,10 +26,21 @@ import sources
 BASE_DIR = Path(__file__).resolve().parent.parent
 ROLE_MEMORY_DAYS = 90
 DETAIL_REQUEST_PAUSE_SECONDS = 1
+RUNS_KEPT = 30
+LOCK_NAME = "find_jobs.lock"
+RUNS_NAME = "runs.json"
+
+
+class RunFailed(Exception):
+    """A run that stops before anything is written; the message is the reason, for stderr and the run record."""
+
+
 # What a board can fail with: a connection problem, or a page in a shape the readers do not expect.
 NETWORK_ERRORS = (
     urllib.error.URLError, TimeoutError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError, IndexError, OSError,
 )
+# What a run stops for: a rule that keeps it from writing anything, or any of the board errors above.
+RUN_ERRORS = (RunFailed, *NETWORK_ERRORS)
 TABLE_HEADING = ["| Board | Salary | Role | Company | Mode | CV match | Notes | Link |", "|---|---|---|---|---|---|---|---|"]
 DROP_HEADING = ["| Board | Role | Company | Salary | Why not |", "|---|---|---|---|---|"]
 
@@ -59,6 +72,73 @@ def save_json(path, data):
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(data, indent=1), encoding="utf-8")
     temporary.replace(path)
+
+
+def now_text():
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def acquire_lock(state_dir):
+    """The run lock as an open file, or None when another run holds it. The lock ends when the file is closed."""
+    handle = os.open(state_dir / LOCK_NAME, os.O_CREAT | os.O_RDWR, 0o644)
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        os.close(handle)
+        return None
+    return handle
+
+
+def load_runs(state_dir):
+    """The recorded runs, oldest first. A file that cannot be read is started again: the record must never keep the search from running."""
+    path = state_dir / RUNS_NAME
+    if not path.exists():
+        return []
+    try:
+        runs = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        runs = None
+    if not isinstance(runs, list):
+        print(f"Warning: {RUNS_NAME} could not be read and is started again", file=sys.stderr)
+        return []
+    return [run for run in runs if isinstance(run, dict)]
+
+
+def save_runs(state_dir, runs):
+    """Write the records. A failure here is reported but does not fail the search."""
+    try:
+        save_json(state_dir / RUNS_NAME, runs)
+    except OSError as error:
+        print(f"Warning: {RUNS_NAME} could not be written: {error}", file=sys.stderr)
+
+
+def open_run(state_dir, runs):
+    """Start this run's record and return the records with it, newest last.
+
+    Holding the lock proves no other run exists, so a record still "running" belongs to a process that is gone
+    and is closed as interrupted. Its ended_at stays empty because nobody saw it end.
+    """
+    for run in runs:
+        if run.get("outcome") == "running":
+            run.update(outcome="interrupted", detail="the process was killed or the Mac was restarted")
+    record = {"started_at": now_text(), "pid": os.getpid(), "ended_at": "", "outcome": "running", "detail": ""}
+    runs = runs[-(RUNS_KEPT - 1):] + [record]
+    save_runs(state_dir, runs)
+    return runs, record
+
+
+def close_run(state_dir, runs, record, outcome, detail):
+    record.update(outcome=outcome, detail=detail, ended_at=now_text())
+    save_runs(state_dir, runs)
+
+
+def enabled_sources(config):
+    """The boards a run reads, in the order of SOURCES: every board not switched off in "disabled_boards"."""
+    disabled = config.get("disabled_boards", [])
+    unknown = [name for name in disabled if name not in sources.SOURCES]
+    if unknown:
+        raise RunFailed("settings/config.json switches off board(s) the script does not know: " + ", ".join(unknown))
+    return {name: source for name, source in sources.SOURCES.items() if name not in disabled}
 
 
 def load_exchange_rates(state_dir, config):
@@ -173,9 +253,9 @@ def match_ratio(role):
 
 
 def collect_new_roles(config, memory, is_first_run, today):
-    """Run every board; a board that cannot be read is reported without stopping the others."""
+    """Run every enabled board; a board that cannot be read is reported without stopping the others."""
     roles, rejected, other_titles, unread_boards, boards = [], [], 0, [], []
-    for source_name, source in sources.SOURCES.items():
+    for source_name, source in enabled_sources(config).items():
         try:
             board_roles, board_rejected, listed_ids, rejected_ids, board = assess_source(
                 source_name, source, config, memory, is_first_run, today
@@ -467,11 +547,13 @@ def rewrite_today_pdf(base_dir):
 
 
 def run(base_dir):
+    """Search the enabled boards and write the day's files. Returns the headline; raises RunFailed when nothing can be written."""
     config = json.loads((base_dir / "settings" / "config.json").read_text(encoding="utf-8"))
     missing = [name for name in sources.SETTINGS_KEYS if name not in config]
     if missing:
-        print("Shortlist failed, nothing was changed: settings/config.json lacks the setting(s) " + ", ".join(missing), file=sys.stderr)
-        return 1
+        raise RunFailed("settings/config.json lacks the setting(s) " + ", ".join(missing))
+    if not enabled_sources(config):
+        raise RunFailed("every board is switched off in disabled_boards in settings/config.json")
     today = datetime.date.today()
     state_dir = base_dir / "state"
     state_dir.mkdir(exist_ok=True)
@@ -483,9 +565,8 @@ def run(base_dir):
     settings = dict(config, exchange_rates=load_exchange_rates(state_dir, config))
 
     roles, rejected, other_titles, unread_boards, boards = collect_new_roles(settings, memory, is_first_run, today)
-    if len(unread_boards) == len(sources.SOURCES):
-        print("Shortlist failed, nothing was changed: " + "; ".join(unread_boards), file=sys.stderr)
-        return 1
+    if len(unread_boards) == len(enabled_sources(config)):
+        raise RunFailed("; ".join(unread_boards))
     warnings = board_warnings(boards)
     checked_posting_count = len(memory["postings"]) - len(posting_ids) + len(memory["dismissed"]) - len(dismissed)
 
@@ -520,16 +601,49 @@ def run(base_dir):
         for role, reason in rejected:
             print(f"- [{role['source']}] {role['title']} — {role['company']} — {reason}")
     if not new_roles:
+        headline = f"No new matches. {checked_posting_count} new postings checked."
         state = "today's PDF left unchanged" if not written else "today's PDF updated"
-        print(f"No new matches. {checked_posting_count} new postings checked. {state}")
+        print(f"{headline} {state}")
+    else:
+        stated, unstated = split_by_salary_disclosure(new_roles)
+        headline = f"{len(stated)} new match{'es' if len(stated) != 1 else ''} and {len(unstated)} with no stated salary"
+        print(headline)
+        print("\n".join(summary_lines(role) for role in stated))
+        if unstated:
+            print("Salary not stated (not checked against the floor):")
+            print("\n".join(summary_lines(role) for role in unstated))
+    if unread_boards:
+        headline += " Could not read: " + ", ".join(line.partition(":")[0] for line in unread_boards) + "."
+    return headline
+
+
+def run_recorded(base_dir):
+    """run() under the run lock, with a record of how it went in state/runs.json. Returns the exit code."""
+    state_dir = base_dir / "state"
+    state_dir.mkdir(exist_ok=True)
+    lock = acquire_lock(state_dir)
+    if lock is None:
+        print("Shortlist skipped, nothing was changed: another run is still in progress.", file=sys.stderr)
+        return 1
+    try:
+        runs, record = open_run(state_dir, load_runs(state_dir))
+        try:
+            headline = run(base_dir)
+        except RUN_ERRORS as error:
+            reason = str(error) if isinstance(error, RunFailed) else f"{type(error).__name__}: {error}"
+            close_run(state_dir, runs, record, "failed", reason)
+            print(f"Shortlist failed, nothing was changed: {reason}", file=sys.stderr)
+            return 1
+        except KeyboardInterrupt:
+            close_run(state_dir, runs, record, "interrupted", "stopped from the keyboard")
+            return 130
+        except Exception as error:
+            close_run(state_dir, runs, record, "failed", f"{type(error).__name__}: {error}")
+            raise
+        close_run(state_dir, runs, record, "ok", headline)
         return 0
-    stated, unstated = split_by_salary_disclosure(new_roles)
-    print(f"{len(stated)} new match{'es' if len(stated) != 1 else ''} and {len(unstated)} with no stated salary")
-    print("\n".join(summary_lines(role) for role in stated))
-    if unstated:
-        print("Salary not stated (not checked against the floor):")
-        print("\n".join(summary_lines(role) for role in unstated))
-    return 0
+    finally:
+        os.close(lock)
 
 
 def main():
@@ -540,11 +654,7 @@ def main():
     args = parser.parse_args()
     if args.pdf_only:
         return rewrite_today_pdf(args.base_dir)
-    try:
-        return run(args.base_dir)
-    except NETWORK_ERRORS as error:
-        print(f"Shortlist failed, nothing was changed: {type(error).__name__}: {error}", file=sys.stderr)
-        return 1
+    return run_recorded(args.base_dir)
 
 
 if __name__ == "__main__":

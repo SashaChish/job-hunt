@@ -1,3 +1,4 @@
+import { PillLink } from '@/components/PillLink/PillLink';
 import type { Status } from '@/core/constants/applicationStatuses';
 
 interface StatusSummaryLink {
@@ -16,10 +17,7 @@ export const StatusSummary = ({ links }: StatusSummaryProps) => (
   <ul className="status-summary">
     {links.map((link) => (
       <li key={link.status}>
-        <a href={link.anchor}>
-          {link.label}
-          <span className="count">{link.count}</span>
-        </a>
+        <PillLink href={link.anchor} label={link.label} count={link.count} />
       </li>
     ))}
   </ul>

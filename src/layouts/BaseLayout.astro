@@ -7,6 +7,7 @@ const SECTIONS = [
   { id: 'applications', label: 'Applications', href: ROUTES.applications },
   { id: 'history', label: 'History', href: ROUTES.history },
   { id: 'search', label: 'Search', href: ROUTES.search },
+  { id: 'settings', label: 'Settings', href: ROUTES.settings },
 ] as const;
 
 type Section = (typeof SECTIONS)[number]['id'];
@@ -61,6 +62,7 @@ const { title, section } = Astro.props;
 
   nav {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
   }
 

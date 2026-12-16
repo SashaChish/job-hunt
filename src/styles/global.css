@@ -240,6 +240,21 @@ table.data {
   width: 100%;
 }
 
+/* A labelled control. A fieldset brings its own border, padding and margin. */
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field-label {
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
 /* State marks: a colour with an icon and a label, never colour alone */
 .state {
   display: inline-flex;

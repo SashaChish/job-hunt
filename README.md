@@ -1,6 +1,6 @@
 # Job search dashboard
 
-Shows the history of the daily shortlist and tracks the application status of each role. One user, on one Mac.
+Shows the history of the daily shortlist, tracks the application status of each role, and runs the shortlist. One user, on one Mac.
 
 ## Open it
 
@@ -20,6 +20,25 @@ This starts a local server on `http://localhost:4321` and opens the browser. Sto
 | History | A day strip, charts per day, and what each board gave over every day. |
 | Search | The listed roles with filters. Typing two or more letters also searches the filtered-out roles and shows why each was dropped. |
 | `/day/YYYY-MM-DD` | The report of one day: the same content as the PDF, grouped reasons for the filtered-out roles, and the boards. |
+| Settings | Starts the shortlist, sets the time of the daily run, switches boards on and off, and edits what the script looks for. |
+
+## Running the shortlist
+
+Open Settings and press **Run now**. The page shows that the run is going on, and then how it went: the boards it read, what it found, or why it stopped.
+
+To have macOS start it every day, switch **Daily schedule** on and set a time. The page writes a LaunchAgent (a small file in `~/Library/LaunchAgents`), so the run also happens when the dashboard is closed. If the Mac is asleep at that time, the run starts when it wakes.
+
+The same can be done by hand:
+
+```sh
+python3 script/find_jobs.py
+```
+
+Two runs never overlap: a second one that starts while the first is still going is skipped.
+
+## What the script looks for
+
+`settings/config.json` holds the rules. The Settings page edits the ones that change the results: search terms, location, salary, seniority, languages, CV match and how old a posting may be. Everything in the file can also be edited by hand; the page keeps what it does not edit, such as the addresses of the boards.
 
 ## Where the data comes from
 
@@ -27,7 +46,7 @@ This starts a local server on `http://localhost:4321` and opens the browser. Sto
 - `settings/config.json` holds what the script looks for: boards, search terms, location, salary floor, seniority and languages.
 - `search-result/YYYY-MM-DD.json` is written by `find_jobs.py` on every run. Pages are rendered on request and read these files each time, so a new day shows up without a restart.
 - `search-result/YYYY-MM-DD.pdf` is linked from each day page.
-- `state/` is the script's own folder: the postings it has already judged, and one record per run.
+- `state/` is the script's own folder: the postings it has already judged, a record of the last 30 runs (`runs.json`), and everything the runs printed (`run.log`).
 - `data/applications.json` holds the status and note of each role, with the date the status was set. It is created on the first change and is not under version control.
 
 `state/`, `search-result/` and `data/` are not under version control.
@@ -40,10 +59,11 @@ settings/     What the script looks for
 src/
   core/         Code with no UI, shared by every page
     api/        Calls to the server
-    constants/  Statuses, limits, routes
+    constants/  Boards, statuses, limits, routes
     domain/     Rules and calculations on the data
     hooks/      React hooks
     schemas/    Zod schemas of the files and of the API
+    script/     Starting find_jobs.py and managing its schedule
     store/      Reading and writing the files on disk
     utils/      Formatting, search, chart axes
   components/   UI used by more than one page, one folder per component
