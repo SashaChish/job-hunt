@@ -1,0 +1,179 @@
+/* The panel and the toggle take the transition of the page frame in global.css, so they move with the page. */
+.side-nav {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  overflow: hidden;
+  visibility: hidden;
+  box-shadow: 0 0 24px transparent;
+  background: var(--surface);
+  transition:
+    width var(--frame-duration) var(--frame-easing),
+    box-shadow var(--frame-duration) var(--frame-easing),
+    visibility 0s linear var(--frame-duration);
+}
+
+.side-nav.is-open {
+  width: var(--side-nav-width);
+  visibility: visible;
+  transition:
+    width var(--frame-duration) var(--frame-easing),
+    box-shadow var(--frame-duration) var(--frame-easing);
+}
+
+/* A fixed width, so the content does not reflow while the panel is clipped open and closed. */
+.side-nav-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--side-nav-width);
+  height: 100%;
+  opacity: 0;
+  transition: opacity var(--frame-duration) var(--frame-easing);
+}
+
+.side-nav.is-open .side-nav-inner {
+  opacity: 1;
+}
+
+/* The edge of the panel: clipped with the panel, so nothing of it shows while the panel is closed. */
+.side-nav-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 1px;
+  background: var(--border);
+}
+
+/* The toggle covers the first 44px of this row; its bottom edge continues into the divider. */
+.side-nav-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 44px;
+  margin: 0 0 20px;
+  padding-left: 44px;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.side-nav-list {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 2px;
+  align-content: start;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px 16px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* The icons sit under the icon of the toggle. */
+.side-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 5px;
+  border-radius: 8px;
+  color: var(--ink-secondary);
+  text-decoration: none;
+}
+
+.side-nav-link:hover {
+  background: var(--hover-wash);
+  color: var(--ink);
+}
+
+.side-nav-link[aria-current='page'] {
+  background: var(--page);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.side-nav-link svg {
+  flex: none;
+}
+
+/* Closed, the toggle is the corner of the window; open, it is the first cell of the panel. */
+.side-nav-toggle {
+  position: fixed;
+  z-index: 21;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition:
+    border-color var(--frame-duration) var(--frame-easing),
+    background-color var(--frame-duration) var(--frame-easing),
+    color var(--frame-duration) var(--frame-easing);
+}
+
+.side-nav-toggle:hover {
+  background: var(--hover-wash);
+  color: var(--ink);
+}
+
+.side-nav-toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+.side-nav-toggle.is-open {
+  border-right-color: transparent;
+}
+
+/* The column of the panel in the icon fills while the panel opens. */
+.side-nav-toggle-fill {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scaleX(0.25);
+  transition:
+    opacity var(--frame-duration) var(--frame-easing),
+    transform var(--frame-duration) var(--frame-easing);
+}
+
+.side-nav-toggle.is-open .side-nav-toggle-fill {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.side-nav-scrim {
+  position: fixed;
+  z-index: 19;
+  inset: 0;
+  display: none;
+  border: 0;
+  background: rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+/* A narrow window lays the panel over the page instead of pushing it; the scrim closes it from outside. */
+@media (max-width: 720px) {
+  .side-nav.is-open {
+    z-index: 30;
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .side-nav-toggle {
+    z-index: 31;
+  }
+
+  .side-nav-scrim {
+    display: block;
+  }
+}

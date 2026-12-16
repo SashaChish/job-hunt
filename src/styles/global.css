@@ -24,6 +24,15 @@
   --seq-4: #1757ac;
   --ink-on-light-fill: #191919;
   --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --side-nav-width: 248px;
+  --frame-duration: 220ms;
+  --frame-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --frame-duration: 0ms;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -66,13 +75,30 @@ a {
   outline-offset: 2px;
 }
 
-/* Page frame */
+/* Page frame. The side panel pushes the page to the right; the two take the same transition. */
+body {
+  padding-left: 0;
+  transition: padding-left var(--frame-duration) var(--frame-easing);
+}
+
+body:has(.side-nav.is-open) {
+  padding-left: var(--side-nav-width);
+}
+
+/* Below this width the panel lies over the page, so the page stays where it is. */
+@media (max-width: 720px) {
+  body:has(.side-nav.is-open) {
+    padding-left: 0;
+  }
+}
+
+/* The top leaves room for the corner the navigation toggle sits in. */
 .page {
   display: grid;
   gap: 16px;
   max-width: 1160px;
   margin: 0 auto;
-  padding: 4px 24px 48px;
+  padding: 68px 24px 48px;
 }
 
 .page-head h1 {
@@ -295,10 +321,6 @@ table.data {
 
 @media (max-width: 600px) {
   .page {
-    padding: 4px 14px 40px;
-  }
-
-  .site-header {
-    padding: 12px 14px;
+    padding: 68px 14px 40px;
   }
 }
