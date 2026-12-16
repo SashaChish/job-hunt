@@ -23,13 +23,20 @@ This starts a local server on `http://localhost:4321` and opens the browser. Sto
 
 ## Where the data comes from
 
-- `../search-result/YYYY-MM-DD.json` is written by `find_jobs.py` on every run. Pages are rendered on request and read these files each time, so a new day shows up without a restart.
-- `../search-result/YYYY-MM-DD.pdf` is linked from each day page.
+- `script/find_jobs.py` is the daily shortlist, a Python script with no packages to install. Run it with `python3 script/find_jobs.py`.
+- `settings/config.json` holds what the script looks for: boards, search terms, location, salary floor, seniority and languages.
+- `search-result/YYYY-MM-DD.json` is written by `find_jobs.py` on every run. Pages are rendered on request and read these files each time, so a new day shows up without a restart.
+- `search-result/YYYY-MM-DD.pdf` is linked from each day page.
+- `state/` is the script's own folder: the postings it has already judged, and one record per run.
 - `data/applications.json` holds the status and note of each role, with the date the status was set. It is created on the first change and is not under version control.
+
+`state/`, `search-result/` and `data/` are not under version control.
 
 ## Structure
 
 ```
+script/       The daily shortlist (Python)
+settings/     What the script looks for
 src/
   core/         Code with no UI, shared by every page
     api/        Calls to the server

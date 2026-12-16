@@ -26,6 +26,13 @@ pnpm-debug.log*
 # application status written by the dashboard
 data/
 
+# written by find_jobs.py: the memory of judged postings, the run lock, the run records, the day reports
+state/
+search-result/
+
+# Python bytecode
+__pycache__/
+
 # Claude
 .claude
 .serena
