@@ -4,6 +4,7 @@ export const ROUTES = {
   history: '/history',
   search: '/search',
   settings: '/settings',
+  settingsSection: (section: string): string => `/settings/${section}`,
   day: (date: string): string => `/day/${date}`,
   pdf: (date: string): string => `/pdf/${date}`,
   saveStatus: '/api/status',

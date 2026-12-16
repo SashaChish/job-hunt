@@ -1,0 +1,24 @@
+---
+import { ROUTES } from '@/core/constants/routes';
+import { RULE_SECTIONS } from '@/core/schemas/ruleSections';
+import { RUN_TAB, type SettingsTab } from '@/features/settings/constants';
+import '@/features/settings/styles/settings-tabs.css';
+
+interface Props {
+  tab: SettingsTab;
+}
+
+const { tab } = Astro.props;
+
+const TABS = [{ id: RUN_TAB, label: 'Run', href: ROUTES.settings }, ...RULE_SECTIONS.map(({ id, title }) => ({ id, label: title, href: ROUTES.settingsSection(id) }))];
+---
+
+<nav class="settings-tabs" aria-label="Settings">
+  <ul>
+    {TABS.map(({ id, label, href }) => (
+      <li>
+        <a href={href} aria-current={id === tab ? 'page' : undefined}>{label}</a>
+      </li>
+    ))}
+  </ul>
+</nav>

@@ -5,6 +5,7 @@ import { SaveMessage, type MessageState } from '@/components/SaveMessage/SaveMes
 import { saveRuleSection } from '@/core/api/saveRuleSection';
 import { describeIssue, type RuleSection, type SectionValues } from '@/core/schemas/ruleSections';
 import { describeError } from '@/core/utils/errors';
+import { useUnsavedChangesGuard } from '@/features/settings/hooks/useUnsavedChangesGuard';
 import { RuleFieldInput } from './RuleFieldInput';
 import '@/features/settings/styles/settings-board.css';
 
@@ -28,6 +29,9 @@ export const RuleSectionCard = ({ section, initialValues, problem }: RuleSection
 
   const isChanged = JSON.stringify(draft) !== JSON.stringify(saved);
   const canSave = isChanged && !isSaving;
+  const hasPills = section.fields.some(({ kind }) => kind === 'stringList');
+
+  useUnsavedChangesGuard(isChanged);
 
   const handleFieldChange = (id: string, value: unknown): void => {
     setDraft((current) => ({ ...current, [id]: value }));
@@ -71,6 +75,7 @@ export const RuleSectionCard = ({ section, initialValues, problem }: RuleSection
     <section className="card settings-board">
       <h2>{section.title}</h2>
       <p className="section-note">{section.note}</p>
+      {hasPills && <p className="section-note settings-hint">Click an entry to edit it; its cross removes it. Enter or comma adds one.</p>}
       {problem !== null ? (
         <ErrorNotice text={`These settings cannot be changed: ${problem} Fix the file, then reload this page.`} />
       ) : (

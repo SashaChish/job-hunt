@@ -3,47 +3,58 @@ import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { toRunStatus } from '@/core/domain/scriptRun';
 import { isPidAlive } from '@/core/script/commands';
 import { readSchedule } from '@/core/script/schedule';
+import { RULE_SECTIONS } from '@/core/schemas/ruleSections';
 import { readRulesFile } from '@/core/store/rulesFile';
 import { readRunsFile } from '@/core/store/runsFile';
+import { RUN_TAB, type SettingsTab } from '@/features/settings/constants';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { RulesBoard } from './RulesBoard';
+import { RuleSectionCard } from './RuleSectionCard';
 import { RunControl } from './RunControl';
 import { ScheduleControl } from './ScheduleControl';
+import SettingsTabs from './SettingsTabs.astro';
 
-const rules = readRulesFile();
-const runStatus = toRunStatus(readRunsFile(), { now: new Date(), isAlive: isPidAlive });
-const schedule = await readSchedule();
+interface Props {
+  tab: SettingsTab;
+}
+
+const { tab } = Astro.props;
+
+const isRunTab = tab === RUN_TAB;
+const runStatus = isRunTab ? toRunStatus(readRunsFile(), { now: new Date(), isAlive: isPidAlive }) : null;
+const schedule = isRunTab ? await readSchedule() : null;
+const rules = isRunTab ? null : readRulesFile();
+const section = isRunTab ? undefined : RULE_SECTIONS.find(({ id }) => id === tab);
+const snapshot = rules?.sections.find(({ id }) => id === tab);
+const title = section === undefined ? 'Settings' : `Settings – ${section.title}`;
 ---
 
-<BaseLayout title="Settings" section="settings">
+<BaseLayout title={title} section="settings">
   <div class="page-head">
     <h1>Settings</h1>
     <p>Run the daily shortlist, decide when it runs, and change what it looks for.</p>
   </div>
 
-  <section class="settings-group" aria-labelledby="the-daily-run">
-    <h2 class="settings-group-title" id="the-daily-run">The daily run</h2>
-    <RunControl client:load initialStatus={runStatus} />
-    <ScheduleControl client:load initialSchedule={schedule} />
-  </section>
+  <SettingsTabs tab={tab} />
 
-  <section class="settings-group" aria-labelledby="what-it-looks-for">
-    <h2 class="settings-group-title" id="what-it-looks-for">What the shortlist looks for</h2>
-    {rules.problem !== null && <ErrorNotice text={`${rules.problem} The search rules cannot be changed until the file is back.`} />}
-    {rules.problem === null && <RulesBoard client:load initialSections={rules.sections} />}
-  </section>
+  {isRunTab && runStatus !== null && schedule !== null && (
+    <div class="settings-panel">
+      <RunControl client:load initialStatus={runStatus} />
+      <ScheduleControl client:load initialSchedule={schedule} />
+    </div>
+  )}
+
+  {!isRunTab && rules !== null && rules.problem !== null && (
+    <ErrorNotice text={`${rules.problem} The search rules cannot be changed until the file is back.`} />
+  )}
+
+  {section !== undefined && snapshot !== undefined && (
+    <RuleSectionCard client:load section={section} initialValues={snapshot.values} problem={snapshot.problem} />
+  )}
 </BaseLayout>
 
 <style>
-  .settings-group {
+  .settings-panel {
     display: grid;
     gap: 16px;
-  }
-
-  .settings-group-title {
-    margin: 12px 0 -4px;
-    color: var(--ink-secondary);
-    font-size: 13px;
-    font-weight: 600;
   }
 </style>

@@ -1,0 +1,137 @@
+/* The list takes no room of its own, so its pills and the add field share one wrapping row. */
+.pill-input-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.pill-input-list {
+  display: contents;
+}
+
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--page);
+  font-size: 13px;
+}
+
+.pill:hover {
+  border-color: var(--axis);
+}
+
+.pill-text {
+  min-width: 0;
+  height: 26px;
+  padding: 0 2px 0 10px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.pill-remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 1px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.pill-remove:hover:not(:disabled) {
+  background: var(--hover-wash);
+  color: var(--ink);
+}
+
+.pill-text:disabled,
+.pill-remove:disabled,
+.pill-add:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* The focus ring goes round the whole pill; the control inside shows none of its own. */
+.pill:has(> .pill-text:focus-visible),
+.pill:has(> .pill-edit:focus-visible) {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+}
+
+.pill-text:focus-visible,
+.pill-edit:focus-visible {
+  outline: none;
+}
+
+.pill-edit {
+  min-width: 6ch;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.pill:has(> .pill-edit) {
+  border-color: var(--series-1);
+  background: var(--surface);
+}
+
+/* Both fields take the width of their text. A browser without field-sizing keeps the usual width of an input. */
+.pill-edit,
+.pill-add {
+  field-sizing: content;
+}
+
+.pill-add {
+  flex: 0 1 auto;
+  min-width: 12ch;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px dashed var(--axis);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.pill-add::placeholder {
+  color: var(--ink-secondary);
+}
+
+.pill-add:hover:not(:disabled) {
+  border-color: var(--ink-secondary);
+}
+
+.pill-add:focus {
+  border-style: solid;
+  background: var(--page);
+}
+
+.pill-input-note {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 12px;
+}

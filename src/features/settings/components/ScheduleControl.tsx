@@ -6,6 +6,7 @@ import { SaveMessage, type MessageState } from '@/components/SaveMessage/SaveMes
 import { saveSchedule } from '@/core/api/saveSchedule';
 import type { ScheduleState } from '@/core/schemas/runSchema';
 import { describeError } from '@/core/utils/errors';
+import { useUnsavedChangesGuard } from '@/features/settings/hooks/useUnsavedChangesGuard';
 import '@/features/settings/styles/settings-board.css';
 
 interface ScheduleControlProps {
@@ -25,6 +26,8 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
 
   const isChanged = isEnabled !== schedule.isEnabled || time !== schedule.time;
   const canSave = (isChanged || schedule.problem !== null) && !isSaving;
+
+  useUnsavedChangesGuard(isChanged);
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();

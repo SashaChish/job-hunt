@@ -5,6 +5,11 @@
   min-width: 0;
 }
 
+/* The hint follows the note of the section, so it takes less of the gap the note leaves for what comes after it. */
+.settings-hint {
+  margin-top: -8px;
+}
+
 .settings-run {
   display: flex;
   flex-wrap: wrap;
