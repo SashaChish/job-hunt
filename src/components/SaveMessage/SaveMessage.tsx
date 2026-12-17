@@ -1,20 +1,16 @@
 import './save-message.css';
 
-export interface MessageState {
-  readonly text: string;
-  readonly isError: boolean;
-}
-
 interface SaveMessageProps {
-  state: MessageState | null;
+  /** Why a save did not work. Empty while there is nothing to say. */
+  text: string;
 }
 
-/** How a save went: a quiet line when it worked, an alert when it did not. */
-export const SaveMessage = ({ state }: SaveMessageProps) => {
-  if (state === null) return null;
+/** Why a save did not work, next to the buttons of a form. A save that worked is confirmed by a Snackbar instead. */
+export const SaveMessage = ({ text }: SaveMessageProps) => {
+  if (text === '') return null;
   return (
-    <p className={state.isError ? 'save-message save-message-error' : 'save-message'} role={state.isError ? 'alert' : 'status'}>
-      {state.text}
+    <p className="save-message" role="alert">
+      {text}
     </p>
   );
 };

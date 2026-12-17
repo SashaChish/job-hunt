@@ -115,24 +115,24 @@ const matchesText = (count: number): string => `${count} ${count === 1 ? 'match'
     color: var(--ink-secondary);
   }
 
-  /* More matches, a darker step of one hue; the count is printed, so the colour only repeats it. */
+  /* More matches, a stronger step of one hue: darker on a light surface, lighter on a dark one. The count is printed, so the colour only repeats it. */
   .level-1 {
     --cell-fill: var(--seq-1);
-    color: var(--ink-on-light-fill);
+    color: var(--ink-on-seq-1);
   }
 
   .level-2 {
     --cell-fill: var(--seq-2);
-    color: var(--ink-on-light-fill);
+    color: var(--ink-on-seq-2);
   }
 
   .level-3 {
     --cell-fill: var(--seq-3);
-    color: #ffffff;
+    color: var(--ink-on-seq-3);
   }
 
   .level-4 {
     --cell-fill: var(--seq-4);
-    color: #ffffff;
+    color: var(--ink-on-seq-4);
   }
 </style>

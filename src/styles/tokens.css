@@ -1,0 +1,101 @@
+/*
+ * The theme: the palette and the roles that take their values from it.
+ * The only file with a colour value: a component uses the roles, never a palette tone or a colour of its own.
+ * The neutrals, the status colours and the second series come from the data-viz reference palette; the palette is the brown palette of the reference pin.
+ * docs/theme.md lists both tables and the rules to use and extend them.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* One warm hue, light to dark. The number rises as the tone darkens. */
+  --brown-50: #f9f3ee;
+  --brown-100: #f1e4dc;
+  --brown-200: #e8c0ab;
+  --brown-300: #dd9b7a;
+  --brown-400: #d67649;
+  --brown-450: #d35b24;
+  --brown-500: #c15421;
+  --brown-600: #a24419;
+  --brown-700: #783415;
+  --brown-800: #592711;
+  --brown-900: #3f1c0d;
+  --brown-950: #211009;
+
+  /* Neutral roles. Large areas stay grey: a palette tone goes on small things only. */
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.1);
+  --hover-wash: rgba(11, 11, 11, 0.05);
+
+  /* Accent roles. */
+  --link: var(--brown-600);
+  --accent: var(--brown-450);
+
+  /* Status roles: fixed and never a palette tone, so that a state never looks like a brand colour. Always with an icon and a label. */
+  --critical: #dc3c3d;
+  --warning: #f18a59;
+
+  /* Data roles. The first series is the accent tone; the second is the one cool contrast to the warm palette. */
+  --series-1: var(--brown-450);
+  --series-2: #257de0;
+
+  /* The ramp for magnitude, lowest to highest: it darkens on a light surface and lightens on a dark one. Each step names the ink that reads on it. */
+  --seq-1: var(--brown-200);
+  --seq-2: var(--brown-300);
+  --seq-3: var(--brown-500);
+  --seq-4: var(--brown-700);
+  --ink-on-light-fill: #191919;
+  --ink-on-dark-fill: #ffffff;
+  --ink-on-seq-1: var(--ink-on-light-fill);
+  --ink-on-seq-2: var(--ink-on-light-fill);
+  --ink-on-seq-3: var(--ink-on-dark-fill);
+  --ink-on-seq-4: var(--ink-on-dark-fill);
+
+  /* Overlay roles: what lies over the page. */
+  --scrim: rgba(0, 0, 0, 0.5);
+  --shadow-overlay: 0 0 24px rgba(0, 0, 0, 0.35);
+  --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.25);
+
+  /* Frame roles: the font, the side panel and the motion of the page frame. */
+  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --side-nav-width: 248px;
+  --frame-duration: 220ms;
+  --frame-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --frame-duration: 0ms;
+  }
+}
+
+/* Dark mode is chosen, not flipped: each role here gets the value that fits the dark surface. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-secondary: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.1);
+    --hover-wash: rgba(255, 255, 255, 0.07);
+    --link: var(--brown-300);
+    --series-2: #338ced;
+    --seq-1: var(--brown-600);
+    --seq-2: var(--brown-500);
+    --seq-3: var(--brown-300);
+    --seq-4: var(--brown-200);
+    --ink-on-light-fill: #0b0b0b;
+    --ink-on-seq-1: var(--ink-on-dark-fill);
+    --ink-on-seq-2: var(--ink-on-dark-fill);
+    --ink-on-seq-3: var(--ink-on-light-fill);
+    --ink-on-seq-4: var(--ink-on-light-fill);
+  }
+}

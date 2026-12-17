@@ -3,10 +3,10 @@ import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { toRunStatus } from '@/core/domain/scriptRun';
 import { isPidAlive } from '@/core/script/commands';
 import { readSchedule } from '@/core/script/schedule';
-import { RULE_SECTIONS } from '@/core/schemas/ruleSections';
 import { readRulesFile } from '@/core/store/rulesFile';
 import { readRunsFile } from '@/core/store/runsFile';
 import { RUN_TAB, type SettingsTab } from '@/features/settings/constants';
+import { ruleSectionOf } from '@/features/settings/utils/ruleSections';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { RuleSectionCard } from './RuleSectionCard';
 import { RunControl } from './RunControl';
@@ -23,9 +23,9 @@ const isRunTab = tab === RUN_TAB;
 const runStatus = isRunTab ? toRunStatus(readRunsFile(), { now: new Date(), isAlive: isPidAlive }) : null;
 const schedule = isRunTab ? await readSchedule() : null;
 const rules = isRunTab ? null : readRulesFile();
-const section = isRunTab ? undefined : RULE_SECTIONS.find(({ id }) => id === tab);
+const section = tab === RUN_TAB ? null : ruleSectionOf(tab);
 const snapshot = rules?.sections.find(({ id }) => id === tab);
-const title = section === undefined ? 'Settings' : `Settings – ${section.title}`;
+const title = section === null ? 'Settings' : `Settings – ${section.title}`;
 ---
 
 <BaseLayout title={title} section="settings">
@@ -47,8 +47,8 @@ const title = section === undefined ? 'Settings' : `Settings – ${section.title
     <ErrorNotice text={`${rules.problem} The search rules cannot be changed until the file is back.`} />
   )}
 
-  {section !== undefined && snapshot !== undefined && (
-    <RuleSectionCard client:load section={section} initialValues={snapshot.values} problem={snapshot.problem} />
+  {section !== null && snapshot !== undefined && (
+    <RuleSectionCard client:load sectionId={section.id} initialValues={snapshot.values} problem={snapshot.problem} />
   )}
 </BaseLayout>
 

@@ -1,8 +1,9 @@
-import { useState, type SubmitEvent } from 'react';
+import { useCallback, useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
 import { Checkbox } from '@/components/Checkbox/Checkbox';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
-import { SaveMessage, type MessageState } from '@/components/SaveMessage/SaveMessage';
+import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
+import { Snackbar, type SnackbarMessage } from '@/components/Snackbar/Snackbar';
 import { saveSchedule } from '@/core/api/saveSchedule';
 import type { ScheduleState } from '@/core/schemas/runSchema';
 import { describeError } from '@/core/utils/errors';
@@ -22,23 +23,35 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
   const [isEnabled, setIsEnabled] = useState(initialSchedule.isEnabled);
   const [time, setTime] = useState(initialSchedule.time);
   const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState<MessageState | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [notice, setNotice] = useState<SnackbarMessage | null>(null);
+  const dismissNotice = useCallback((): void => setNotice(null), []);
 
   const isChanged = isEnabled !== schedule.isEnabled || time !== schedule.time;
   const canSave = (isChanged || schedule.problem !== null) && !isSaving;
 
   useUnsavedChangesGuard(isChanged);
 
+  const handleEnabledChange = (isChecked: boolean): void => {
+    setIsEnabled(isChecked);
+    setNotice(null);
+  };
+
+  const handleTimeChange = (event: ChangeEvent<HTMLInputElement>): void => {
+    setTime(event.target.value);
+    setNotice(null);
+  };
+
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     if (!canSave) return;
     setIsSaving(true);
-    setMessage(null);
+    setErrorMessage('');
     try {
       setSchedule(await saveSchedule({ isEnabled, time }));
-      setMessage({ text: 'Saved.', isError: false });
+      setNotice({ text: 'Saved.' });
     } catch (error) {
-      setMessage({ text: describeError(error), isError: true });
+      setErrorMessage(describeError(error));
     } finally {
       setIsSaving(false);
     }
@@ -49,14 +62,14 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
       <h2>Daily schedule</h2>
       <form className="settings-form" onSubmit={(event) => void handleSubmit(event)}>
         <div className="settings-run">
-          <Checkbox label="Run every day at" isChecked={isEnabled} isDisabled={isSaving} onChange={setIsEnabled} />
+          <Checkbox label="Run every day at" isChecked={isEnabled} isDisabled={isSaving} onChange={handleEnabledChange} />
           <input
             className="text-input settings-time"
             type="time"
             value={time}
             disabled={!isEnabled || isSaving}
             aria-label="Time of the daily run"
-            onChange={(event) => setTime(event.target.value)}
+            onChange={handleTimeChange}
           />
           <Button type="submit" isDisabled={!canSave}>
             {isSaving ? 'Saving…' : 'Save'}
@@ -68,7 +81,8 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
         If the Mac is asleep at that time, the run starts when it wakes. The schedule cannot be changed while a run is going on.
       </p>
       {schedule.problem !== null && <ErrorNotice text={schedule.problem} />}
-      <SaveMessage state={message} />
+      <SaveMessage text={errorMessage} />
+      <Snackbar message={notice} onDismiss={dismissNotice} />
     </section>
   );
 };

@@ -1,59 +1,8 @@
 /*
- * Shared by several components: design tokens, the page frame, cards, notices, tables and form controls.
+ * Shared by several components: the page frame, cards, notices, tables and form controls.
  * Styles of one component live next to it.
- * Chart and ink values come from the data-viz reference palette; dark values are chosen for the dark surface.
+ * Colours come from the roles in tokens.css.
  */
-:root {
-  color-scheme: light;
-  --page: #f9f9f9;
-  --surface: #ffffff;
-  --ink: #191919;
-  --ink-secondary: #666666;
-  --grid: #e7e7e7;
-  --axis: #c2c2c2;
-  --border: rgba(11, 11, 11, 0.1);
-  --hover-wash: rgba(11, 11, 11, 0.05);
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --link: #1b64be;
-  --critical: #dc3c3d;
-  --warning: #f18a59;
-  --seq-1: #b6d5f8;
-  --seq-2: #6aabf1;
-  --seq-3: #257de0;
-  --seq-4: #1757ac;
-  --ink-on-light-fill: #191919;
-  --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --side-nav-width: 248px;
-  --frame-duration: 220ms;
-  --frame-easing: cubic-bezier(0.2, 0, 0, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --frame-duration: 0ms;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0b0b0b;
-    --surface: #191919;
-    --ink: #efefef;
-    --ink-secondary: #9c9c9c;
-    --grid: #303030;
-    --axis: #474747;
-    --border: rgba(255, 255, 255, 0.1);
-    --hover-wash: rgba(255, 255, 255, 0.07);
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --link: #6aabf1;
-    --seq-3: #338ced;
-    --seq-4: #1b64be;
-    --ink-on-light-fill: #0b0b0b;
-  }
-}
 
 * {
   box-sizing: border-box;
@@ -71,7 +20,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--series-1);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

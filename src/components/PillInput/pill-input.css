@@ -70,7 +70,7 @@
 /* The focus ring goes round the whole pill; the control inside shows none of its own. */
 .pill:has(> .pill-text:focus-visible),
 .pill:has(> .pill-edit:focus-visible) {
-  outline: 2px solid var(--series-1);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -93,7 +93,7 @@
 }
 
 .pill:has(> .pill-edit) {
-  border-color: var(--series-1);
+  border-color: var(--accent);
   background: var(--surface);
 }
 

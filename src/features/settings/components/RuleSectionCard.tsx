@@ -1,16 +1,19 @@
-import { useState, type SubmitEvent } from 'react';
+import { useCallback, useState, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
-import { SaveMessage, type MessageState } from '@/components/SaveMessage/SaveMessage';
+import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
+import { Snackbar, type SnackbarMessage } from '@/components/Snackbar/Snackbar';
 import { saveRuleSection } from '@/core/api/saveRuleSection';
-import { describeIssue, type RuleSection, type SectionValues } from '@/core/schemas/ruleSections';
+import { describeIssue, type SectionId, type SectionValues } from '@/core/schemas/ruleSections';
 import { describeError } from '@/core/utils/errors';
 import { useUnsavedChangesGuard } from '@/features/settings/hooks/useUnsavedChangesGuard';
+import { ruleSectionOf } from '@/features/settings/utils/ruleSections';
 import { RuleFieldInput } from './RuleFieldInput';
 import '@/features/settings/styles/settings-board.css';
 
 interface RuleSectionCardProps {
-  section: RuleSection;
+  /** The id of the section, not the section itself: an island receives its props as JSON, which does not carry a Zod schema. */
+  sectionId: SectionId;
   /** The section's values as settings/config.json holds them. */
   initialValues: SectionValues;
   /** Null unless the values are not in the expected shape; the form is then replaced by the problem. */
@@ -20,12 +23,15 @@ interface RuleSectionCardProps {
 const SAVED_MESSAGE = 'Saved. The next run uses these values.';
 
 /** Edits one section of the script's settings and saves it as a whole. */
-export const RuleSectionCard = ({ section, initialValues, problem }: RuleSectionCardProps) => {
+export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSectionCardProps) => {
+  const section = ruleSectionOf(sectionId);
   const [saved, setSaved] = useState<SectionValues>(initialValues);
   const [draft, setDraft] = useState<SectionValues>(initialValues);
   const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState<MessageState | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [notice, setNotice] = useState<SnackbarMessage | null>(null);
   const [formVersion, setFormVersion] = useState(0);
+  const dismissNotice = useCallback((): void => setNotice(null), []);
 
   const isChanged = JSON.stringify(draft) !== JSON.stringify(saved);
   const canSave = isChanged && !isSaving;
@@ -35,20 +41,21 @@ export const RuleSectionCard = ({ section, initialValues, problem }: RuleSection
 
   const handleFieldChange = (id: string, value: unknown): void => {
     setDraft((current) => ({ ...current, [id]: value }));
-    setMessage(null);
+    setErrorMessage('');
+    setNotice(null);
   };
 
   const handleSave = async (values: SectionValues): Promise<void> => {
     setIsSaving(true);
-    setMessage(null);
+    setErrorMessage('');
     try {
       const stored = await saveRuleSection({ section: section.id, values });
       setSaved(stored);
       setDraft(stored);
       setFormVersion((version) => version + 1);
-      setMessage({ text: SAVED_MESSAGE, isError: false });
+      setNotice({ text: SAVED_MESSAGE });
     } catch (error) {
-      setMessage({ text: describeError(error), isError: true });
+      setErrorMessage(describeError(error));
     } finally {
       setIsSaving(false);
     }
@@ -59,7 +66,7 @@ export const RuleSectionCard = ({ section, initialValues, problem }: RuleSection
     if (!canSave) return;
     const parsed = section.valuesSchema.safeParse(draft);
     if (!parsed.success) {
-      setMessage({ text: describeIssue(parsed.error), isError: true });
+      setErrorMessage(describeIssue(parsed.error));
       return;
     }
     void handleSave(parsed.data);
@@ -67,7 +74,8 @@ export const RuleSectionCard = ({ section, initialValues, problem }: RuleSection
 
   const handleReset = (): void => {
     setDraft(saved);
-    setMessage(null);
+    setErrorMessage('');
+    setNotice(null);
     setFormVersion((version) => version + 1);
   };
 
@@ -99,10 +107,11 @@ export const RuleSectionCard = ({ section, initialValues, problem }: RuleSection
             <Button type="reset" variant="quiet" isDisabled={!isChanged || isSaving}>
               Discard changes
             </Button>
-            <SaveMessage state={message} />
+            <SaveMessage text={errorMessage} />
           </div>
         </form>
       )}
+      <Snackbar message={notice} onDismiss={dismissNotice} />
     </section>
   );
 };
