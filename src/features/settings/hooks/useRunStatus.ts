@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { fetchRunStatus, requestRun } from '@/core/api/runJob';
 import { RUN_POLL_INTERVAL_MS } from '@/core/constants/limits';
 import type { RunStatus } from '@/core/schemas/runSchema';
+import { useAppStore } from '@/core/state';
+import { runEndedNotice } from '@/features/settings/utils/runText';
 
 const MAX_FAILED_POLLS = 3;
 const START_ERROR_MESSAGE = 'The run could not be started. Try again.';
@@ -19,36 +21,14 @@ export const useRunStatus = (initialStatus: RunStatus): RunEditor => {
   const [status, setStatus] = useState<RunStatus>(initialStatus);
   const [isStarting, setIsStarting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const showNotice = useAppStore((state) => state.showNotice);
+  const dismissNotice = useAppStore((state) => state.dismissNotice);
 
-  useEffect(() => {
-    if (status.state !== 'running') return undefined;
-    let isStopped = false;
-    let failedPolls = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const poll = async (): Promise<void> => {
-      try {
-        const next = await fetchRunStatus();
-        if (isStopped) return;
-        failedPolls = 0;
-        setStatus(next);
-        if (next.state === 'running') timer = setTimeout(() => void poll(), RUN_POLL_INTERVAL_MS);
-      } catch {
-        if (isStopped) return;
-        failedPolls += 1;
-        if (failedPolls < MAX_FAILED_POLLS) timer = setTimeout(() => void poll(), RUN_POLL_INTERVAL_MS);
-        else setErrorMessage(LOST_SERVER_MESSAGE);
-      }
-    };
-    timer = setTimeout(() => void poll(), RUN_POLL_INTERVAL_MS);
-    return () => {
-      isStopped = true;
-      if (timer !== undefined) clearTimeout(timer);
-    };
-  }, [status.state]);
-
-  const start = async (): Promise<void> => {
+  // It is the same function on every render, so the polling below does not start again each time and the snackbar can offer it.
+  const start = useCallback(async (): Promise<void> => {
     setIsStarting(true);
     setErrorMessage('');
+    dismissNotice();
     try {
       const result = await requestRun();
       if (result.kind === 'started') setStatus(result.status);
@@ -66,7 +46,37 @@ export const useRunStatus = (initialStatus: RunStatus): RunEditor => {
     } finally {
       setIsStarting(false);
     }
-  };
+  }, [dismissNotice]);
+
+  useEffect(() => {
+    if (status.state !== 'running') return undefined;
+    let isStopped = false;
+    let failedPolls = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const poll = async (): Promise<void> => {
+      try {
+        const next = await fetchRunStatus();
+        if (isStopped) return;
+        failedPolls = 0;
+        setStatus(next);
+        if (next.state === 'running') timer = setTimeout(() => void poll(), RUN_POLL_INTERVAL_MS);
+        else {
+          const ended = runEndedNotice(next, start);
+          if (ended !== null) showNotice(ended);
+        }
+      } catch {
+        if (isStopped) return;
+        failedPolls += 1;
+        if (failedPolls < MAX_FAILED_POLLS) timer = setTimeout(() => void poll(), RUN_POLL_INTERVAL_MS);
+        else setErrorMessage(LOST_SERVER_MESSAGE);
+      }
+    };
+    timer = setTimeout(() => void poll(), RUN_POLL_INTERVAL_MS);
+    return () => {
+      isStopped = true;
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [status.state, start, showNotice]);
 
   return { status, isStarting, errorMessage, start };
 };

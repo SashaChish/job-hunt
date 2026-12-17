@@ -40,6 +40,18 @@
   --critical: #dc3c3d;
   --warning: #f18a59;
 
+  /* Notice roles: the four kinds of Snackbar. Each keeps its basic colour, the warning from the palette, and lies on the surface with a share of that colour. */
+  --notice-info: #1b64be;
+  --notice-success: #006c10;
+  --notice-warning: var(--brown-600);
+  --notice-danger: #b3261e;
+  --notice-tint: 10%;
+  --notice-info-fill: color-mix(in srgb, var(--notice-info) var(--notice-tint), var(--surface));
+  --notice-success-fill: color-mix(in srgb, var(--notice-success) var(--notice-tint), var(--surface));
+  --notice-warning-fill: color-mix(in srgb, var(--notice-warning) var(--notice-tint), var(--surface));
+  --notice-danger-fill: color-mix(in srgb, var(--notice-danger) var(--notice-tint), var(--surface));
+  --notice-ink: var(--ink-on-dark-fill);
+
   /* Data roles. The first series is the accent tone; the second is the one cool contrast to the warm palette. */
   --series-1: var(--brown-450);
   --series-2: #257de0;
@@ -97,5 +109,11 @@
     --ink-on-seq-2: var(--ink-on-dark-fill);
     --ink-on-seq-3: var(--ink-on-light-fill);
     --ink-on-seq-4: var(--ink-on-light-fill);
+    --notice-info: #6aabf1;
+    --notice-success: #53c556;
+    --notice-warning: var(--brown-300);
+    --notice-danger: #f58a8b;
+    --notice-tint: 16%;
+    --notice-ink: var(--ink-on-light-fill);
   }
 }

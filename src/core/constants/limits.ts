@@ -12,6 +12,8 @@ export const MAX_RULE_ENTRY_LENGTH = 100;
 /** How long starting a run waits for the script to write its record, and how often the page asks for the run status. */
 export const RUN_START_WAIT_MS = 5000;
 export const RUN_POLL_INTERVAL_MS = 2000;
+/** How long the snackbar shows a notice that nothing holds. */
+export const SNACKBAR_DURATION_MS = 4000;
 /** A run counts as interrupted after this long even while its process still exists, so a reused pid cannot block the page for good. */
 export const MAX_OPEN_RUN_MS = 60 * 60 * 1000;
 export const RECENT_RUNS_SHOWN = 5;

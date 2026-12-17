@@ -1,12 +1,12 @@
-import { useCallback, useState, type ChangeEvent, type SubmitEvent } from 'react';
+import { useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
 import { Checkbox } from '@/components/Checkbox/Checkbox';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
-import { Snackbar, type SnackbarMessage } from '@/components/Snackbar/Snackbar';
 import { saveSchedule } from '@/core/api/saveSchedule';
 import type { ScheduleState } from '@/core/schemas/runSchema';
 import { describeError } from '@/core/utils/errors';
+import { useAppStore } from '@/core/state';
 import { useUnsavedChangesGuard } from '@/features/settings/hooks/useUnsavedChangesGuard';
 import '@/features/settings/styles/settings-board.css';
 
@@ -24,8 +24,8 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
   const [time, setTime] = useState(initialSchedule.time);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [notice, setNotice] = useState<SnackbarMessage | null>(null);
-  const dismissNotice = useCallback((): void => setNotice(null), []);
+  const showNotice = useAppStore((state) => state.showNotice);
+  const dismissNotice = useAppStore((state) => state.dismissNotice);
 
   const isChanged = isEnabled !== schedule.isEnabled || time !== schedule.time;
   const canSave = (isChanged || schedule.problem !== null) && !isSaving;
@@ -34,12 +34,12 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
 
   const handleEnabledChange = (isChecked: boolean): void => {
     setIsEnabled(isChecked);
-    setNotice(null);
+    dismissNotice();
   };
 
   const handleTimeChange = (event: ChangeEvent<HTMLInputElement>): void => {
     setTime(event.target.value);
-    setNotice(null);
+    dismissNotice();
   };
 
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>): Promise<void> => {
@@ -48,8 +48,9 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
     setIsSaving(true);
     setErrorMessage('');
     try {
-      setSchedule(await saveSchedule({ isEnabled, time }));
-      setNotice({ text: 'Saved.' });
+      const stored = await saveSchedule({ isEnabled, time });
+      setSchedule(stored);
+      showNotice({ kind: 'success', title: 'Schedule saved', text: describeSchedule(stored) });
     } catch (error) {
       setErrorMessage(describeError(error));
     } finally {
@@ -82,7 +83,6 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
       </p>
       {schedule.problem !== null && <ErrorNotice text={schedule.problem} />}
       <SaveMessage text={errorMessage} />
-      <Snackbar message={notice} onDismiss={dismissNotice} />
     </section>
   );
 };

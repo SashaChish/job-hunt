@@ -74,7 +74,7 @@ src/
   styles/       Tokens and styles shared by several components
 ```
 
-Inside a feature, each part goes into the folder of its kind, and the page imports its screen from the feature's `index.ts`. A style or helper used by one shared component lives next to it. Tests sit next to the code they cover.
+Inside a feature, each part goes into the folder of its kind, and the page imports its screen from the feature's `index.ts`. A style or helper used by one shared component lives next to it. Tests sit next to the code they cover. The map in full, with the data folders and what every endpoint answers, is in [docs/architecture.md](docs/architecture.md).
 
 ## Commands
 

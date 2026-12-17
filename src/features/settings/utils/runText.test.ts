@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { makeRunRecord } from '@/core/schemas/dayFixture';
 import type { RunStatus } from '@/core/schemas/runSchema';
 import { RUN_OUTCOME_LABELS } from '@/features/settings/constants';
-import { describeRunState, formatDuration, formatRunMoment, runButtonLabel, toRunHistory } from './runText';
+import { describeRunState, formatDuration, formatRunMoment, runButtonLabel, runEndedNotice, toRunHistory } from './runText';
 
 const NOW = '2026-12-16T14:00:00+01:00';
 const now = new Date(NOW);
+const runAgain = (): void => undefined;
 
 const statusOf = (overrides: Partial<RunStatus> = {}): RunStatus => ({
   runs: [makeRunRecord()],
@@ -85,5 +86,34 @@ describe('run text', () => {
     ]);
     expect(new Set(rows.map(({ key }) => key)).size).toBe(rows.length);
     expect(Object.keys(RUN_OUTCOME_LABELS)).toEqual(['running', 'ok', 'failed', 'interrupted']);
+  });
+
+  it('announces a run that ended while the page followed it, by how it ended', () => {
+    expect(runEndedNotice(statusOf(), runAgain)).toEqual({
+      kind: 'success',
+      title: 'Run finished',
+      text: 'No new matches. 668 new postings checked.',
+      action: { label: 'See Today', href: '/' },
+    });
+
+    const failed = makeRunRecord({ outcome: 'failed', detail: 'every board is switched off' });
+    expect(runEndedNotice(statusOf({ runs: [failed], state: 'failed' }), runAgain)).toEqual({
+      kind: 'danger',
+      title: 'Run failed',
+      text: 'every board is switched off. Nothing was changed.',
+      action: { label: 'Run again', onSelect: runAgain },
+    });
+
+    const interrupted = makeRunRecord({ ended_at: '', outcome: 'interrupted', detail: '' });
+    expect(runEndedNotice(statusOf({ runs: [interrupted], state: 'interrupted' }), runAgain)).toEqual({
+      kind: 'warning',
+      title: 'Run interrupted',
+      text: 'The run did not finish.',
+    });
+  });
+
+  it('announces nothing while no run has ended', () => {
+    expect(runEndedNotice(statusOf({ state: 'running' }), runAgain)).toBeNull();
+    expect(runEndedNotice(statusOf({ runs: [], state: 'none' }), runAgain)).toBeNull();
   });
 });

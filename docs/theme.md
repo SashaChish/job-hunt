@@ -47,6 +47,10 @@ Which tone for which job:
 | `--accent` | the focus ring, a checked checkbox, the pill being edited | `--brown-450` | `--brown-450` |
 | `--critical` | a failure: an error message, a failed run, a follow-up due | `#dc3c3d` | `#dc3c3d` |
 | `--warning` | a state that waits: a run going on or interrupted | `#f18a59` | `#f18a59` |
+| `--notice-info`, `--notice-success`, `--notice-warning`, `--notice-danger` | the colour of each kind of Snackbar: its sign's disc, its title, its action and its bar | `#1b64be`, `#006c10`, `--brown-600`, `#b3261e` | `#6aabf1`, `#53c556`, `--brown-300`, `#f58a8b` |
+| `--notice-info-fill` to `--notice-danger-fill` | what a Snackbar lies on: the surface with `--notice-tint` of its colour | | |
+| `--notice-tint` | how much of its colour the fill of a Snackbar holds | 10% | 16% |
+| `--notice-ink` | the sign inside the coloured disc of a Snackbar | `--ink-on-dark-fill` | `--ink-on-light-fill` |
 | `--series-1` | the first series of a chart | `--brown-450` | `--brown-450` |
 | `--series-2` | the second series of a chart | `#257de0` | `#338ced` |
 | `--seq-1` to `--seq-4` | a magnitude from low to high, as the day strip | 200, 300, 500, 700 | 600, 500, 300, 200 |
@@ -67,7 +71,7 @@ In the ramp rows, 200 stands for `--brown-200`, light for `--ink-on-light-fill` 
 3. `tokens.css` is the only file with a colour value. `src/styles/tokens.test.ts` fails when it finds one anywhere else under `src`, or a role that is declared nowhere.
 4. Large areas stay neutral: a page, a card, a panel, a control. A palette tone goes on small things: a link, a focus ring, a checked control, a chart bar, a cell of the day strip.
 5. Text in a palette tone needs a contrast of 4.5:1 against what it sits on. A mark, such as a bar or a focus ring, needs 3:1. The last two columns of the palette table tell whether a tone meets the floor on a surface.
-6. A state is never shown by colour alone. `--critical` and `--warning` always come with an icon and a label. Text never takes a series colour.
+6. A state is never shown by colour alone. `--critical` and `--warning` always come with an icon and a label, and each kind of Snackbar has a sign of its own. Text never takes a series colour.
 7. Dark mode is chosen, not flipped. Every role that differs in dark mode has its value in the dark block of `tokens.css`, picked for the dark surface.
 
 ## Extending the theme
@@ -93,6 +97,12 @@ The charts follow the dataviz skill: two colours at most, `--series-1` then `--s
 The pair was validated with the validator of the skill, `scripts/validate_palette.js` in its folder: `#d35b24` with `#257de0` on `#ffffff` in light mode, and `#d35b24` with `#338ced` on `#191919` in dark mode. Every check passes in both modes. A new chart colour is validated the same way before it is used.
 
 The day strip on the History page is the one-hue ramp: the match count of a day in four buckets, lowest to highest. The ramp darkens on a light surface and lightens on a dark one, so that a quiet day recedes in both modes. It is a sequential ramp, so its lightest step may recede toward the surface: it is 1.67:1 on white. Every cell prints its count.
+
+## Notices
+
+The Snackbar has four kinds: info, success, warning and danger. Each keeps its basic colour, and the warning takes its orange from the palette. The fill of a kind is the surface with `--notice-tint` of its colour, so a notice follows the neutral base in both modes.
+
+`--notice-info` and `--notice-success` are two more colours outside the palette, like the blue of the charts and the fixed status colours: a notice of that kind has to be blue and green.
 
 ## Checking a change
 

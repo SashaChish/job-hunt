@@ -411,5 +411,6 @@
     "restful": "rest",
     "tailwind": "tailwind css",
     "html5": "html"
-  }
+  },
+  "disabled_boards": []
 }

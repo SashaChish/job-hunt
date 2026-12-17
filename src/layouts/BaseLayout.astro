@@ -1,5 +1,6 @@
 ---
 import { type NavItemId, SideNav } from '@/components/SideNav/SideNav';
+import { Snackbar } from '@/components/Snackbar/Snackbar';
 import { isNavPreferenceOpen, NAV_PREFERENCE_COOKIE } from '@/core/utils/navPreference';
 import '@/styles/tokens.css';
 import '@/styles/global.css';
@@ -26,6 +27,7 @@ const isNavOpen = isNavPreferenceOpen(Astro.cookies.get(NAV_PREFERENCE_COOKIE)?.
     <main class="page">
       <slot />
     </main>
+    <Snackbar client:load />
     <script>
       import './tooltip';
     </script>

@@ -1,3 +1,5 @@
+import type { SnackbarMessage } from '@/core/schemas/snackbarSchema';
+import { ROUTES } from '@/core/constants/routes';
 import type { RunOutcome, RunRecord, RunState, RunStatus } from '@/core/schemas/runSchema';
 import { daysSince, formatTimeAgo } from '@/core/utils/formatDate';
 
@@ -22,6 +24,41 @@ export const formatDuration = (milliseconds: number): string => {
 };
 
 const sentence = (detail: string): string => (detail === '' || detail.endsWith('.') ? detail : `${detail}.`);
+
+/** The Snackbar for a run that ended while the page was following it. Null for a state that is not an ending. */
+export const runEndedNotice = (status: RunStatus, onRunAgain: () => void): SnackbarMessage | null => {
+  const run = status.runs[0];
+  const detail = run === undefined ? '' : sentence(run.detail);
+  switch (status.state) {
+    case 'none':
+    case 'running':
+      return null;
+    case 'ok':
+      return {
+        kind: 'success',
+        title: 'Run finished',
+        text: detail === '' ? 'It ended without a report.' : detail,
+        action: { label: 'See Today', href: ROUTES.today },
+      };
+    case 'failed':
+      return {
+        kind: 'danger',
+        title: 'Run failed',
+        text: detail === '' ? 'Nothing was changed.' : `${detail} Nothing was changed.`,
+        action: { label: 'Run again', onSelect: onRunAgain },
+      };
+    case 'interrupted':
+      return {
+        kind: 'warning',
+        title: 'Run interrupted',
+        text: detail === '' ? 'The run did not finish.' : `The run did not finish: ${detail}`,
+      };
+    default: {
+      const unhandled: never = status.state;
+      throw new Error(`Unknown run state: ${unhandled}`);
+    }
+  }
+};
 
 /** One line on how the latest run went. */
 export const describeRunState = (status: RunStatus): string => {

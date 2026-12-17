@@ -1,11 +1,11 @@
-import { useCallback, useState, type SubmitEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
-import { Snackbar, type SnackbarMessage } from '@/components/Snackbar/Snackbar';
 import { saveRuleSection } from '@/core/api/saveRuleSection';
 import { describeIssue, type SectionId, type SectionValues } from '@/core/schemas/ruleSections';
 import { describeError } from '@/core/utils/errors';
+import { useAppStore } from '@/core/state';
 import { useUnsavedChangesGuard } from '@/features/settings/hooks/useUnsavedChangesGuard';
 import { ruleSectionOf } from '@/features/settings/utils/ruleSections';
 import { RuleFieldInput } from './RuleFieldInput';
@@ -20,8 +20,6 @@ interface RuleSectionCardProps {
   problem: string | null;
 }
 
-const SAVED_MESSAGE = 'Saved. The next run uses these values.';
-
 /** Edits one section of the script's settings and saves it as a whole. */
 export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSectionCardProps) => {
   const section = ruleSectionOf(sectionId);
@@ -29,9 +27,9 @@ export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSecti
   const [draft, setDraft] = useState<SectionValues>(initialValues);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [notice, setNotice] = useState<SnackbarMessage | null>(null);
   const [formVersion, setFormVersion] = useState(0);
-  const dismissNotice = useCallback((): void => setNotice(null), []);
+  const showNotice = useAppStore((state) => state.showNotice);
+  const dismissNotice = useAppStore((state) => state.dismissNotice);
 
   const isChanged = JSON.stringify(draft) !== JSON.stringify(saved);
   const canSave = isChanged && !isSaving;
@@ -42,7 +40,7 @@ export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSecti
   const handleFieldChange = (id: string, value: unknown): void => {
     setDraft((current) => ({ ...current, [id]: value }));
     setErrorMessage('');
-    setNotice(null);
+    dismissNotice();
   };
 
   const handleSave = async (values: SectionValues): Promise<void> => {
@@ -53,7 +51,7 @@ export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSecti
       setSaved(stored);
       setDraft(stored);
       setFormVersion((version) => version + 1);
-      setNotice({ text: SAVED_MESSAGE });
+      showNotice({ kind: 'success', title: 'Saved', text: 'The next run uses these values.' });
     } catch (error) {
       setErrorMessage(describeError(error));
     } finally {
@@ -75,7 +73,7 @@ export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSecti
   const handleReset = (): void => {
     setDraft(saved);
     setErrorMessage('');
-    setNotice(null);
+    dismissNotice();
     setFormVersion((version) => version + 1);
   };
 
@@ -111,7 +109,6 @@ export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSecti
           </div>
         </form>
       )}
-      <Snackbar message={notice} onDismiss={dismissNotice} />
     </section>
   );
 };

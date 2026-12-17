@@ -1,32 +1,129 @@
-/* A strip along the bottom of the window. It takes no clicks itself, so the page under it stays in use. */
+/* The top right corner of the window, over the page and under the side panel. The region takes no clicks itself, so the page under it stays in use. */
 .snackbar-region {
   position: fixed;
   z-index: 15;
-  right: 0;
-  bottom: 16px;
-  left: 0;
+  top: 16px;
+  right: 16px;
   display: grid;
-  justify-items: center;
+  justify-items: end;
   pointer-events: none;
 }
 
+/* A notice lies on a tint of its colour and comes in from the right. */
 .snackbar {
-  max-width: min(560px, calc(100% - 32px));
-  padding: 12px 18px;
-  border-radius: 8px;
-  background: var(--ink);
+  --notice: var(--notice-info);
+  --notice-fill: var(--notice-info-fill);
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  gap: 2px 12px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px 8px 20px 16px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--notice-fill);
   box-shadow: var(--shadow-floating);
-  color: var(--page);
+  color: var(--ink);
   font-size: 14px;
-  text-align: center;
   pointer-events: auto;
-  animation: snackbar-in 220ms ease-out;
+  animation: snackbar-in var(--frame-duration) var(--frame-easing);
+}
+
+.snackbar[data-kind='success'] {
+  --notice: var(--notice-success);
+  --notice-fill: var(--notice-success-fill);
+}
+
+.snackbar[data-kind='warning'] {
+  --notice: var(--notice-warning);
+  --notice-fill: var(--notice-warning-fill);
+}
+
+.snackbar[data-kind='danger'] {
+  --notice: var(--notice-danger);
+  --notice-fill: var(--notice-danger-fill);
+}
+
+.snackbar-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--notice);
+  color: var(--notice-ink);
+}
+
+.snackbar-title {
+  margin: 0;
+  color: var(--notice);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.snackbar-text,
+.snackbar-action {
+  grid-column: 2;
+  margin: 0;
+}
+
+.snackbar-text {
+  line-height: 1.5;
+}
+
+.snackbar-action {
+  margin-top: 10px;
+  color: var(--notice);
+  font-weight: 500;
+}
+
+.snackbar-action a,
+.snackbar-action button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.snackbar-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.snackbar-close:hover {
+  background: var(--hover-wash);
+}
+
+/* Counts down the time the notice stays. The duration, the delay of a notice carried over from the page before and the pause while it is held come from the snackbar, which takes them from the store. */
+.snackbar-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--notice);
+  transform-origin: left;
+  animation: snackbar-countdown linear forwards;
 }
 
 @keyframes snackbar-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateX(16px);
   }
 
   to {
@@ -35,8 +132,19 @@
   }
 }
 
+@keyframes snackbar-countdown {
+  from {
+    transform: scaleX(1);
+  }
+
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Without motion a full bar would stay and say nothing about the time left. */
 @media (prefers-reduced-motion: reduce) {
-  .snackbar {
-    animation: none;
+  .snackbar-progress {
+    display: none;
   }
 }
