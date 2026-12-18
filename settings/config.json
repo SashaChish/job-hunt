@@ -31,7 +31,8 @@
     "job_url_format": "https://bulldogjob.pl/companies/jobs/{slug}",
     "levels": [
       "senior",
-      "lead"
+      "lead",
+      "Middle"
     ],
     "page_size": 50,
     "max_pages": 12
@@ -144,7 +145,8 @@
   "seniorities": [
     "Senior",
     "Lead",
-    "Expert"
+    "Expert",
+    "Middle"
   ],
   "senior_title_words": [
     "senior",
@@ -236,7 +238,10 @@
     "javascript",
     "typescript",
     "ui developer",
-    "web developer"
+    "web developer",
+    "full stack",
+    "fullstack",
+    "full-stack"
   ],
   "excluded_title_words": [
     "intern",
@@ -258,12 +263,6 @@
     "vue",
     "svelte",
     "nuxt",
-    "full-stack",
-    "fullstack",
-    "full stack",
-    "backend",
-    "back-end",
-    "node",
     "React Native"
   ],
   "core_title_words": [
@@ -286,7 +285,8 @@
     "Nuxt",
     "Svelte",
     "Blazor",
-    "Ember"
+    "Ember",
+    "Python"
   ],
   "cv_skills": [
     "HTML",
