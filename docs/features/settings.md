@@ -40,7 +40,7 @@ A tab is a form with one Save button, and a section is saved as a whole.
 - ScheduleControl is a form with a checkbox, a time and Save. It goes through POST /api/schedule, which writes or removes the LaunchAgent and answers how macOS holds the schedule.
 - The schedule cannot be changed while a run is going on. Replacing the job makes launchd end a run it started, so the endpoint answers 409.
 - readSchedule (src/core/script/schedule.ts) reports when something is not as it was set: the file cannot be read, macOS is not running the job, or the job starts the shortlist from another folder. Save is then enabled without a change, because saving again also loads a schedule that macOS lost.
-- Saving the schedule on creates a real job on this Mac. A check of it happens only from a copy of the project (CLAUDE.md, under Never).
+- Saving the schedule on creates a real job on this Mac. A check does not save the schedule (CLAUDE.md, under Never).
 
 ### The notice
 
@@ -55,7 +55,7 @@ The date is that of the commit that brought a decision in. The reason is given w
 - 2026-12-16: the schedule waits for a run that is going on and answers 409, because replacing the job makes launchd end a run it started. (84d6f99)
 - 2026-12-16: a list of entries is edited as pills, in PillInput. (82dfade)
 - 2026-12-17: a save that worked is confirmed by a Snackbar. One that failed says why next to the buttons. (50c5d6e)
-- 2026-12-17: the snackbar is a zustand store that keeps its notice in session storage. The page that follows takes the notice over with the time it had left, and the storage is per tab, so a notice never turns up in another tab. (not committed yet)
+- 2026-12-17: the notice of the snackbar lives in the one zustand store of the dashboard, a slice in src/core/state, which keeps it in session storage. The page that follows takes the notice over with the time it had left, and the storage is per tab, so a notice never turns up in another tab. (965b23d)
 
 ## Traps
 
@@ -64,4 +64,5 @@ The date is that of the commit that brought a decision in. The reason is given w
 - An emptied number field holds null, which the schema refuses. The form says so and sends nothing.
 - The last board that is on cannot be switched off, and the server keeps at least one on.
 - launchctl can refuse a bootstrap that follows a bootout at once. schedule.ts waits half a second and tries again.
+- The schedule is one job for the whole Mac. Every copy of the project writes the same plist and loads the same label, so a schedule saved from a copy replaces the real one.
 - A run counts as interrupted after an hour even while its process still exists, so a reused pid cannot block the page for good.
