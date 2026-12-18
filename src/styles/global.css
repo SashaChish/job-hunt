@@ -26,7 +26,7 @@ a {
 
 /* Page frame. The side panel pushes the page to the right; the two take the same transition. */
 body {
-  padding-left: 0;
+  padding-left: var(--side-nav-rail-width);
   transition: padding-left var(--frame-duration) var(--frame-easing);
 }
 
@@ -34,10 +34,10 @@ body:has(.side-nav.is-open) {
   padding-left: var(--side-nav-width);
 }
 
-/* Below this width the panel lies over the page, so the page stays where it is. */
+/* Below this width the panel lies over the page, so the page keeps only the room of the rail. */
 @media (max-width: 720px) {
   body:has(.side-nav.is-open) {
-    padding-left: 0;
+    padding-left: var(--side-nav-rail-width);
   }
 }
 

@@ -60,7 +60,7 @@ Which tone for which job:
 | `--scrim` | the backdrop behind the side panel on a phone | `rgba(0, 0, 0, 0.5)` | `rgba(0, 0, 0, 0.5)` |
 | `--shadow-overlay` | the shadow of the side panel on a phone | `0 0 24px rgba(0, 0, 0, 0.35)` | `0 0 24px rgba(0, 0, 0, 0.35)` |
 | `--shadow-floating` | the shadow of the snackbar | `0 6px 24px rgba(0, 0, 0, 0.25)` | `0 6px 24px rgba(0, 0, 0, 0.25)` |
-| `--font`, `--side-nav-width`, `--frame-duration`, `--frame-easing` | the font, the width of the side panel and the transition of the page frame | | |
+| `--font`, `--side-nav-width`, `--side-nav-rail-width`, `--frame-duration`, `--frame-easing` | the font, the width of the side panel open and closed, and the transition of the page frame | | |
 
 In the ramp rows, 200 stands for `--brown-200`, light for `--ink-on-light-fill` and dark for `--ink-on-dark-fill`.
 

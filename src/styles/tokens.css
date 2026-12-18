@@ -76,6 +76,7 @@
   /* Frame roles: the font, the side panel and the motion of the page frame. */
   --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --side-nav-width: 248px;
+  --side-nav-rail-width: 44px;
   --frame-duration: 220ms;
   --frame-easing: cubic-bezier(0.2, 0, 0, 1);
 }

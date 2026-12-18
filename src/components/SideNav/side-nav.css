@@ -5,23 +5,16 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: 0;
+  width: var(--side-nav-rail-width);
   overflow: hidden;
-  visibility: hidden;
   box-shadow: 0 0 24px transparent;
-  background: var(--surface);
   transition:
     width var(--frame-duration) var(--frame-easing),
-    box-shadow var(--frame-duration) var(--frame-easing),
-    visibility 0s linear var(--frame-duration);
+    box-shadow var(--frame-duration) var(--frame-easing);
 }
 
 .side-nav.is-open {
   width: var(--side-nav-width);
-  visibility: visible;
-  transition:
-    width var(--frame-duration) var(--frame-easing),
-    box-shadow var(--frame-duration) var(--frame-easing);
 }
 
 /* A fixed width, so the content does not reflow while the panel is clipped open and closed. */
@@ -30,22 +23,15 @@
   display: flex;
   flex-direction: column;
   width: var(--side-nav-width);
-  height: 100%;
-  opacity: 0;
-  transition: opacity var(--frame-duration) var(--frame-easing);
+  min-height: 44px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .side-nav.is-open .side-nav-inner {
-  opacity: 1;
-}
-
-/* The edge of the panel: clipped with the panel, so nothing of it shows while the panel is closed. */
-.side-nav-inner::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 1px;
-  background: var(--border);
+  height: 100%;
+  border-bottom-color: transparent;
 }
 
 /* The toggle covers the first 44px of this row; its bottom edge continues into the divider. */
@@ -56,9 +42,16 @@
   height: 44px;
   margin: 0 0 20px;
   padding-left: 44px;
+  overflow: hidden;
   border-bottom: 1px solid var(--border);
   font-size: 15px;
   font-weight: 650;
+  white-space: nowrap;
+}
+
+.side-nav:not(.is-open) .side-nav-head {
+  margin-bottom: 0;
+  border-bottom-color: transparent;
 }
 
 .side-nav-list {
@@ -68,25 +61,80 @@
   align-content: start;
   min-height: 0;
   margin: 0;
-  padding: 0 8px 16px;
+  padding: 0 0 8px;
   overflow-y: auto;
   list-style: none;
 }
 
-/* The icons sit under the icon of the toggle. */
+/* A cell may be narrower than its label, which the link clips while the panel is closed. */
+.side-nav-list > li {
+  min-width: 0;
+}
+
+.side-nav.is-open .side-nav-list {
+  padding: 0 8px 16px;
+}
+
 .side-nav-link {
+  --nav-hover-duration: 420ms;
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px 8px 5px;
+  justify-content: center;
+  width: var(--side-nav-rail-width);
+  height: 40px;
+  overflow: hidden;
   border-radius: 8px;
   color: var(--ink-secondary);
   text-decoration: none;
+  transition:
+    transform var(--nav-hover-duration) var(--frame-easing),
+    color var(--nav-hover-duration) var(--frame-easing);
+}
+
+.side-nav.is-open .side-nav-link {
+  justify-content: flex-start;
+  gap: 12px;
+  width: auto;
+  height: auto;
+  padding: 8px 12px 8px 5px;
+}
+
+.side-nav-link > span {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Closed, the label takes no room, so the icon sits alone in the middle of the cell. */
+.side-nav:not(.is-open) .side-nav-link > span {
+  flex: none;
+  width: 0;
+}
+
+/* The wash fills the link slowly from its left edge. */
+.side-nav-link::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--hover-wash), transparent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--nav-hover-duration) var(--frame-easing);
+  pointer-events: none;
+}
+
+.side-nav-link:hover,
+.side-nav-link:focus-visible {
+  color: var(--ink);
 }
 
 .side-nav-link:hover {
-  background: var(--hover-wash);
-  color: var(--ink);
+  transform: scale(1.04);
+}
+
+.side-nav-link:hover::before,
+.side-nav-link:focus-visible::before {
+  transform: scaleX(1);
 }
 
 .side-nav-link[aria-current='page'] {
@@ -100,7 +148,7 @@
   flex: none;
 }
 
-/* Closed, the toggle is the corner of the window; open, it is the first cell of the panel. */
+/* Closed, the toggle is the first cell of the rail; open, it is the first cell of the panel. */
 .side-nav-toggle {
   position: fixed;
   z-index: 21;
@@ -108,12 +156,12 @@
   left: 0;
   display: grid;
   place-items: center;
-  width: 44px;
+  width: var(--side-nav-rail-width);
   height: 44px;
   padding: 0;
   border: 0;
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
+  border-right: 1px solid transparent;
+  border-bottom: 1px solid transparent;
   background: var(--surface);
   color: var(--ink-secondary);
   cursor: pointer;
@@ -133,7 +181,7 @@
 }
 
 .side-nav-toggle.is-open {
-  border-right-color: transparent;
+  border-bottom-color: var(--border);
 }
 
 /* The column of the panel in the icon fills while the panel opens. */
@@ -160,6 +208,12 @@
   border: 0;
   background: var(--scrim);
   cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-nav-link {
+    --nav-hover-duration: 0ms;
+  }
 }
 
 /* A narrow window lays the panel over the page instead of pushing it; the scrim closes it from outside. */

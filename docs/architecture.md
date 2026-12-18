@@ -56,7 +56,7 @@ A page file in src/pages is a route and nothing more: it renders the screen of i
 
 ### The frame
 
-The navigation is the side panel SideNav. From 721px it pushes the page to the right; below that it lies over the page and closes when a route is chosen. Whether it is open is kept in the cookie navPreference, which BaseLayout reads, so a page is rendered in the right layout from the start.
+The navigation is the side panel SideNav. Closed, it is a rail as wide as the toggle: the icons sit under the toggle, and its surface ends at the last icon. Open, it shows the labels. From 721px it pushes the page to the right; below that the open panel lies over the page and closes when a route is chosen. Whether it is open is kept in the cookie navPreference, which BaseLayout reads, so a page is rendered in the right layout from the start.
 
 BaseLayout also renders the Snackbar. A notice stays when the page changes, with the time it had left, because the store keeps it in session storage. The storage is per tab, so a notice never turns up in another tab. An action that links to a page is kept; one that runs a function of its page is not.
 
