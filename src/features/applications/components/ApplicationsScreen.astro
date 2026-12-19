@@ -1,11 +1,13 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { appDatabase } from '@/core/store/appDatabase';
 import { loadDashboardData } from '@/core/store/dashboardData';
+import { currentUserId } from '@/core/store/users';
 import { listedApplications } from '@/core/domain/roles';
 import { toApplicationItems } from '@/features/applications/utils/applicationItems';
 import { ApplicationsBoard } from './ApplicationsBoard';
 
-const { roles, applications } = loadDashboardData();
+const { roles, applications } = await loadDashboardData(appDatabase(), currentUserId());
 ---
 
 <BaseLayout title="Applications" section="applications">

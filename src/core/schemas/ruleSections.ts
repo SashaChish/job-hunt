@@ -12,7 +12,7 @@ export type SectionValues = Record<string, unknown>;
 export type FieldKind = 'stringList' | 'text' | 'number' | 'checkbox' | 'boards';
 
 export interface RuleField {
-  /** The key of the section's values, and the path into settings/config.json: "hybrid_cities" or "nofluffjobs.categories". */
+  /** The key of the section's values, and the path into the search rules: "hybrid_cities" or "nofluffjobs.categories". */
   readonly id: string;
   readonly label: string;
   readonly kind: FieldKind;
@@ -37,7 +37,7 @@ const entry = z
 /** Entries are trimmed and empty ones dropped, so a row left empty in the form disappears on save. */
 const trimmedEntries = () =>
   z
-    .array(z.string(), { error: (issue) => (issue.input === undefined ? 'This setting is missing from the file.' : 'This setting is not a list.') })
+    .array(z.string(), { error: (issue) => (issue.input === undefined ? 'This setting has not been set.' : 'This setting is not a list.') })
     .transform((entries) => entries.map((text) => text.trim()).filter((text) => text !== ''));
 
 const entryList = trimmedEntries().pipe(z.array(entry));
@@ -78,9 +78,9 @@ const toRuleSection = ({ fields, rule, ...section }: SectionOptions): RuleSectio
 };
 
 /**
- * The keys of settings/config.json the Settings page edits, in the order of the page. The page, the store and the
+ * The keys of the search rules the Settings page edits, in the order of the page. The page, the store and the
  * endpoint are all built from this list. A key the script reads with a fallback takes the script's own fallback as its
- * default, so a file that lacks the key still reads.
+ * default, so rules that lack the key still read.
  */
 export const RULE_SECTIONS: readonly RuleSection[] = [
   toRuleSection({
@@ -178,12 +178,3 @@ export const settingsChangeSchema = z.object({
   values: z.record(z.string(), z.unknown()),
 });
 export type SettingsChange = z.infer<typeof settingsChangeSchema>;
-
-const describeIssues = (error: z.ZodError): string[] =>
-  error.issues.map((issue) => {
-    const key = issue.path.map(String).join('.');
-    return key === '' ? issue.message : `${key}: ${issue.message}`;
-  });
-
-/** The first problem of a checked section, as "key: message" for the reader. */
-export const describeIssue = (error: z.ZodError): string => describeIssues(error)[0] ?? 'not in the expected shape';

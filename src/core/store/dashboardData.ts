@@ -1,8 +1,9 @@
-import type { Day } from '@/core/schemas/daySchema';
 import type { Applications } from '@/core/schemas/applicationSchema';
+import type { Day } from '@/core/schemas/daySchema';
 import { collectRoles, type TrackedRole } from '@/core/domain/roles';
-import { readApplicationsFile } from './applications';
-import { loadTrackedDays } from './dayFiles';
+import { readApplications } from './applications';
+import type { Queryable } from './database';
+import { loadDays } from './days';
 
 export interface UnreadableDay {
   date: string;
@@ -10,21 +11,20 @@ export interface UnreadableDay {
 }
 
 export interface DashboardData {
-  /** Days with a readable day file, newest first. */
+  /** Days with a readable report, newest first. */
   days: Day[];
   /** Every listed role once, newest first. */
   roles: TrackedRole[];
   applications: Applications;
-  /** Null unless data/applications.json exists and cannot be read. */
+  /** Null unless the stored statuses are not in the expected shape. */
   applicationsProblem: string | null;
   unreadableDays: UnreadableDay[];
 }
 
-/** Everything the pages are built from, read from disk on each call. */
-export const loadDashboardData = (): DashboardData => {
-  const tracked = loadTrackedDays();
+/** Everything the pages are built from, read from the database on each call. */
+export const loadDashboardData = async (db: Queryable, userId: string): Promise<DashboardData> => {
+  const [tracked, { applications, problem }] = await Promise.all([loadDays(db, userId), readApplications(db, userId)]);
   const days = tracked.flatMap(({ day }) => (day ? [day] : []));
-  const { applications, problem } = readApplicationsFile();
   return {
     days,
     roles: collectRoles(days),

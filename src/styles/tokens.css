@@ -87,8 +87,8 @@
   }
 }
 
-/* Dark mode is chosen, not flipped: each role here gets the value that fits the dark surface. */
-@media (prefers-color-scheme: dark) {
+/* Dark mode is chosen, not flipped: each role here gets the value that fits the dark surface. It is for a screen only: paper always takes the light values. */
+@media screen and (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --page: #0b0b0b;

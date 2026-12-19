@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_NAMES } from '@/core/constants/boards';
 import { makeScriptConfig } from '@/core/schemas/dayFixture';
-import { valueAt } from '@/core/store/rulesFile';
-import { RULE_SECTIONS, SECTION_IDS, describeIssue, settingsChangeSchema, type SectionId } from './ruleSections';
+import { valueAt } from '@/core/store/settings';
+import { describeIssue } from '@/core/utils/errors';
+import { RULE_SECTIONS, SECTION_IDS, settingsChangeSchema, type SectionId } from './ruleSections';
 
 const section = (sectionId: SectionId) => {
   const found = RULE_SECTIONS.find(({ id }) => id === sectionId);
@@ -76,8 +77,8 @@ describe('rule sections', () => {
     expect(problemOf('search-terms', { ...TERMS, 'solidjobs.category': '  ' })).toBe('solidjobs.category: An entry cannot be empty.');
   });
 
-  it('says when a setting is missing from the file, or is not a list', () => {
-    expect(problemOf('location', { eligible_location_words: ['poland'] })).toBe('hybrid_cities: This setting is missing from the file.');
+  it('says when a setting has not been set, or is not a list', () => {
+    expect(problemOf('location', { eligible_location_words: ['poland'] })).toBe('hybrid_cities: This setting has not been set.');
     expect(problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: 'Kraków' })).toBe('hybrid_cities: This setting is not a list.');
     expect(problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: [1] })).toBe('hybrid_cities.0: Invalid input: expected string, received number');
   });

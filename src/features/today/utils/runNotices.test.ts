@@ -12,7 +12,7 @@ describe('runNotices', () => {
 
   it('says when no run has been recorded', () => {
     expect(runNotices({ ...inOrder, latest: undefined })).toEqual([
-      'No run has been recorded yet. The next run of find_jobs.py writes the first day file.',
+      'No run has been recorded yet. The first run of the shortlist records the first day.',
     ]);
   });
 
@@ -28,16 +28,16 @@ describe('runNotices', () => {
     ]);
   });
 
-  it('reports a damaged day file and a damaged status file', () => {
+  it('reports a day whose report is damaged and statuses that are damaged', () => {
     const notices = runNotices({
       ...inOrder,
       unreadableDays: [{ date: '2026-12-14', problem: 'not in the expected shape' }],
-      applicationsProblem: 'applications.json is not in the expected shape',
+      applicationsProblem: 'The statuses are not in the expected shape (status: Invalid input).',
     });
 
     expect(notices).toEqual([
-      'The day file of 2026-12-14 not in the expected shape.',
-      'applications.json is not in the expected shape Statuses cannot be shown or saved until the file is fixed.',
+      'The report of 2026-12-14 not in the expected shape.',
+      'The statuses are not in the expected shape (status: Invalid input). Statuses cannot be shown until they are in order again.',
     ]);
   });
 });

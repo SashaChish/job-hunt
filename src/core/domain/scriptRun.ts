@@ -1,4 +1,4 @@
-import { MAX_OPEN_RUN_MS, RECENT_RUNS_SHOWN } from '@/core/constants/limits';
+import { MAX_OPEN_RUN_MS } from '@/core/constants/limits';
 import type { RunRecord, RunState, RunStatus } from '@/core/schemas/runSchema';
 
 export interface RunContext {
@@ -17,16 +17,13 @@ export const runStateOf = (record: RunRecord | null, { now, isAlive }: RunContex
   return isAlive(record.pid) && !isOpenTooLong ? 'running' : 'interrupted';
 };
 
-/** What the page shows of the records: the newest few, newest first, and the state of the newest. */
+/** What the page shows of the records: the latest few as they were read, newest first, and the state of the newest. */
 export const toRunStatus = (
   { runs, problem }: { runs: readonly RunRecord[]; problem: string | null },
   context: RunContext,
-): RunStatus => {
-  const recent = runs.toReversed().slice(0, RECENT_RUNS_SHOWN);
-  return {
-    runs: recent,
-    state: runStateOf(recent[0] ?? null, context),
-    problem,
-    now: context.now.toISOString(),
-  };
-};
+): RunStatus => ({
+  runs: [...runs],
+  state: runStateOf(runs[0] ?? null, context),
+  problem,
+  now: context.now.toISOString(),
+});

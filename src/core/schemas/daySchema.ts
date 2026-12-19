@@ -26,7 +26,7 @@ export const matchSchema = z.object({
 });
 
 /** The URL was not stored for filtered-out roles before the evening of 2026-12-15. */
-const rejectedSchema = z.object({
+export const rejectedSchema = z.object({
   source: z.string(),
   title: z.string(),
   company: z.string(),

@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Pool, type PoolClient } from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
-import { inTransaction, type Queryable } from './database';
+import { DATABASE_UNREACHABLE_MESSAGE, describeUnavailableDatabase, inTransaction, type Queryable } from './database';
 import { ownTestDatabase } from './testDatabase';
 import { OWNER_ID } from './users';
 
@@ -42,6 +42,30 @@ describe('the test database', () => {
 
     const users = await database.pool.query<{ id: string }>('select id from users');
     expect(users.rows).toEqual([{ id: OWNER_ID }]);
+  });
+});
+
+describe('describeUnavailableDatabase', () => {
+  it('names the command that starts the database for a server that cannot be reached', () => {
+    const refused = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), { code: 'ECONNREFUSED' });
+    const stopping = Object.assign(new Error('the database system is shutting down'), { code: '57P01' });
+
+    expect(describeUnavailableDatabase(refused)).toBe(DATABASE_UNREACHABLE_MESSAGE);
+    expect(describeUnavailableDatabase(stopping)).toBe(DATABASE_UNREACHABLE_MESSAGE);
+  });
+
+  it('names the migration for a database that is not ready', () => {
+    const noTable = Object.assign(new Error('relation "runs" does not exist'), { code: '42P01' });
+    const wrongPassword = Object.assign(new Error('password authentication failed for user "jobhunt"'), { code: '28P01' });
+
+    expect(describeUnavailableDatabase(noTable)).toContain('pnpm db:migrate');
+    expect(describeUnavailableDatabase(wrongPassword)).toContain('pnpm db:migrate');
+  });
+
+  it('is null for an error that is not about the database', () => {
+    expect(describeUnavailableDatabase(new Error('a role has no identity'))).toBeNull();
+    expect(describeUnavailableDatabase(Object.assign(new Error('duplicate key'), { code: '23505' }))).toBeNull();
+    expect(describeUnavailableDatabase('ECONNREFUSED')).toBeNull();
   });
 });
 

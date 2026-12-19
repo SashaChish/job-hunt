@@ -2,30 +2,31 @@ import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { makeRunRecord } from '@/core/schemas/dayFixture';
-import { scriptPath } from '@/core/store/paths';
+import { emptyTables, ownTestDatabase } from '@/core/store/testDatabase';
+import { OWNER_ID } from '@/core/store/users';
 import { startRun, type RunSpawner, type SpawnedRun, type SpawnRequest, type StartRunContext } from './runStart';
 
 const PYTHON = '/opt/homebrew/bin/python3';
+
+const database = ownTestDatabase();
 
 const runThat = (pid: number | undefined, hasEnded: boolean): SpawnedRun => ({ pid, hasEnded, onEnd: () => undefined });
 
 describe('startRun', () => {
   let folder: string;
-  let runsPath: string;
   let logPath: string;
 
-  const contextWith = (spawner: RunSpawner, waitMs = 1000): StartRunContext => ({ spawner, runsPath, logPath, pythonPath: PYTHON, now: new Date(), waitMs });
-  const writeRuns = (records: ReturnType<typeof makeRunRecord>[]): void => {
-    mkdirSync(join(folder, 'state'), { recursive: true });
-    writeFileSync(runsPath, JSON.stringify(records));
+  const contextWith = (spawner: RunSpawner, waitMs = 5000): StartRunContext => ({ spawner, db: database.pool, userId: OWNER_ID, logPath, pythonPath: PYTHON, now: new Date(), waitMs });
+  /** The record the script makes when it starts: open, under its pid, started now by the clock of the dashboard. */
+  const openRun = (pid: number): Promise<unknown> => {
+    const now = new Date();
+    return database.pool.query("insert into runs (user_id, day, started_at, pid, outcome, detail) values ($1, $2::date, $3, $4, 'running', '')", [OWNER_ID, now.toISOString().slice(0, 10), now.toISOString(), pid]);
   };
-  const openRun = (): ReturnType<typeof makeRunRecord> =>
-    makeRunRecord({ started_at: new Date().toISOString(), pid: process.pid, ended_at: '', outcome: 'running', detail: '' });
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await emptyTables(database.pool);
     folder = mkdtempSync(join(tmpdir(), 'start-'));
-    runsPath = join(folder, 'state', 'runs.json');
+    mkdirSync(join(folder, 'state'));
     logPath = join(folder, 'state', 'run.log');
   });
 
@@ -34,13 +35,15 @@ describe('startRun', () => {
   });
 
   it('refuses while a run is active, and starts nothing', async () => {
-    writeRuns([openRun()]);
+    await openRun(process.pid);
     let startCount = 0;
 
-    const result = await startRun(contextWith(() => {
-      startCount += 1;
-      return runThat(4242, true);
-    }));
+    const result = await startRun(
+      contextWith(() => {
+        startCount += 1;
+        return runThat(4242, true);
+      }),
+    );
 
     expect(result).toEqual({ kind: 'conflict' });
     expect(startCount).toBe(0);
@@ -50,18 +53,17 @@ describe('startRun', () => {
     let request: SpawnRequest | undefined;
     const spawner: RunSpawner = (spawnRequest) => {
       request = spawnRequest;
-      writeRuns([openRun()]);
+      void openRun(process.pid);
       return runThat(process.pid, false);
     };
 
     const result = await startRun(contextWith(spawner));
 
-    expect(result).toMatchObject({ kind: 'started', status: { state: 'running', runs: [expect.objectContaining({ pid: process.pid })] } });
-    expect(request).toEqual({ command: PYTHON, args: [scriptPath], cwd: DASHBOARD_DIR, logPath });
+    expect(result).toMatchObject({ kind: 'started', status: { state: 'running', runs: [expect.objectContaining({ pid: process.pid, ended_at: '' })] } });
+    expect(request).toEqual({ command: PYTHON, args: [join(DASHBOARD_DIR, 'script', 'find_jobs.py')], cwd: DASHBOARD_DIR, logPath });
   });
 
   it('reports a script that ends before it records a run, with the last line it printed since the start', async () => {
-    mkdirSync(join(folder, 'state'), { recursive: true });
     writeFileSync(logPath, 'No new matches yesterday\n');
 
     const result = await startRun(

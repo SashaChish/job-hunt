@@ -1,11 +1,13 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { collectDroppedRoles, listedApplications } from '@/core/domain/roles';
+import { appDatabase } from '@/core/store/appDatabase';
 import { loadDashboardData } from '@/core/store/dashboardData';
+import { currentUserId } from '@/core/store/users';
 import { SearchBoard } from './SearchBoard';
 import { toDroppedRoleRows, toListedRoleRows } from '@/features/search/utils/searchRows';
 
-const { days, roles, applications } = loadDashboardData();
+const { days, roles, applications } = await loadDashboardData(appDatabase(), currentUserId());
 ---
 
 <BaseLayout title="Search" section="search">

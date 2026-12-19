@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Pool } from 'pg';
 import { afterAll, beforeAll } from 'vitest';
 import { describeError } from '@/core/utils/errors';
-import { createDatabase } from './database';
+import { createDatabase, type Queryable } from './database';
 
 const MIGRATIONS_DIR = join(DASHBOARD_DIR, 'db', 'migrations');
 const DBMATE = join(DASHBOARD_DIR, 'node_modules', '.bin', 'dbmate');
@@ -103,6 +103,14 @@ const dropTestDatabase = async ({ pool, connectionString }: TestDatabase): Promi
 const requireDatabase = (database: TestDatabase | undefined): TestDatabase => {
   if (database === undefined) throw new Error('The test database is made before the first test: use it inside a test or a hook.');
   return database;
+};
+
+/** Empties every table but users and the record of migrations, so that a test starts from nothing. */
+export const emptyTables = async (pool: Queryable): Promise<void> => {
+  const { rows } = await pool.query<{ name: string }>(
+    "select table_name as name from information_schema.tables where table_schema = 'public' and table_name not in ('users', 'schema_migrations')",
+  );
+  await pool.query(`truncate table ${rows.map(({ name }) => `"${name}"`).join(', ')}`);
 };
 
 /**

@@ -1,22 +1,26 @@
 ---
+import '@/components/Button/button.css';
 import { ROUTES } from '@/core/constants/routes';
 import type { Day } from '@/core/schemas/daySchema';
+import { appDatabase } from '@/core/store/appDatabase';
 import { loadDashboardData } from '@/core/store/dashboardData';
+import { currentUserId } from '@/core/store/users';
 import { formatDayDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BoardsTable from './BoardsTable.astro';
 import DayMatches from './DayMatches.astro';
 import FilteredOutGroups from './FilteredOutGroups.astro';
+import '@/features/day/styles/print.css';
 
 interface Props {
   day: Day;
 }
 
 const { day } = Astro.props;
-const { days, applications } = loadDashboardData();
+const { days, applications } = await loadDashboardData(appDatabase(), currentUserId());
 const dayIndex = days.findIndex(({ date }) => date === day.date);
-const newerDay = days[dayIndex - 1];
 const olderDay = days[dayIndex + 1];
+const newerDay = days[dayIndex - 1];
 const unread = day.unread.map((line) => {
   const separator = line.indexOf(': ');
   return { name: line.slice(0, separator), reason: line.slice(separator + 2) };
@@ -35,7 +39,7 @@ const summary = [
     <ul class="page-nav">
       {olderDay !== undefined && <li><a href={ROUTES.day(olderDay.date)}>← {formatDayDate(olderDay.date)}</a></li>}
       {newerDay !== undefined && <li><a href={ROUTES.day(newerDay.date)}>{formatDayDate(newerDay.date)} →</a></li>}
-      <li><a href={ROUTES.pdf(day.date)}>PDF of this report</a></li>
+      <li><button type="button" class="button print-button" data-print>Print this report</button></li>
     </ul>
   </div>
 
@@ -66,3 +70,23 @@ const summary = [
     <BoardsTable boards={day.boards} unread={unread} />
   </section>
 </BaseLayout>
+
+<script>
+  const PRINT_BUTTON = '[data-print]';
+  const GROUP = 'details.group';
+
+  const groups = (): HTMLDetailsElement[] => [...document.querySelectorAll<HTMLDetailsElement>(GROUP)];
+  let openedForPrint: HTMLDetailsElement[] = [];
+
+  document.querySelector(PRINT_BUTTON)?.addEventListener('click', () => window.print());
+
+  /** On paper every group of filtered-out roles is open. Those the page opened for the print close again on the screen. */
+  window.addEventListener('beforeprint', () => {
+    openedForPrint = groups().filter((group) => !group.open);
+    for (const group of openedForPrint) group.open = true;
+  });
+  window.addEventListener('afterprint', () => {
+    for (const group of openedForPrint) group.open = false;
+    openedForPrint = [];
+  });
+</script>

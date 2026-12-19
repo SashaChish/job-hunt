@@ -6,11 +6,9 @@ interface Props {
   /** Oldest first. */
   dates: string[];
   matchesByDate: Map<string, number>;
-  /** Days with a PDF but no day file. */
-  pdfDates: readonly string[];
 }
 
-const { dates, matchesByDate, pdfDates } = Astro.props;
+const { dates, matchesByDate } = Astro.props;
 
 const UPPER_BOUNDS: [number, string][] = [[2, 'level-1'], [5, 'level-2'], [9, 'level-3'], [Infinity, 'level-4']];
 
@@ -42,17 +40,6 @@ const matchesText = (count: number): string => `${count} ${count === 1 ? 'match'
               >
                 <span>{label}</span>
                 <span class="day-count">{matches}</span>
-              </a>
-            </li>
-          );
-        }
-
-        if (pdfDates.includes(date)) {
-          return (
-            <li>
-              <a class="day-cell" href={ROUTES.pdf(date)} data-tooltip={`${label}|PDF report only`} aria-label={`${label}: PDF report only`}>
-                <span>{label}</span>
-                <span class="day-count">PDF</span>
               </a>
             </li>
           );

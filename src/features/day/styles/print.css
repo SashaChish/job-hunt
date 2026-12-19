@@ -1,0 +1,70 @@
+/*
+ * The report of a day on paper. The frame and the controls go, a role and a table row are never cut in two, and a
+ * link prints its address. Paper is always light: the dark roles of tokens.css are for a screen only.
+ */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    padding-left: 0;
+    background: none;
+    transition: none;
+  }
+
+  .page {
+    gap: 12px;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  body .side-nav,
+  body .side-nav-toggle,
+  body .side-nav-scrim,
+  body .snackbar-region,
+  body .tooltip,
+  .page-nav a,
+  .print-button,
+  .status-control,
+  .new-tab {
+    display: none;
+  }
+
+  .card {
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+  }
+
+  .match {
+    border-left-width: 2px;
+    break-inside: avoid;
+  }
+
+  summary {
+    break-after: avoid;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  /* The column heads come back on every page of a long table. */
+  thead {
+    display: table-header-group;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .job-links a::after {
+    content: ' (' attr(href) ')';
+    overflow-wrap: anywhere;
+  }
+}

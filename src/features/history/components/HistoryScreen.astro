@@ -1,16 +1,17 @@
 ---
 import { buildHistory } from '@/core/domain/history';
 import { summarizeBoardYield } from '@/core/domain/summaries';
-import { pdfOnlyDates } from '@/core/store/dayFiles';
+import { appDatabase } from '@/core/store/appDatabase';
 import { loadDashboardData } from '@/core/store/dashboardData';
+import { currentUserId } from '@/core/store/users';
 import { formatDayDate, todayLocalDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BoardYieldTable from './BoardYieldTable.astro';
 import DayStrip from './DayStrip.astro';
 import HistoryCharts from './HistoryCharts.astro';
 
-const { days, roles } = loadDashboardData();
-const history = buildHistory(days, pdfOnlyDates(), todayLocalDate());
+const { days, roles } = await loadDashboardData(appDatabase(), currentUserId());
+const history = buildHistory(days, todayLocalDate());
 const matchesByDate = new Map(days.map((day) => [day.date, day.matches.length]));
 const firstDate = history.dates[0];
 const hasReports = history.dates.length > 0;
@@ -30,7 +31,7 @@ const headline = `${days.length} ${days.length === 1 ? 'day' : 'days'} tracked, 
       <section class="card">
         <h2>Days</h2>
         <p class="section-note">Each cell opens the report of that day. Hover for the number of matches.</p>
-        <DayStrip dates={history.dates} matchesByDate={matchesByDate} pdfDates={pdfOnlyDates()} />
+        <DayStrip dates={history.dates} matchesByDate={matchesByDate} />
       </section>
     )
   }

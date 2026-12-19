@@ -3,8 +3,8 @@ import { Button } from '@/components/Button/Button';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
 import { saveRuleSection } from '@/core/api/saveRuleSection';
-import { describeIssue, type SectionId, type SectionValues } from '@/core/schemas/ruleSections';
-import { describeError } from '@/core/utils/errors';
+import type { SectionId, SectionValues } from '@/core/schemas/ruleSections';
+import { describeError, describeIssue } from '@/core/utils/errors';
 import { useAppStore } from '@/core/state';
 import { useUnsavedChangesGuard } from '@/features/settings/hooks/useUnsavedChangesGuard';
 import { ruleSectionOf } from '@/features/settings/utils/ruleSections';
@@ -14,7 +14,7 @@ import '@/features/settings/styles/settings-board.css';
 interface RuleSectionCardProps {
   /** The id of the section, not the section itself: an island receives its props as JSON, which does not carry a Zod schema. */
   sectionId: SectionId;
-  /** The section's values as settings/config.json holds them. */
+  /** The section's values as they are stored. */
   initialValues: SectionValues;
   /** Null unless the values are not in the expected shape; the form is then replaced by the problem. */
   problem: string | null;
@@ -83,7 +83,7 @@ export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSecti
       <p className="section-note">{section.note}</p>
       {hasPills && <p className="section-note settings-hint">Click an entry to edit it; its cross removes it. Enter or comma adds one.</p>}
       {problem !== null ? (
-        <ErrorNotice text={`These settings cannot be changed: ${problem} Fix the file, then reload this page.`} />
+        <ErrorNotice text={`These settings cannot be changed: ${problem} Set them by hand in the database, then reload this page.`} />
       ) : (
         // A new key builds the form again from the stored values, which resets the lists that keep rows of their own.
         <form className="settings-form" key={formVersion} onSubmit={handleSubmit} onReset={handleReset}>

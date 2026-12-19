@@ -34,7 +34,7 @@ export const RunControl = ({ initialStatus }: RunControlProps) => {
           <a href={ROUTES.today}>See the result on Today</a>
         </p>
       )}
-      {status.problem !== null && <ErrorNotice text={`${status.problem} The latest runs cannot be shown until the file is fixed.`} />}
+      {status.problem !== null && <ErrorNotice text={`${status.problem} The latest runs cannot be shown until they are in order again.`} />}
       {errorMessage !== '' && <ErrorNotice text={errorMessage} />}
       {history.length > 0 && (
         <>

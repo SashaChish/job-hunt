@@ -8,6 +8,25 @@ export type Queryable = Pick<Pool, 'query'>;
 
 export const createDatabase = (connectionString: string): Pool => new Pool({ connectionString, max: MAX_POOL_CONNECTIONS });
 
+export const DATABASE_UNREACHABLE_MESSAGE = 'PostgreSQL cannot be reached. Start it with pnpm db:up.';
+const DATABASE_NOT_READY_MESSAGE = 'The database is not ready for the dashboard. Run pnpm db:migrate, and check DATABASE_URL in .env when that does not help.';
+
+/** The codes of the driver and of PostgreSQL for a server that cannot be reached or is stopping. */
+const UNREACHABLE_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'ETIMEDOUT', '08000', '08003', '08004', '08006', '08001', '57P01', '57P02', '57P03']);
+/** The codes for a database that refuses the dashboard: a wrong password, no such database, a table that was never made. */
+const NOT_READY_CODES = new Set(['28000', '28P01', '3D000', '42P01']);
+
+const codeOf = (error: unknown): string | undefined =>
+  error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : undefined;
+
+/** The sentence that names the command that helps, for an error that means the database cannot be used; null for any other error. */
+export const describeUnavailableDatabase = (error: unknown): string | null => {
+  const code = codeOf(error);
+  if (code === undefined) return null;
+  if (UNREACHABLE_CODES.has(code)) return DATABASE_UNREACHABLE_MESSAGE;
+  return NOT_READY_CODES.has(code) ? DATABASE_NOT_READY_MESSAGE : null;
+};
+
 const rollback = async (client: PoolClient): Promise<boolean> => {
   try {
     await client.query('rollback');

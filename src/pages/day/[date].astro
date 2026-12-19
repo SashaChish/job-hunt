@@ -1,9 +1,11 @@
 ---
 import DayScreen from '@/features/day';
+import { appDatabase } from '@/core/store/appDatabase';
 import { loadDashboardData } from '@/core/store/dashboardData';
+import { currentUserId } from '@/core/store/users';
 
 const { date = '' } = Astro.params;
-const day = loadDashboardData().days.find(({ date: dayDate }) => dayDate === date);
+const day = (await loadDashboardData(appDatabase(), currentUserId())).days.find(({ date: dayDate }) => dayDate === date);
 if (!day) return Astro.rewrite('/404');
 ---
 

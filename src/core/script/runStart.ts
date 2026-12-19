@@ -1,11 +1,12 @@
 import { spawn } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { MAX_RUN_LOG_CHARS, RUN_START_WAIT_MS } from '@/core/constants/limits';
+import { MAX_RUN_LOG_CHARS, RECENT_RUNS_SHOWN, RUN_START_WAIT_MS } from '@/core/constants/limits';
 import { toRunStatus } from '@/core/domain/scriptRun';
 import type { RunStatus } from '@/core/schemas/runSchema';
-import { scriptPath, scriptRunLogPath, scriptRunsPath } from '@/core/store/paths';
-import { readRunsFile } from '@/core/store/runsFile';
+import type { Queryable } from '@/core/store/database';
+import { scriptPath, scriptRunLogPath } from '@/core/store/paths';
+import { hasOpenRun, readLatestRuns } from '@/core/store/runs';
 import { isPidAlive, resolvePythonPath } from './commands';
 
 const START_POLL_MS = 100;
@@ -35,7 +36,9 @@ export type StartRunResult =
 /** What a start works with. Every part can be replaced, so the tests use a temporary folder and a fake spawner. */
 export interface StartRunContext {
   readonly spawner: RunSpawner;
-  readonly runsPath: string;
+  readonly db: Queryable;
+  readonly userId: string;
+  /** The file the process writes everything it prints to. */
   readonly logPath: string;
   readonly pythonPath: string;
   readonly now: Date;
@@ -74,9 +77,10 @@ const spawnDetached: RunSpawner = ({ command, args, cwd, logPath }) => {
   };
 };
 
-const defaultStartRunContext = (): StartRunContext => ({
+export const defaultStartRunContext = (db: Queryable, userId: string): StartRunContext => ({
   spawner: spawnDetached,
-  runsPath: scriptRunsPath,
+  db,
+  userId,
   logPath: scriptRunLogPath,
   pythonPath: resolvePythonPath(),
   now: new Date(),
@@ -90,10 +94,10 @@ const wait = (delayMs: number): Promise<void> =>
 
 const fileSize = (file: string): number => (existsSync(file) ? statSync(file).size : 0);
 
-const hasRecordOf = (pid: number | undefined, runsPath: string): boolean =>
-  readRunsFile(runsPath).runs.some((record) => record.pid === pid);
+const statusNow = async (context: StartRunContext): Promise<RunStatus> =>
+  toRunStatus(await readLatestRuns(context.db, context.userId, RECENT_RUNS_SHOWN), { now: context.now, isAlive: isPidAlive });
 
-/** Waits until the script has written the record of this run, or has ended, or has taken longer than a start may. */
+/** Waits until the script has recorded this run, or has ended, or has taken longer than a start may. */
 const waitForRecord = async (run: SpawnedRun, context: StartRunContext): Promise<StartOutcome> => {
   let isEnded = false;
   run.onEnd(() => {
@@ -101,7 +105,7 @@ const waitForRecord = async (run: SpawnedRun, context: StartRunContext): Promise
   });
   const deadline = Date.now() + context.waitMs;
   for (;;) {
-    if (hasRecordOf(run.pid, context.runsPath)) return 'recorded';
+    if (await hasOpenRun(context.db, context.userId, run.pid)) return 'recorded';
     if (isEnded || run.hasEnded) return 'ended';
     if (Date.now() >= deadline) return 'unconfirmed';
     await wait(START_POLL_MS);
@@ -116,9 +120,8 @@ const lastPrintedLine = (logPath: string, offset: number): string => {
 };
 
 /** Starts one run of find_jobs.py and waits until it has recorded itself, so the page is never told of a run that never began. */
-export const startRun = async (context: StartRunContext = defaultStartRunContext()): Promise<StartRunResult> => {
-  const statusNow = (): RunStatus => toRunStatus(readRunsFile(context.runsPath), { now: context.now, isAlive: isPidAlive });
-  if (statusNow().state === 'running') return { kind: 'conflict' };
+export const startRun = async (context: StartRunContext): Promise<StartRunResult> => {
+  if ((await statusNow(context)).state === 'running') return { kind: 'conflict' };
 
   mkdirSync(dirname(context.logPath), { recursive: true });
   const logOffset = fileSize(context.logPath);
@@ -126,5 +129,5 @@ export const startRun = async (context: StartRunContext = defaultStartRunContext
   if ((await waitForRecord(run, context)) === 'ended') {
     return { kind: 'failed', message: `The script ended at once: ${lastPrintedLine(context.logPath, logOffset)}.` };
   }
-  return { kind: 'started', status: statusNow() };
+  return { kind: 'started', status: await statusNow(context) };
 };

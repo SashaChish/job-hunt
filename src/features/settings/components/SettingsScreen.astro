@@ -1,10 +1,12 @@
 ---
-import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { toRunStatus } from '@/core/domain/scriptRun';
+import { RECENT_RUNS_SHOWN } from '@/core/constants/limits';
 import { isPidAlive } from '@/core/script/commands';
 import { readSchedule } from '@/core/script/schedule';
-import { readRulesFile } from '@/core/store/rulesFile';
-import { readRunsFile } from '@/core/store/runsFile';
+import { appDatabase } from '@/core/store/appDatabase';
+import { readLatestRuns } from '@/core/store/runs';
+import { readRules } from '@/core/store/settings';
+import { currentUserId } from '@/core/store/users';
 import { RUN_TAB, type SettingsTab } from '@/features/settings/constants';
 import { ruleSectionOf } from '@/features/settings/utils/ruleSections';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -19,12 +21,13 @@ interface Props {
 
 const { tab } = Astro.props;
 
+const db = appDatabase();
+const userId = currentUserId();
 const isRunTab = tab === RUN_TAB;
-const runStatus = isRunTab ? toRunStatus(readRunsFile(), { now: new Date(), isAlive: isPidAlive }) : null;
+const runStatus = isRunTab ? toRunStatus(await readLatestRuns(db, userId, RECENT_RUNS_SHOWN), { now: new Date(), isAlive: isPidAlive }) : null;
 const schedule = isRunTab ? await readSchedule() : null;
-const rules = isRunTab ? null : readRulesFile();
-const section = tab === RUN_TAB ? null : ruleSectionOf(tab);
-const snapshot = rules?.sections.find(({ id }) => id === tab);
+const section = isRunTab ? null : ruleSectionOf(tab);
+const snapshot = isRunTab ? undefined : (await readRules(db, userId)).sections.find(({ id }) => id === tab);
 const title = section === null ? 'Settings' : `Settings – ${section.title}`;
 ---
 
@@ -41,10 +44,6 @@ const title = section === null ? 'Settings' : `Settings – ${section.title}`;
       <RunControl client:load initialStatus={runStatus} />
       <ScheduleControl client:load initialSchedule={schedule} />
     </div>
-  )}
-
-  {!isRunTab && rules !== null && rules.problem !== null && (
-    <ErrorNotice text={`${rules.problem} The search rules cannot be changed until the file is back.`} />
   )}
 
   {section !== null && snapshot !== undefined && (

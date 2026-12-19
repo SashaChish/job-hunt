@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { RECENT_RUNS_SHOWN } from '@/core/constants/limits';
 import { makeRunRecord } from '@/core/schemas/dayFixture';
 import { runStateOf, toRunStatus } from './scriptRun';
 
@@ -39,22 +38,17 @@ describe('toRunStatus', () => {
     expect(toRunStatus({ runs: [], problem: null }, { now: NOW, isAlive: alive })).toEqual({ runs: [], state: 'none', problem: null, now: NOW.toISOString() });
   });
 
-  it('shows the newest records first and the state of the newest', () => {
+  it('shows the records as they were read, newest first, and the state of the newest', () => {
     const older = makeRunRecord({ started_at: '2026-12-14T09:00:00+01:00' });
     const newer = makeRunRecord({ started_at: '2026-12-15T13:54:10+01:00', outcome: 'failed', detail: 'every board is switched off' });
 
-    const status = toRunStatus({ runs: [older, newer], problem: null }, { now: NOW, isAlive: alive });
+    const status = toRunStatus({ runs: [newer, older], problem: null }, { now: NOW, isAlive: alive });
 
     expect(status.runs).toEqual([newer, older]);
     expect(status.state).toBe('failed');
   });
 
-  it('shows no more than the newest few', () => {
-    const runs = Array.from({ length: RECENT_RUNS_SHOWN + 3 }, (_, index) => makeRunRecord({ pid: index + 1 }));
-    expect(toRunStatus({ runs, problem: null }, { now: NOW, isAlive: alive }).runs).toHaveLength(RECENT_RUNS_SHOWN);
-  });
-
-  it('passes the problem of the file on', () => {
-    expect(toRunStatus({ runs: [], problem: 'state/runs.json is not in the expected shape' }, { now: NOW, isAlive: alive }).problem).toBe('state/runs.json is not in the expected shape');
+  it('passes the problem of the records on', () => {
+    expect(toRunStatus({ runs: [], problem: 'The run records are not in the expected shape' }, { now: NOW, isAlive: alive }).problem).toBe('The run records are not in the expected shape');
   });
 });

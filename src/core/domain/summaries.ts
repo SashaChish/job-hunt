@@ -44,7 +44,7 @@ const splitUnreadLine = (line: string): [string, string] => {
   return [name, line.slice(separator + 2)];
 };
 
-/** One row per board, in the order the boards are listed in the day files. */
+/** One row per board, in the order the boards are listed in the reports. */
 export const summarizeBoardYield = (days: readonly Day[]): BoardYield[] => {
   const names: string[] = [];
   const latestListingCounts = new Map<string, number>();

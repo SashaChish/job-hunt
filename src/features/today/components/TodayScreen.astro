@@ -1,7 +1,9 @@
 ---
 import MatchCard from '@/components/MatchCard/MatchCard.astro';
 import { ROUTES } from '@/core/constants/routes';
+import { appDatabase } from '@/core/store/appDatabase';
 import { loadDashboardData } from '@/core/store/dashboardData';
+import { currentUserId } from '@/core/store/users';
 import { formatDayDate, todayLocalDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ProgressSummary from './ProgressSummary.astro';
@@ -9,7 +11,7 @@ import RunNotices from './RunNotices.astro';
 import { runNotices } from '@/features/today/utils/runNotices';
 import { summarizeToday } from '@/features/today/utils/todaySummary';
 
-const { days, roles, applications, applicationsProblem, unreadableDays } = loadDashboardData();
+const { days, roles, applications, applicationsProblem, unreadableDays } = await loadDashboardData(appDatabase(), currentUserId());
 const latest = days[0];
 const summary = summarizeToday({ roles, applications, latestDate: latest?.date });
 const notices = runNotices({ latest, unreadableDays, applicationsProblem, today: todayLocalDate() });
@@ -33,9 +35,6 @@ const reviewNote = isAllFromLatestRun
         <ul class="page-nav">
           <li>
             <a href={ROUTES.day(latest.date)}>Full report of the last run</a>
-          </li>
-          <li>
-            <a href={ROUTES.pdf(latest.date)}>PDF</a>
           </li>
         </ul>
       )
