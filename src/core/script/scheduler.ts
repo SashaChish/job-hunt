@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { dueMoment, isCrawlDue } from '@/core/domain/scheduleRule';
-import { readSchedule } from '@/core/store/schedules';
+import { claimScheduledDay, readSchedule } from '@/core/store/schedules';
 import { describeProblem } from '@/core/utils/errors';
 import {
   defaultStartRunContext,
@@ -23,15 +23,6 @@ export interface TickContext {
   readonly start: (access: CrawlAccess) => Promise<StartRunResult>;
 }
 
-/** Claims the day for this instance with one statement, so that of two instances that tick at once only one changes a row. */
-const claimDay = async (pool: Pool, userId: string, due: Date, now: Date): Promise<boolean> => {
-  const { rowCount } = await pool.query(
-    'update schedules set last_started_at = $3 where user_id = $1 and is_enabled and (last_started_at is null or last_started_at < $2)',
-    [userId, due, now],
-  );
-  return rowCount === 1;
-};
-
 /** Starts the crawl of the day when it is due. A tick that finds the day claimed by another instance starts nothing. */
 export const startDueCrawl = async ({
   pool,
@@ -43,7 +34,14 @@ export const startDueCrawl = async ({
   const schedule = await readSchedule(pool, userId);
   const moment = now();
   if (!isCrawlDue(schedule, moment)) return 'not due';
-  if (!(await claimDay(pool, userId, dueMoment(moment, schedule.time, schedule.timeZone), moment)))
+  if (
+    !(await claimScheduledDay(
+      pool,
+      userId,
+      dueMoment(moment, schedule.time, schedule.timeZone),
+      moment,
+    ))
+  )
     return 'claimed by another instance';
   return (await start(access)).kind;
 };

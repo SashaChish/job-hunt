@@ -68,3 +68,17 @@ export const saveSchedule = async (
     );
     return toSchedule(scheduleRowSchema.parse(rows[0]));
   });
+
+/** Claims the day for this instance with one statement, so that of two instances that tick at once only one changes a row. */
+export const claimScheduledDay = async (
+  pool: Pool,
+  userId: string,
+  due: Date,
+  now: Date,
+): Promise<boolean> => {
+  const { rowCount } = await pool.query(
+    'update schedules set last_started_at = $3 where user_id = $1 and is_enabled and (last_started_at is null or last_started_at < $2)',
+    [userId, due, now],
+  );
+  return rowCount === 1;
+};
