@@ -2,12 +2,12 @@ import { useState, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
-import { saveRuleSection } from '@/core/api/saveRuleSection';
+import { saveRuleSection } from '@/core/requests/saveRuleSection';
 import type { SectionId, SectionValues } from '@/core/schemas/ruleSections';
 import { describeError, describeIssue } from '@/core/utils/errors';
 import { useAppStore } from '@/core/state';
 import { useUnsavedChangesGuard } from '@/features/settings/hooks/useUnsavedChangesGuard';
-import { ruleSectionOf } from '@/features/settings/utils/ruleSections';
+import { ruleSectionOf } from '@/features/settings/utils/ruleSectionOf';
 import { RuleFieldInput } from './RuleFieldInput';
 import '@/features/settings/styles/settings-board.css';
 

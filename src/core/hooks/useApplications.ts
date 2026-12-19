@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Status } from '@/core/constants/applicationStatuses';
-import { saveStatus } from '@/core/api/saveStatus';
+import { saveStatus } from '@/core/requests/saveStatus';
 import { statusSince } from '@/core/domain/followUp';
 import type { Application, Applications, StatusChange } from '@/core/schemas/applicationSchema';
 

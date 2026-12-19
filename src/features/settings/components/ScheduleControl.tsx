@@ -2,7 +2,7 @@ import { useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
 import { Checkbox } from '@/components/Checkbox/Checkbox';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
-import { saveSchedule } from '@/core/api/saveSchedule';
+import { saveSchedule } from '@/core/requests/saveSchedule';
 import type { ScheduleState } from '@/core/schemas/runSchema';
 import { describeError } from '@/core/utils/errors';
 import { useAppStore } from '@/core/state';

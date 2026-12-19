@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSuccessful, postJson } from '@/core/api/request';
+import { isSuccessful, postJson } from './request';
 import { ROUTES } from '@/core/constants/routes';
 import {
   applicationSchema,

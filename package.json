@@ -16,7 +16,7 @@
     "format:check": "prettier --check .",
     "stylelint": "stylelint \"src/**/*.{css,astro}\"",
     "stylelint:fix": "stylelint \"src/**/*.{css,astro}\" --fix",
-    "check:code-quality-setup": "bash scripts/check-code-quality-setup.sh",
+    "check:code-quality-setup": "bash tools/check-code-quality-setup.sh",
     "test:run": "vitest run",
     "db:up": "podman machine inspect --format '{{.State}}' | grep -qx running || podman machine start; podman compose up -d --wait",
     "db:down": "podman compose stop",

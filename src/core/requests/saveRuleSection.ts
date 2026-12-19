@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSuccessful, postJson, readMessage } from '@/core/api/request';
+import { isSuccessful, postJson, readMessage } from './request';
 import { ROUTES } from '@/core/constants/routes';
 import type { SectionValues, SettingsChange } from '@/core/schemas/ruleSections';
 

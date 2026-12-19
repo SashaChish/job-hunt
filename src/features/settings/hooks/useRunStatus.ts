@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchRunStatus, requestRun } from '@/core/api/runJob';
+import { fetchRunStatus, requestRun } from '@/core/requests/runJob';
 import { RUN_POLL_INTERVAL_MS } from '@/core/constants/limits';
 import type { RunStatus } from '@/core/schemas/runSchema';
 import { useAppStore } from '@/core/state';

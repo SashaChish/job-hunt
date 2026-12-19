@@ -1,4 +1,4 @@
-import { getJson, isSuccessful, postJson, readMessage } from '@/core/api/request';
+import { getJson, isSuccessful, postJson, readMessage } from './request';
 import { ROUTES } from '@/core/constants/routes';
 import { runStatusSchema, type RunStatus } from '@/core/schemas/runSchema';
 
