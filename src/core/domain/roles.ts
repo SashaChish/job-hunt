@@ -1,5 +1,5 @@
 import type { Applications } from '@/core/schemas/applicationSchema';
-import type { Day, Match } from '@/core/schemas/daySchema';
+import type { DayHead, Match } from '@/core/schemas/daySchema';
 import { roleKey } from './roleKey';
 
 export interface TrackedRole {
@@ -10,7 +10,7 @@ export interface TrackedRole {
 }
 
 /** Every listed role once, newest first. */
-export const collectRoles = (days: readonly Day[]): TrackedRole[] => {
+export const collectRoles = (days: readonly DayHead[]): TrackedRole[] => {
   const roles = new Map<string, TrackedRole>();
   for (const day of days) {
     for (const match of day.matches) {

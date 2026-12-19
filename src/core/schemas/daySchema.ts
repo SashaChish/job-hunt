@@ -55,7 +55,11 @@ export const daySchema = z.object({
   updated: z.string(),
 });
 
+/** A day without its filtered-out roles: what the pages that list roles and count days read. */
+export const dayHeadSchema = daySchema.omit({ rejected: true });
+
 export type Day = z.infer<typeof daySchema>;
+export type DayHead = z.infer<typeof dayHeadSchema>;
 export type Match = z.infer<typeof matchSchema>;
 export type Rejected = z.infer<typeof rejectedSchema>;
 export type Identity = z.infer<typeof identitySchema>;

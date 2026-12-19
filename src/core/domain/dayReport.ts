@@ -44,11 +44,9 @@ const sameRole = (first: Identity, second: Identity): boolean => {
   return isPartOf(first.tokens, second.tokens) || isPartOf(second.tokens, first.tokens);
 };
 
-const sameDrop = (first: Rejected, second: Rejected): boolean =>
-  first.source === second.source &&
-  first.title === second.title &&
-  first.company === second.company &&
-  first.reason === second.reason;
+/** Two filtered-out roles with one key are one drop: the same board, title, company and reason. */
+const dropKey = ({ source, title, company, reason }: Rejected): string =>
+  JSON.stringify([source, title, company, reason]);
 
 /** The boards in the order they are listed in BOARD_NAMES; a board that is not listed there comes last. */
 const inBoardOrder = (boards: readonly Board[]): Board[] => {
@@ -76,6 +74,7 @@ const latestEnd = (runs: readonly RunOfADay[]): Date | undefined =>
 export const foldDay = (date: string, runs: readonly RunOfADay[]): Day => {
   const matches: Match[] = [];
   const rejected: Rejected[] = [];
+  const dropKeys = new Set<string>();
   const boards = new Map<string, Board>();
   let latestRead: RunOfADay | undefined;
 
@@ -84,7 +83,10 @@ export const foldDay = (date: string, runs: readonly RunOfADay[]): Day => {
       if (!matches.some(({ identity }) => sameRole(identity, match.identity))) matches.push(match);
     }
     for (const drop of run.rejected) {
-      if (!rejected.some((known) => sameDrop(known, drop))) rejected.push(drop);
+      const key = dropKey(drop);
+      if (dropKeys.has(key)) continue;
+      dropKeys.add(key);
+      rejected.push(drop);
     }
     for (const board of run.boards) {
       boards.set(board.name, {

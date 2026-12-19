@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { makeApplication, makeDay, makeRunRecord, makeScriptConfig } from '@/test/dayFixture';
-import { loadDashboardData } from './dashboardData';
+import { readApplications } from './applications';
+import { loadDay, loadDayHeads } from './days';
 import { importOldFiles } from './importOldFiles';
 import { readOldFiles } from './oldFiles';
 import { readLatestRuns } from './runs';
@@ -136,14 +137,14 @@ describe('importOldFiles', () => {
         settings: Object.keys(makeScriptConfig()).length,
       },
     });
-    const data = await loadDashboardData(database.pool, OWNER_ID);
-    expect(data.days.map(({ date }) => date)).toEqual(['2026-12-15']);
-    expect(data.days[0]).toMatchObject({
+    const { days } = await loadDayHeads(database.pool, OWNER_ID);
+    expect(days.map(({ date }) => date)).toEqual(['2026-12-15']);
+    expect((await loadDay(database.pool, OWNER_ID, '2026-12-15'))?.day).toMatchObject({
       matches: [makeDay().matches[0]],
       rejected: makeDay().rejected,
       updated: '15:10',
     });
-    expect(data.applications).toEqual({
+    expect((await readApplications(database.pool, OWNER_ID)).applications).toEqual({
       'netguru|frontend react|senior': makeApplication({
         status: 'applied',
         note: 'call on Friday',

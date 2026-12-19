@@ -1,8 +1,9 @@
 ---
 import { buildHistory } from '@/core/domain/history';
+import { collectRoles } from '@/core/domain/roles';
 import { summarizeBoardYield } from '@/core/domain/summaries';
 import { appDatabase } from '@/server/appDatabase';
-import { loadDashboardData } from '@/server/db/dashboardData';
+import { countRejectedByDayAndBoard, loadDayHeads } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 import { formatDayDate, todayLocalDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -10,8 +11,14 @@ import BoardYieldTable from './BoardYieldTable.astro';
 import DayStrip from './DayStrip.astro';
 import HistoryCharts from './HistoryCharts.astro';
 
-const { days, roles } = await loadDashboardData(appDatabase(), currentUserId());
-const history = buildHistory(days, todayLocalDate());
+const db = appDatabase();
+const userId = currentUserId();
+const [{ days }, rejectedCounts] = await Promise.all([
+  loadDayHeads(db, userId),
+  countRejectedByDayAndBoard(db, userId),
+]);
+const roles = collectRoles(days);
+const history = buildHistory(days, rejectedCounts, todayLocalDate());
 const matchesByDate = new Map(days.map((day) => [day.date, day.matches.length]));
 const firstDate = history.dates[0];
 const hasReports = history.dates.length > 0;
@@ -45,7 +52,7 @@ const headline = `${days.length} ${days.length === 1 ? 'day' : 'days'} tracked, 
         New, filtered out and matches add up over every day. Listings is how many the board returned
         in the latest run. A board with many listings and no matches costs time in every run.
       </p>
-      <BoardYieldTable boards={summarizeBoardYield(days)} />
+      <BoardYieldTable boards={summarizeBoardYield(days, rejectedCounts)} />
     </section>
   )}
 </BaseLayout>

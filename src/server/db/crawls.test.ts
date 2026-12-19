@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RunContext } from '@/core/domain/scriptRun';
 import { makeDay, makeMatch } from '@/test/dayFixture';
 import type { CrawlResultRequest, CrawlStartRequest } from '@/core/schemas/crawlSchema';
-import { loadDays } from './days';
+import { loadDay, loadDayHeads } from './days';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
 import { finishCrawl, startCrawl } from './crawls';
@@ -185,7 +185,7 @@ describe('finishCrawl', () => {
       ended: ENDED_AT,
       checked: 12,
     });
-    const day = (await loadDays(database.pool, OWNER_ID))[0]?.day;
+    const day = (await loadDay(database.pool, OWNER_ID, '2026-12-19'))?.day;
     expect(day).toMatchObject({
       date: '2026-12-19',
       matches: [makeMatch()],
@@ -243,7 +243,7 @@ describe('finishCrawl', () => {
       ended: ENDED_AT,
       checked: 0,
     });
-    expect(await loadDays(database.pool, OWNER_ID)).toEqual([]);
+    expect(await loadDayHeads(database.pool, OWNER_ID)).toEqual({ days: [], unreadableDays: [] });
     expect(await count('matches')).toBe(0);
     expect(await count('postings')).toBe(0);
   });

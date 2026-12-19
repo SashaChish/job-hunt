@@ -1,14 +1,12 @@
 ---
 import DayScreen from '@/features/day';
 import { appDatabase } from '@/server/appDatabase';
-import { loadDashboardData } from '@/server/db/dashboardData';
+import { loadDay } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 
 const { date = '' } = Astro.params;
-const day = (await loadDashboardData(appDatabase(), currentUserId())).days.find(
-  ({ date: dayDate }) => dayDate === date,
-);
-if (!day) return Astro.rewrite('/404');
+const tracked = await loadDay(appDatabase(), currentUserId(), date);
+if (tracked === null) return Astro.rewrite('/404');
 ---
 
-<DayScreen day={day} />
+<DayScreen tracked={tracked} />

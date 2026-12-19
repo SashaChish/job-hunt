@@ -1,4 +1,10 @@
-import type { Day } from '@/core/schemas/daySchema';
+import type { DayHead } from '@/core/schemas/daySchema';
+
+/**
+ * How many roles each board filtered out on each day, date to board to count. A role filtered out again on the same
+ * day for the same reason counts once, as foldDay() keeps it.
+ */
+export type RejectedCounts = ReadonlyMap<string, ReadonlyMap<string, number>>;
 
 export interface DaySummary {
   date: string;
@@ -12,13 +18,16 @@ export interface DaySummary {
   warnings: number;
 }
 
-export const summarizeDay = (day: Day): DaySummary => {
+const sum = (counts: Iterable<number>): number =>
+  [...counts].reduce((total, count) => total + count, 0);
+
+export const summarizeDay = (day: DayHead, rejectedCounts: RejectedCounts): DaySummary => {
   const unstated = day.matches.filter((match) => match.salary_from === null).length;
   return {
     date: day.date,
     stated: day.matches.length - unstated,
     unstated,
-    rejected: day.rejected.length,
+    rejected: sum(rejectedCounts.get(day.date)?.values() ?? []),
     checked: day.checked,
     otherTitles: day.other_titles,
     boardsRead: day.boards.length,
@@ -45,7 +54,10 @@ const splitUnreadLine = (line: string): [string, string] => {
 };
 
 /** One row per board, in the order the boards are listed in the reports. */
-export const summarizeBoardYield = (days: readonly Day[]): BoardYield[] => {
+export const summarizeBoardYield = (
+  days: readonly DayHead[],
+  rejectedCounts: RejectedCounts,
+): BoardYield[] => {
   const names: string[] = [];
   const latestListingCounts = new Map<string, number>();
   const problems = new Map<string, string>();
@@ -74,7 +86,7 @@ export const summarizeBoardYield = (days: readonly Day[]): BoardYield[] => {
     }
   }
   for (const day of days) {
-    for (const { source } of day.rejected) add(filteredOut, source);
+    for (const [board, count] of rejectedCounts.get(day.date) ?? []) add(filteredOut, board, count);
     for (const match of day.matches) {
       for (const [board] of match.links) add(matches, board);
     }

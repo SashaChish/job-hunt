@@ -1,13 +1,20 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { listedApplications } from '@/core/domain/roles';
+import { collectRoles, listedApplications } from '@/core/domain/roles';
 import { appDatabase } from '@/server/appDatabase';
-import { loadDashboardData } from '@/server/db/dashboardData';
+import { readApplications } from '@/server/db/applications';
+import { loadDayHeads } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 import { SearchBoard } from './SearchBoard';
 import { toListedRoleRows } from '@/features/search/utils/searchRows';
 
-const { roles, applications } = await loadDashboardData(appDatabase(), currentUserId());
+const db = appDatabase();
+const userId = currentUserId();
+const [{ days }, { applications }] = await Promise.all([
+  loadDayHeads(db, userId),
+  readApplications(db, userId),
+]);
+const roles = collectRoles(days);
 ---
 
 <BaseLayout title="Search" section="search">

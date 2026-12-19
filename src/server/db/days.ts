@@ -1,29 +1,40 @@
 import { z } from 'zod';
 import { MIN_REJECTED_SEARCH_LENGTH, REJECTED_SEARCH_LIMIT } from '@/core/constants/limits';
 import { foldDay, type RunOfADay } from '@/core/domain/dayReport';
+import type { RejectedCounts } from '@/core/domain/summaries';
+import {
+  dayHeadSchema,
+  daySchema,
+  matchSchema,
+  rejectedSchema,
+  type Day,
+  type DayHead,
+} from '@/core/schemas/daySchema';
 import { droppedSearchSchema, type DroppedSearch } from '@/core/schemas/droppedSearchSchema';
-import { daySchema, matchSchema, rejectedSchema, type Day } from '@/core/schemas/daySchema';
 import { describeProblem } from '@/core/utils/errors';
 import type { Queryable } from './database';
 
-export interface TrackedDay {
+export interface UnreadableDay {
   date: string;
-  /** Null when its runs are not in the expected shape. */
-  day: Day | null;
-  problem: string | null;
+  problem: string;
 }
 
-/** A run as a row holds it: the times are Dates, and ended_at is null while the run is open. */
-const runRowSchema = z.object({
-  id: z.number().int(),
-  day: z.string(),
-  started_at: z.date(),
-  ended_at: z.date().nullable(),
-  is_first_run: z.boolean(),
-  checked: z.number().int(),
-  other_titles: z.number().int(),
-});
-type RunRow = z.infer<typeof runRowSchema>;
+/** A day as it was read: its report, or why the report is not in the expected shape. */
+export type TrackedDay<Report = Day> =
+  { date: string; day: Report; problem: null } | { date: string; day: null; problem: string };
+
+export interface DayHeads {
+  /** The days whose report could be read, newest first, without their filtered-out roles. */
+  days: DayHead[];
+  unreadableDays: UnreadableDay[];
+}
+
+export interface AdjacentDates {
+  /** The nearest earlier date with a run that ended well; null when there is none. */
+  older: string | null;
+  /** The nearest later date with a run that ended well; null when there is none. */
+  newer: string | null;
+}
 
 const boardSchema = z.object({
   name: z.string(),
@@ -32,51 +43,45 @@ const boardSchema = z.object({
   notes: z.array(z.string()),
 });
 const unreadSchema = z.object({ board: z.string(), reason: z.string() });
-const partsSchema = z.object({
+const headPartsSchema = z.object({
   boards: z.array(boardSchema),
   unread: z.array(unreadSchema),
   matches: z.array(matchSchema),
-  rejected: z.array(rejectedSchema),
 });
+const partsSchema = headPartsSchema.extend({ rejected: z.array(rejectedSchema) });
+type Parts = z.infer<typeof partsSchema>;
 
-/** A row of what a run reported: the run it belongs to and what it gave. A match or a filtered-out role has its entry in a column of its own. */
-const rowOfRunSchema = z.object({ run_id: z.number().int() }).loose();
-type RowOfRun = z.infer<typeof rowOfRunSchema>;
+/**
+ * A run as a row holds it: the times are Dates, and ended_at is null while the run is open. What it reported comes in
+ * columns of JSON lists, checked only when its day is folded, so that a malformed list fails its own day alone.
+ */
+const runRowSchema = z
+  .object({
+    id: z.number().int(),
+    day: z.string(),
+    started_at: z.date(),
+    ended_at: z.date().nullable(),
+    is_first_run: z.boolean(),
+    checked: z.number().int(),
+    other_titles: z.number().int(),
+  })
+  .loose();
+type RunRow = z.infer<typeof runRowSchema>;
 
-/** What a board gave in a run, or why it could not be read: the row without the column that names its run. */
-const columnsOf = (row: RowOfRun): unknown =>
-  Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'run_id'));
-const entryOf = ({ entry }: RowOfRun): unknown => entry;
-
-interface PartsOfRuns {
-  readonly boards: ReadonlyMap<number, unknown[]>;
-  readonly unread: ReadonlyMap<number, unknown[]>;
-  readonly matches: ReadonlyMap<number, unknown[]>;
-  readonly rejected: ReadonlyMap<number, unknown[]>;
-}
-
-/** What one table says the runs reported, grouped by run, in the order given. */
-const rowsByRun = async (
-  db: Queryable,
-  columns: string,
-  table: string,
-  order: string,
-  values: string[],
-  toPart: (row: RowOfRun) => unknown,
-): Promise<Map<number, unknown[]>> => {
-  const { rows } = await db.query(
-    `select x.run_id::int as run_id, ${columns} from ${table} x join runs r on r.id = x.run_id where r.user_id = $1 and r.outcome = $2 order by x.run_id, ${order}`,
-    values,
-  );
-  const byRun = new Map<number, unknown[]>();
-  for (const row of z.array(rowOfRunSchema).parse(rows))
-    byRun.set(row.run_id, [...(byRun.get(row.run_id) ?? []), toPart(row)]);
-  return byRun;
-};
+/** A run and what it reported but its filtered-out roles, each part one JSON list in the order of the report. */
+const RUN_HEAD_COLUMNS = `r.id::int as id, r.day::text as day, r.started_at, r.ended_at, r.is_first_run, r.checked, r.other_titles,
+  coalesce((select jsonb_agg(to_jsonb(b) - 'run_id' order by b.name) from run_boards b where b.run_id = r.id), '[]') as boards,
+  coalesce((select jsonb_agg(to_jsonb(u) - 'run_id' order by u.board) from run_unread u where u.run_id = r.id), '[]') as unread,
+  coalesce((select jsonb_agg(m.entry order by m.position) from matches m where m.run_id = r.id), '[]') as matches`;
+const RUN_COLUMNS = `${RUN_HEAD_COLUMNS},
+  coalesce((select jsonb_agg(x.entry order by x.position) from rejections x where x.run_id = r.id), '[]') as rejected`;
+const GOOD_RUNS = "from runs r where r.user_id = $1 and r.outcome = 'ok'";
+/** The newest date first, and the runs of a date in the order they started, which is the order foldDay() needs. */
+const NEWEST_DATE_FIRST = 'order by r.day desc, r.started_at, r.id';
 
 const toRunOfADay = (
   { id, started_at, ended_at, is_first_run, checked, other_titles }: RunRow,
-  parts: PartsOfRuns,
+  parts: Parts,
 ): RunOfADay => ({
   id,
   startedAt: started_at,
@@ -84,61 +89,140 @@ const toRunOfADay = (
   isFirstRun: is_first_run,
   checked,
   otherTitles: other_titles,
-  ...partsSchema.parse({
-    boards: parts.boards.get(id) ?? [],
-    unread: parts.unread.get(id) ?? [],
-    matches: parts.matches.get(id) ?? [],
-    rejected: parts.rejected.get(id) ?? [],
-  }),
+  ...parts,
 });
 
-const toTrackedDay = (date: string, runs: readonly RunRow[], parts: PartsOfRuns): TrackedDay => {
-  try {
-    return {
+const foldHead = (date: string, runs: readonly RunRow[]): DayHead =>
+  dayHeadSchema.parse(
+    foldDay(
       date,
-      day: daySchema.parse(
-        foldDay(
-          date,
-          runs.map((run) => toRunOfADay(run, parts)),
-        ),
-      ),
-      problem: null,
-    };
+      runs.map((run) => toRunOfADay(run, { ...headPartsSchema.parse(run), rejected: [] })),
+    ),
+  );
+
+const foldWholeDay = (date: string, runs: readonly RunRow[]): Day =>
+  daySchema.parse(
+    foldDay(
+      date,
+      runs.map((run) => toRunOfADay(run, partsSchema.parse(run))),
+    ),
+  );
+
+const track = <Report>(date: string, readReport: () => Report): TrackedDay<Report> => {
+  try {
+    return { date, day: readReport(), problem: null };
   } catch (error) {
     return { date, day: null, problem: `not in the expected shape (${describeProblem(error)})` };
   }
 };
 
-/** Every day with runs that ended well, oldest first. */
-const trackedDays = async (db: Queryable, userId: string): Promise<TrackedDay[]> => {
-  const values: string[] = [userId, 'ok'];
-  const part = (
-    columns: string,
-    table: string,
-    order: string,
-    toPart: (row: RowOfRun) => unknown,
-  ): Promise<Map<number, unknown[]>> => rowsByRun(db, columns, table, order, values, toPart);
-  const runRows = db.query(
-    'select r.id::int as id, r.day::text as day, r.started_at, r.ended_at, r.is_first_run, r.checked, r.other_titles from runs r where r.user_id = $1 and r.outcome = $2 order by r.day, r.started_at, r.id',
-    values,
-  );
-  const [runs, boards, unread, matches, rejected] = await Promise.all([
-    runRows.then(({ rows }) => z.array(runRowSchema).parse(rows)),
-    part('x.name, x.listings, x.fresh, x.notes', 'run_boards', 'x.name', columnsOf),
-    part('x.board, x.reason', 'run_unread', 'x.board', columnsOf),
-    part('x.position, x.entry', 'matches', 'x.position', entryOf),
-    part('x.position, x.entry', 'rejections', 'x.position', entryOf),
-  ]);
+/** The runs grouped by their date, in the order the rows came. */
+const runsByDate = (rows: unknown[]): Map<string, RunRow[]> =>
+  Map.groupBy(z.array(runRowSchema).parse(rows), ({ day }) => day);
 
-  const runsOfDay = new Map<string, RunRow[]>();
-  for (const run of runs) runsOfDay.set(run.day, [...(runsOfDay.get(run.day) ?? []), run]);
-  const parts = { boards, unread, matches, rejected };
-  return [...runsOfDay].map(([date, dayRuns]) => toTrackedDay(date, dayRuns, parts)).reverse();
+/** Whether the text names a day of the calendar as YYYY-MM-DD; PostgreSQL refuses any other text as a date. */
+const isCalendarDate = (text: string): boolean => {
+  const moment = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(moment.getTime()) && moment.toISOString().slice(0, 10) === text;
 };
 
-/** Every day of one person, newest first, each folded from the runs of that day that ended well. */
-export const loadDays = (db: Queryable, userId: string): Promise<TrackedDay[]> =>
-  trackedDays(db, userId);
+/**
+ * Every day of one person, newest first, folded from the runs of that day that ended well, without the roles it
+ * filtered out: what the pages that list roles and count days need. A day whose runs, boards or matches are not in
+ * the expected shape is named in unreadableDays instead.
+ */
+export const loadDayHeads = async (db: Queryable, userId: string): Promise<DayHeads> => {
+  const { rows } = await db.query(`select ${RUN_HEAD_COLUMNS} ${GOOD_RUNS} ${NEWEST_DATE_FIRST}`, [
+    userId,
+  ]);
+  const tracked = [...runsByDate(rows)].map(([date, runs]) =>
+    track(date, () => foldHead(date, runs)),
+  );
+  return {
+    days: tracked.flatMap(({ day }) => (day === null ? [] : [day])),
+    unreadableDays: tracked.flatMap(({ date, problem }) =>
+      problem === null ? [] : [{ date, problem }],
+    ),
+  };
+};
+
+/** Every day of one person with everything it reported, newest first. */
+export const loadDays = async (db: Queryable, userId: string): Promise<TrackedDay[]> => {
+  const { rows } = await db.query(`select ${RUN_COLUMNS} ${GOOD_RUNS} ${NEWEST_DATE_FIRST}`, [
+    userId,
+  ]);
+  return [...runsByDate(rows)].map(([date, runs]) => track(date, () => foldWholeDay(date, runs)));
+};
+
+/** One day with everything it reported, or why it could not be read; null when no run of that date ended well. */
+export const loadDay = async (
+  db: Queryable,
+  userId: string,
+  date: string,
+): Promise<TrackedDay | null> => {
+  if (!isCalendarDate(date)) return null;
+  const { rows } = await db.query(
+    `select ${RUN_COLUMNS} ${GOOD_RUNS} and r.day = $2::date order by r.started_at, r.id`,
+    [userId, date],
+  );
+  const runs = z.array(runRowSchema).parse(rows);
+  return runs.length === 0 ? null : track(date, () => foldWholeDay(date, runs));
+};
+
+const nearestDateSchema = z.object({ day: z.string().nullable() });
+
+/** The dates before and after `date` that have a run that ended well, a valid date that loadDay() found. */
+export const adjacentDates = async (
+  db: Queryable,
+  userId: string,
+  date: string,
+): Promise<AdjacentDates> => {
+  const nearest = async (sql: string): Promise<string | null> => {
+    const { rows } = await db.query(sql, [userId, date]);
+    return nearestDateSchema.parse(rows[0]).day;
+  };
+  const [older, newer] = await Promise.all([
+    nearest(
+      "select max(day)::text as day from runs where user_id = $1 and outcome = 'ok' and day < $2::date",
+    ),
+    nearest(
+      "select min(day)::text as day from runs where user_id = $1 and outcome = 'ok' and day > $2::date",
+    ),
+  ]);
+  return { older, newer };
+};
+
+const rejectedCountSchema = z.object({
+  day: z.string(),
+  board: z.string(),
+  count: z.number().int(),
+});
+
+/**
+ * How many roles each board filtered out on each day of the runs that ended well. A role counts once per day for
+ * each reason, as foldDay() keeps it: the distinct board, title, company and reason. An entry without a board is
+ * left out.
+ */
+export const countRejectedByDayAndBoard = async (
+  db: Queryable,
+  userId: string,
+): Promise<RejectedCounts> => {
+  const { rows } = await db.query(
+    `select r.day::text as day, x.entry ->> 'source' as board,
+       count(distinct (x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason'))::int as count
+     from rejections x join runs r on r.id = x.run_id
+     where r.user_id = $1 and r.outcome = 'ok' and x.entry ->> 'source' is not null
+     group by r.day, x.entry ->> 'source'`,
+    [userId],
+  );
+  const countsByDay = Map.groupBy(z.array(rejectedCountSchema).parse(rows), ({ day }) => day);
+  return new Map(
+    [...countsByDay].map(([day, counts]) => [
+      day,
+      new Map(counts.map(({ board, count }) => [board, count])),
+    ]),
+  );
+};
 
 /** What ILIKE reads as a wildcard or an escape. */
 const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;

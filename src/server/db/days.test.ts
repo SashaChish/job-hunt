@@ -3,8 +3,14 @@ import { makeDay, makeMatch } from '@/test/dayFixture';
 import { REJECTED_SEARCH_LIMIT } from '@/core/constants/limits';
 import { collectRoles } from '@/core/domain/roles';
 import { summarizeBoardYield, summarizeDay } from '@/core/domain/summaries';
-import type { Day, Rejected } from '@/core/schemas/daySchema';
-import { loadDays, searchRejections } from './days';
+import { dayHeadSchema, type Day, type Rejected } from '@/core/schemas/daySchema';
+import {
+  adjacentDates,
+  countRejectedByDayAndBoard,
+  loadDay,
+  loadDayHeads,
+  searchRejections,
+} from './days';
 import { insertRun } from '@/test/storedRuns';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
@@ -166,26 +172,33 @@ const FOLDED_DAY: Day = {
   updated: clockTimeOf('2026-12-15T14:03:00+01:00'),
 };
 
-const readableDays = async (): Promise<Day[]> =>
-  (await loadDays(database.pool, OWNER_ID)).flatMap(({ day }) => (day ? [day] : []));
-
 describe('the reads of the pages, on three days of runs', () => {
   it('folds one date as the rules of a day say', async () => {
     await seedHistory();
 
-    const day = (await loadDays(database.pool, OWNER_ID)).find(
-      ({ date }) => date === '2026-12-15',
-    )?.day;
+    expect(await loadDay(database.pool, OWNER_ID, '2026-12-15')).toEqual({
+      date: '2026-12-15',
+      day: FOLDED_DAY,
+      problem: null,
+    });
+  });
 
-    expect(day).toEqual(FOLDED_DAY);
+  it('folds every date without its filtered-out roles, newest first', async () => {
+    await seedHistory();
+
+    const { days, unreadableDays } = await loadDayHeads(database.pool, OWNER_ID);
+
+    expect(days.map(({ date }) => date)).toEqual(['2026-12-17', '2026-12-15', '2026-12-14']);
+    expect(days[1]).toEqual(dayHeadSchema.parse(FOLDED_DAY));
+    expect(days[1]).not.toHaveProperty('rejected');
+    expect(unreadableDays).toEqual([]);
   });
 
   it('gives every listed role once, newest first, with the links of every day', async () => {
     await seedHistory();
 
-    const days = await readableDays();
+    const { days } = await loadDayHeads(database.pool, OWNER_ID);
 
-    expect(days.map(({ date }) => date)).toEqual(['2026-12-17', '2026-12-15', '2026-12-14']);
     expect(collectRoles(days)).toEqual([
       {
         key: 'box|frontend|',
@@ -205,14 +218,30 @@ describe('the reads of the pages, on three days of runs', () => {
   it('counts the filtered-out roles of each day and board once', async () => {
     await seedHistory();
 
-    const days = await readableDays();
+    const [{ days }, rejectedCounts] = await Promise.all([
+      loadDayHeads(database.pool, OWNER_ID),
+      countRejectedByDayAndBoard(database.pool, OWNER_ID),
+    ]);
 
-    expect(days.map((day) => [day.date, summarizeDay(day).rejected])).toEqual([
+    expect(rejectedCounts).toEqual(
+      new Map([
+        [
+          '2026-12-14',
+          new Map([
+            ['Ashby', 1],
+            ['JustJoin.it', 1],
+          ]),
+        ],
+        ['2026-12-15', new Map([['Ashby', 3]])],
+        ['2026-12-17', new Map([['Ashby', 1]])],
+      ]),
+    );
+    expect(days.map((day) => [day.date, summarizeDay(day, rejectedCounts).rejected])).toEqual([
       ['2026-12-17', 1],
       ['2026-12-15', 3],
       ['2026-12-14', 2],
     ]);
-    expect(summarizeBoardYield(days)).toEqual([
+    expect(summarizeBoardYield(days, rejectedCounts)).toEqual([
       {
         name: 'JustJoin.it',
         listings: 50,
@@ -231,6 +260,28 @@ describe('the reads of the pages, on three days of runs', () => {
       },
       { name: 'Ashby', listings: 12, newPostings: 3, filteredOut: 5, matches: 1, problem: null },
     ]);
+  });
+
+  it('gives the nearest dates with a run that ended well on either side', async () => {
+    await seedHistory();
+    await insertRun(database.pool, {
+      day: '2026-12-18',
+      startedAt: '2026-12-18T09:00:00+01:00',
+      outcome: 'failed',
+    });
+
+    expect(await adjacentDates(database.pool, OWNER_ID, '2026-12-15')).toEqual({
+      older: '2026-12-14',
+      newer: '2026-12-17',
+    });
+    expect(await adjacentDates(database.pool, OWNER_ID, '2026-12-14')).toEqual({
+      older: null,
+      newer: '2026-12-15',
+    });
+    expect(await adjacentDates(database.pool, OWNER_ID, '2026-12-17')).toEqual({
+      older: '2026-12-15',
+      newer: null,
+    });
   });
 
   it('finds the filtered-out roles of every word, once per day, newest first', async () => {
@@ -330,14 +381,16 @@ describe('searchRejections', () => {
   });
 });
 
-describe('loadDays', () => {
-  it('finds nothing before the first run', async () => {
+describe('loadDayHeads and loadDay', () => {
+  it('find nothing before the first run', async () => {
     await emptyTables(database.pool);
 
-    expect(await loadDays(database.pool, OWNER_ID)).toEqual([]);
+    expect(await loadDayHeads(database.pool, OWNER_ID)).toEqual({ days: [], unreadableDays: [] });
+    expect(await loadDay(database.pool, OWNER_ID, '2026-12-15')).toBeNull();
+    expect(await countRejectedByDayAndBoard(database.pool, OWNER_ID)).toEqual(new Map());
   });
 
-  it('folds every day from its runs, newest first', async () => {
+  it('fold every day from its runs, newest first', async () => {
     await emptyTables(database.pool);
     await insertRun(database.pool, {
       day: '2026-12-14',
@@ -362,24 +415,23 @@ describe('loadDays', () => {
       checked: 12,
     });
 
-    const tracked = await loadDays(database.pool, OWNER_ID);
+    const { days } = await loadDayHeads(database.pool, OWNER_ID);
 
-    expect(tracked.map(({ date, problem }) => [date, problem])).toEqual([
-      ['2026-12-15', null],
-      ['2026-12-14', null],
-    ]);
-    expect(tracked[0]?.day).toMatchObject({
+    expect(days.map(({ date }) => date)).toEqual(['2026-12-15', '2026-12-14']);
+    expect(days[0]).toMatchObject({
       date: '2026-12-15',
       matches: [FIXTURE_MATCH],
-      rejected: [FIXTURE_DROP],
       checked: 52,
       other_titles: 3,
       first_run: false,
     });
-    expect(tracked[1]?.day?.matches).toEqual([FIXTURE_MATCH]);
+    expect(days[1]?.matches).toEqual([FIXTURE_MATCH]);
+    expect((await loadDay(database.pool, OWNER_ID, '2026-12-15'))?.day?.rejected).toEqual([
+      FIXTURE_DROP,
+    ]);
   });
 
-  it('leaves out a run that failed and the runs of another person', async () => {
+  it('leave out a run that failed and the runs of another person', async () => {
     await emptyTables(database.pool);
     await insertRun(database.pool, {
       day: '2026-12-15',
@@ -403,13 +455,14 @@ describe('loadDays', () => {
       userId: OTHER_USER_ID,
     });
 
-    const tracked = await loadDays(database.pool, OWNER_ID);
+    const { days } = await loadDayHeads(database.pool, OWNER_ID);
 
-    expect(tracked.map(({ date }) => date)).toEqual(['2026-12-15']);
-    expect(tracked[0]?.day?.matches).toEqual([FIXTURE_MATCH]);
+    expect(days.map(({ date }) => date)).toEqual(['2026-12-15']);
+    expect(days[0]?.matches).toEqual([FIXTURE_MATCH]);
+    expect(await loadDay(database.pool, OWNER_ID, '2026-12-16')).toBeNull();
   });
 
-  it('gives the report the warnings and the boards that could not be read of its latest run', async () => {
+  it('give the report the warnings and the boards that could not be read of its latest run', async () => {
     await emptyTables(database.pool);
     await insertRun(database.pool, {
       day: '2026-12-15',
@@ -421,19 +474,20 @@ describe('loadDays', () => {
       unread: [{ board: 'theprotocol.it', reason: 'HTTPError: 403' }],
     });
 
-    const day = (await loadDays(database.pool, OWNER_ID))[0]?.day;
-
-    expect(day).toMatchObject({
+    const expected = {
       boards: [
         { name: 'No Fluff Jobs', listings: 19, fresh: 1, notes: ['a page was unreadable'] },
         { name: 'Ashby', listings: 10, fresh: 1, notes: [] },
       ],
       warnings: ['No Fluff Jobs: a page was unreadable'],
       unread: ['theprotocol.it: HTTPError: 403'],
-    });
+    };
+
+    expect((await loadDayHeads(database.pool, OWNER_ID)).days[0]).toMatchObject(expected);
+    expect((await loadDay(database.pool, OWNER_ID, '2026-12-15'))?.day).toMatchObject(expected);
   });
 
-  it('reports a day whose report is not in the expected shape, and keeps the other days', async () => {
+  it('name a day whose matches are not in the expected shape, and keep the other days', async () => {
     await emptyTables(database.pool);
     await insertRun(database.pool, {
       day: '2026-12-14',
@@ -449,14 +503,50 @@ describe('loadDays', () => {
       [damaged, '{"title": "a role without the rest"}'],
     );
 
-    const tracked = await loadDays(database.pool, OWNER_ID);
+    const { days, unreadableDays } = await loadDayHeads(database.pool, OWNER_ID);
 
-    expect(tracked[0]?.day).toBeNull();
-    expect(tracked[0]?.problem).toContain('not in the expected shape');
-    expect(tracked[1]?.day?.matches).toEqual([FIXTURE_MATCH]);
+    expect(days.map(({ date }) => date)).toEqual(['2026-12-14']);
+    expect(collectRoles(days)).toHaveLength(1);
+    expect(unreadableDays).toEqual([
+      { date: '2026-12-15', problem: expect.stringContaining('not in the expected shape') },
+    ]);
+    expect(await loadDay(database.pool, OWNER_ID, '2026-12-15')).toEqual({
+      date: '2026-12-15',
+      day: null,
+      problem: expect.stringContaining('not in the expected shape'),
+    });
   });
 
-  it('dates each report from its latest run, in the local time of the day', async () => {
+  it('leave a filtered-out role that is not in the expected shape to the page of its day', async () => {
+    await emptyTables(database.pool);
+    await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+      matches: [FIXTURE_MATCH],
+      rejected: [FIXTURE_DROP],
+    });
+    const damaged = await insertRun(database.pool, {
+      day: '2026-12-16',
+      startedAt: '2026-12-16T09:00:00+01:00',
+    });
+    await database.pool.query(
+      'insert into rejections (run_id, position, entry) values ($1, 0, $2::jsonb)',
+      [damaged, '{"title": "a role without the rest"}'],
+    );
+
+    const { days, unreadableDays } = await loadDayHeads(database.pool, OWNER_ID);
+
+    expect(days.map(({ date }) => date)).toEqual(['2026-12-16', '2026-12-15']);
+    expect(unreadableDays).toEqual([]);
+    expect((await loadDay(database.pool, OWNER_ID, '2026-12-16'))?.problem).toContain(
+      'not in the expected shape',
+    );
+    expect(await countRejectedByDayAndBoard(database.pool, OWNER_ID)).toEqual(
+      new Map([['2026-12-15', new Map([['Ashby', 1]])]]),
+    );
+  });
+
+  it('date each report from its latest run, in the local time of the day', async () => {
     await emptyTables(database.pool);
     await insertRun(database.pool, {
       day: '2026-12-15',
@@ -469,8 +559,16 @@ describe('loadDays', () => {
       endedAt: '2026-12-15T13:56:02+01:00',
     });
 
-    expect((await loadDays(database.pool, OWNER_ID))[0]?.day?.updated).toBe(
+    expect((await loadDayHeads(database.pool, OWNER_ID)).days[0]?.updated).toBe(
       clockTimeOf('2026-12-15T13:56:02+01:00'),
     );
+  });
+
+  it('find no day for an address that is not a date of the calendar', async () => {
+    await emptyTables(database.pool);
+    await insertRun(database.pool, { day: '2026-12-15', startedAt: '2026-12-15T09:00:00+01:00' });
+
+    for (const address of ['2026-02-30', '2026-12-15x', 'latest', ''])
+      expect(await loadDay(database.pool, OWNER_ID, address)).toBeNull();
   });
 });

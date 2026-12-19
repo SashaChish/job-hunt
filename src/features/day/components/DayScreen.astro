@@ -1,9 +1,9 @@
 ---
 import '@/components/Button/button.css';
 import { ROUTES } from '@/core/constants/routes';
-import type { Day } from '@/core/schemas/daySchema';
 import { appDatabase } from '@/server/appDatabase';
-import { loadDashboardData } from '@/server/db/dashboardData';
+import { readApplications } from '@/server/db/applications';
+import { adjacentDates, type TrackedDay } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 import { formatDayDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -13,40 +13,49 @@ import FilteredOutGroups from './FilteredOutGroups.astro';
 import '@/features/day/styles/print.css';
 
 interface Props {
-  day: Day;
+  /** The day with everything it reported, or why its report could not be read. */
+  tracked: TrackedDay;
 }
 
-const { day } = Astro.props;
-const { days, applications } = await loadDashboardData(appDatabase(), currentUserId());
-const dayIndex = days.findIndex(({ date }) => date === day.date);
-const olderDay = days[dayIndex + 1];
-const newerDay = days[dayIndex - 1];
-const unread = day.unread.map((line) => {
+const { tracked } = Astro.props;
+const { date, day, problem } = tracked;
+const db = appDatabase();
+const userId = currentUserId();
+const [{ older, newer }, { applications }] = await Promise.all([
+  adjacentDates(db, userId, date),
+  readApplications(db, userId),
+]);
+const unread = (day?.unread ?? []).map((line) => {
   const separator = line.indexOf(': ');
   return { name: line.slice(0, separator), reason: line.slice(separator + 2) };
 });
-const summary = [
-  day.first_run && 'First run: all currently open matches.',
-  `${day.checked} new postings checked.`,
-  day.other_titles > 0 && `Another ${day.other_titles} roles with other titles were ignored.`,
-].filter(Boolean);
+const summary =
+  day === null
+    ? []
+    : [
+        day.first_run && 'First run: all currently open matches.',
+        `${day.checked} new postings checked.`,
+        day.other_titles > 0 && `Another ${day.other_titles} roles with other titles were ignored.`,
+      ].filter(Boolean);
 ---
 
-<BaseLayout title={`Shortlist of ${formatDayDate(day.date)}`} section="history">
+<BaseLayout title={`Shortlist of ${formatDayDate(date)}`} section="history">
   <div class="page-head">
-    <h1>{formatDayDate(day.date)}</h1>
-    <p>
-      {summary.join(' ')} Updated at {day.updated}.
-    </p>
+    <h1>{formatDayDate(date)}</h1>
+    {day !== null && (
+      <p>
+        {summary.join(' ')} Updated at {day.updated}.
+      </p>
+    )}
     <ul class="page-nav">
-      {olderDay !== undefined && (
+      {older !== null && (
         <li>
-          <a href={ROUTES.day(olderDay.date)}>← {formatDayDate(olderDay.date)}</a>
+          <a href={ROUTES.day(older)}>← {formatDayDate(older)}</a>
         </li>
       )}
-      {newerDay !== undefined && (
+      {newer !== null && (
         <li>
-          <a href={ROUTES.day(newerDay.date)}>{formatDayDate(newerDay.date)} →</a>
+          <a href={ROUTES.day(newer)}>{formatDayDate(newer)} →</a>
         </li>
       )}
       <li>
@@ -57,32 +66,42 @@ const summary = [
     </ul>
   </div>
 
-  {day.warnings.length > 0 && (
+  {problem !== null && (
     <ul class="notice-list">
-      {day.warnings.map((warning) => (
-        <li class="notice">{warning}</li>
-      ))}
+      <li class="notice">The report of this day is {problem}.</li>
     </ul>
   )}
 
-  <DayMatches day={day} applications={applications} />
+  {day !== null && (
+    <Fragment>
+      {day.warnings.length > 0 && (
+        <ul class="notice-list">
+          {day.warnings.map((warning) => (
+            <li class="notice">{warning}</li>
+          ))}
+        </ul>
+      )}
 
-  {day.rejected.length > 0 && (
-    <section class="card">
-      <h2>
-        Filtered out<span class="count">{day.rejected.length}</span>
-      </h2>
-      <p class="section-note">
-        Grouped by reason, the most common first. Open a group to see its roles.
-      </p>
-      <FilteredOutGroups roles={day.rejected} />
-    </section>
+      <DayMatches day={day} applications={applications} />
+
+      {day.rejected.length > 0 && (
+        <section class="card">
+          <h2>
+            Filtered out<span class="count">{day.rejected.length}</span>
+          </h2>
+          <p class="section-note">
+            Grouped by reason, the most common first. Open a group to see its roles.
+          </p>
+          <FilteredOutGroups roles={day.rejected} />
+        </section>
+      )}
+
+      <section class="card">
+        <h2>Boards</h2>
+        <BoardsTable boards={day.boards} unread={unread} />
+      </section>
+    </Fragment>
   )}
-
-  <section class="card">
-    <h2>Boards</h2>
-    <BoardsTable boards={day.boards} unread={unread} />
-  </section>
 </BaseLayout>
 
 <script>

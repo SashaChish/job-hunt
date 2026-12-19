@@ -1,8 +1,10 @@
 ---
 import MatchCard from '@/components/MatchCard/MatchCard.astro';
 import { ROUTES } from '@/core/constants/routes';
+import { collectRoles } from '@/core/domain/roles';
 import { appDatabase } from '@/server/appDatabase';
-import { loadDashboardData } from '@/server/db/dashboardData';
+import { readApplications } from '@/server/db/applications';
+import { loadDayHeads } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 import { formatDayDate, todayLocalDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -11,10 +13,11 @@ import RunNotices from './RunNotices.astro';
 import { runNotices } from '@/features/today/utils/runNotices';
 import { summarizeToday } from '@/features/today/utils/todaySummary';
 
-const { days, roles, applications, applicationsProblem, unreadableDays } = await loadDashboardData(
-  appDatabase(),
-  currentUserId(),
-);
+const db = appDatabase();
+const userId = currentUserId();
+const [{ days, unreadableDays }, { applications, problem: applicationsProblem }] =
+  await Promise.all([loadDayHeads(db, userId), readApplications(db, userId)]);
+const roles = collectRoles(days);
 const latest = days[0];
 const summary = summarizeToday({ roles, applications, latestDate: latest?.date });
 const notices = runNotices({

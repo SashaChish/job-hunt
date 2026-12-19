@@ -10,12 +10,21 @@ describe('summarizeDay', () => {
         makeMatch({ salary_from: null, contracts: [] }),
         makeMatch({ salary_from: null, contracts: [] }),
       ],
-      rejected: [...makeDay().rejected, ...makeDay().rejected, ...makeDay().rejected],
       checked: 120,
       other_titles: 40,
     });
+    const rejectedCounts = new Map([
+      [
+        '2026-12-15',
+        new Map([
+          ['Ashby', 2],
+          ['JustJoin.it', 1],
+        ]),
+      ],
+      ['2026-12-14', new Map([['Ashby', 5]])],
+    ]);
 
-    expect(summarizeDay(day)).toEqual({
+    expect(summarizeDay(day, rejectedCounts)).toEqual({
       date: '2026-12-15',
       stated: 1,
       unstated: 2,
@@ -26,6 +35,10 @@ describe('summarizeDay', () => {
       boardsUnread: 1,
       warnings: 0,
     });
+  });
+
+  it('counts no filtered-out role on a day that has none', () => {
+    expect(summarizeDay(makeDay(), new Map()).rejected).toBe(0);
   });
 });
 
@@ -44,9 +57,15 @@ describe('summarizeBoardYield', () => {
     ],
   });
   const newer = makeDay();
+  /** The filtered-out roles of both days, and of a day that is not given, which is left out. */
+  const rejectedCounts = new Map([
+    ['2026-12-15', new Map([['Ashby', 1]])],
+    ['2026-12-14', new Map([['Ashby', 1]])],
+    ['2026-12-13', new Map([['Ashby', 7]])],
+  ]);
 
   it('adds up what each board gave over every day and takes the listings from the latest run', () => {
-    expect(summarizeBoardYield([newer, older])).toEqual([
+    expect(summarizeBoardYield([newer, older], rejectedCounts)).toEqual([
       { name: 'Ashby', listings: 10, newPostings: 40, filteredOut: 2, matches: 1, problem: null },
       {
         name: 'JustJoin.it',
@@ -68,7 +87,7 @@ describe('summarizeBoardYield', () => {
   });
 
   it('counts a role once for each board it was found on', () => {
-    const justJoin = summarizeBoardYield([newer, older]).find(
+    const justJoin = summarizeBoardYield([newer, older], rejectedCounts).find(
       (board) => board.name === 'JustJoin.it',
     );
 
@@ -76,7 +95,7 @@ describe('summarizeBoardYield', () => {
   });
 
   it('returns nothing before the first run', () => {
-    expect(summarizeBoardYield([])).toEqual([]);
+    expect(summarizeBoardYield([], rejectedCounts)).toEqual([]);
   });
 });
 

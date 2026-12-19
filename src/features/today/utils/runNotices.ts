@@ -1,9 +1,9 @@
 import { formatDayDate } from '@/core/utils/formatDate';
-import type { Day } from '@/core/schemas/daySchema';
+import type { DayHead } from '@/core/schemas/daySchema';
 
 /** What is wrong with the data, in the order it should be read; empty when everything is in order. */
 export const runNotices = (data: {
-  latest: Day | undefined;
+  latest: DayHead | undefined;
   unreadableDays: readonly { date: string; problem: string }[];
   applicationsProblem: string | null;
   today: string;
