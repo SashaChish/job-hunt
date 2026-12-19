@@ -23,8 +23,8 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# run.log, where the dashboard appends everything find_jobs.py prints. Anchored to the root, so src/core/state stays under version control.
-/state/
+# run.log, where the dashboard appends everything find_jobs.py prints
+/logs/
 
 # Python bytecode
 __pycache__/

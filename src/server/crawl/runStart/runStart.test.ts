@@ -52,8 +52,8 @@ describe('startRun', () => {
   beforeEach(async () => {
     await emptyTables(database.pool);
     folder = mkdtempSync(join(tmpdir(), 'start-'));
-    mkdirSync(join(folder, 'state'));
-    logPath = join(folder, 'state', 'run.log');
+    mkdirSync(join(folder, 'logs'));
+    logPath = join(folder, 'logs', 'run.log');
   });
 
   afterEach(() => {

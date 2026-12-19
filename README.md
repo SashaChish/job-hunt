@@ -41,7 +41,7 @@ The search rules are kept in the database, and the Settings page edits the ones 
 
 - `script/find_jobs.py` is the daily shortlist, a Python script with no packages to install. It takes its rules and the postings already judged from the dashboard, searches the job boards, and reports what it found.
 - PostgreSQL holds everything: the runs, the roles each run listed and filtered out, the postings already judged, the statuses and the rules. The dashboard is the only writer.
-- `state/run.log` holds everything the runs printed.
+- `logs/run.log` holds everything the runs printed.
 
 ## Structure
 
