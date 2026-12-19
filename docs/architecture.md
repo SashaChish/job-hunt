@@ -80,9 +80,11 @@ One PostgreSQL database holds everything that must survive a deploy. The first m
 | `runs` | one crawl, or one day report brought in by the import: its day, start, end, pid, outcome and counts |
 | `run_boards`, `run_unread` | what each board gave in one run, and which boards could not be read |
 | `matches`, `rejections` | the roles a run listed and filtered out, each one JSON entry. `matches.role_key` is the key of the role, a column PostgreSQL computes from the entry (see below) |
-| `postings` | the memory of the postings already judged, with the verdict and the reason |
+| `postings` | the postings already judged, with the verdict, the reason and `judged_at`, the time it was last judged (refreshed when a run judges it again) |
 | `reported_roles` | the roles reported before, and the day each was reported on |
 | `applications` | the status and the note of each role |
+
+A crawl is sent only the memory of the last 90 days (`CRAWL_MEMORY_DAYS` in src/core/constants/crawl.ts): the postings with `judged_at` inside the window and the roles with `reported_on` inside it. The older rows stay in the tables, and are filtered on read, never deleted. The dismissed postings go as ids only, because the script never reads their reasons. After 90 days of silence a first run lists the open matches again.
 
 Every table that belongs to a person is keyed by `user_id`. Until accounts exist, `currentUserId()` in src/server/db/users.ts gives the one person.
 
@@ -121,7 +123,7 @@ The keys the Settings page may edit are declared once, in RULE_SECTIONS in src/c
 find_jobs.py is a client of the dashboard and keeps nothing itself.
 
 1. The Run tab, or the scheduler, calls startRun in src/server/crawl/runStart.ts. It refuses while a run is going on, starts the process on its own, with its output in state/run.log and with `CRAWL_SERVER` and `CRAWL_TOKEN` in its environment, and waits until the script has opened its record.
-2. The script calls `POST /api/crawl/start` with its pid. The dashboard closes any record still open whose process is gone, refuses while a run is going on, opens a new record, and answers the rules, the postings judged before, the last exchange rates and whether this is a first run. One transaction.
+2. The script calls `POST /api/crawl/start` with its pid. The dashboard closes any record still open whose process is gone, refuses while a run is going on, opens a new record, and answers the rules, the memory of the last 90 days (the postings judged, as ids, and the roles reported), the last exchange rates and whether this is a first run. One transaction.
 3. The script searches the boards, and calls `POST /api/crawl/result` with how it ended and what it found. The dashboard stores the run, its boards, its roles and its new postings in one transaction.
 4. The scheduler in src/server/crawl/scheduler.ts starts with the first request of the process and checks every 30 seconds whether the daily crawl is due. A crawl is due when the schedule is on, the time has come in the time zone of the schedule, and no crawl has started since then today: a dashboard that was not running at the time starts the crawl when it is back. It claims the day with one UPDATE (claimScheduledDay in src/server/db/schedules.ts), so two instances cannot both start it.
 
