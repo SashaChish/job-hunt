@@ -11,8 +11,8 @@ export type RunState = (typeof RUN_STATES)[number];
 const timeStamp = z.iso.datetime({ offset: true });
 
 /**
- * One run as find_jobs.py records it in state/runs.json. ended_at stays empty while the run is open, and for a run
- * that was stopped before it could close its record.
+ * One run as a row of the runs table gives it. ended_at stays empty while the run is open, and for a run that was
+ * stopped before it could close its record.
  */
 export const runRecordSchema = z.object({
   started_at: timeStamp,
@@ -22,8 +22,6 @@ export const runRecordSchema = z.object({
   detail: z.string(),
 });
 export type RunRecord = z.infer<typeof runRecordSchema>;
-
-export const scriptRunsSchema = z.array(runRecordSchema);
 
 /**
  * The answer of GET /api/run-status. `runs` holds the latest records, newest first. `now` is the server's time, so an
