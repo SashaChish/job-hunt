@@ -13,7 +13,7 @@ How the dashboard is built: where code and data live, how a page is put together
   - `domain/`: rules and calculations on the data: roles, history, the folding of a day (dayReport.ts), board yield, rejection groups, follow-up dates, the state of the latest run, and when a scheduled crawl is due (scheduleRule.ts).
   - `hooks/`: useApplications, which edits statuses and notes and saves every change.
   - `schemas/`: Zod schemas of a day report and of a day without its filtered-out roles (`DayHead`), the status, the status request, the run records, the two calls of a crawl (crawlSchema.ts), the answer of the search of filtered-out roles (droppedSearchSchema.ts) and the editable keys of the search rules (ruleSections.ts). Types are derived from them.
-  - `requests/`: every call the browser makes to src/pages/api: saveStatus, saveRuleSection, saveSchedule, runJob and searchDropped, and request.ts, the axios client they share. It is the one shared folder for them, even for a call that only one page uses.
+  - `requests/`: every call the browser makes to src/pages/api: saveStatus, saveRuleSection, saveSchedule, runJob and searchDropped, and request.ts, the fetch client they share. It is the one shared folder for them, even for a call that only one page uses.
   - `state/`: the zustand store that several pages share, in slices. The store is useAppStore in index.ts; createAppStore.ts builds it, snackbarSlice.ts holds the notice and its actions, and snackbarStorage.ts is what goes to session storage and comes back.
   - `utils/`: formatting, search, chart axes, errors, and the preference of the side panel (navPreference.ts).
 - `src/server/`: code only the server runs. It imports core, never a feature or a test.
@@ -143,7 +143,7 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 
 A request from another site cannot change anything: Astro's same-origin check refuses a form, and a JSON request needs a preflight that no endpoint answers. State changes are POST only, and no endpoint sets CORS headers. The crawl endpoints and the import are open only to the shared secret in `CRAWL_TOKEN`.
 
-On the server, an endpoint reads its body with readJsonBody and answers with jsonResponse, both in src/server/http.ts. On the browser side, src/core/requests goes through the axios client in request.ts: every status resolves, because the callers decide by the response code, and a call throws only when the server cannot be reached. Each call validates the answer with Zod before use.
+On the server, an endpoint reads its body with readJsonBody and answers with jsonResponse, both in src/server/http.ts. On the browser side, src/core/requests goes through the fetch client in request.ts: every status resolves, a body that is not JSON comes back as undefined, because the callers decide by the response code, and a call throws only when the server cannot be reached. Each call validates the answer with Zod before use. The pool (createDatabase in src/server/db/database.ts) reads a DATE column as its text and a bigint as a number, so a query needs no cast for an id, a count or a day.
 
 ## Tests
 
