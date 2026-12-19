@@ -5,7 +5,7 @@ Shows the history of the daily shortlist, tracks the application status of each 
 ## Open it
 
 ```sh
-cd ~/Documents/alex/job-search/job-hunt/dashboard
+cd ~/Work/Own\ Projects/job-hunt/dashboard
 pnpm dashboard
 ```
 
