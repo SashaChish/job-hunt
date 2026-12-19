@@ -2,7 +2,7 @@
 
 The dashboard takes every colour from one theme, `src/styles/tokens.css`. It holds a palette of twelve tones of one warm hue and the roles that a component styles with. The base of the pages stays grey, so that large areas stay easy on the eyes. The palette goes on small things: links, focus rings, chart bars and the day strip.
 
-The theme covers the pages of the dashboard. The PDF report that `script/report.py` writes keeps its own colours and is not changed with the theme.
+The theme covers the pages of the dashboard.
 
 ## The palette
 

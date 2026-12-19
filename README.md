@@ -49,25 +49,31 @@ The search rules are kept in the database, and the Settings page edits the ones 
 script/       The daily shortlist (Python)
 db/           The migrations that make the schema
 settings/     The default search rules
+tools/        Checks of the development setup
 src/
-  core/       Code with no UI, shared by every page
-    api/      Calls to the server, and the guard of the crawl endpoints
+  core/       Shared code with no UI of its own that may run in the browser: no pg, no node:, no secrets
     constants/  Boards, statuses, limits, routes
     domain/     Rules and calculations on the data
     hooks/      React hooks
+    requests/   Every call the browser makes to src/pages/api
     schemas/    Zod schemas of the data and of the API
-    script/     Starting find_jobs.py and the daily schedule
-    store/      PostgreSQL: every SQL statement of the dashboard
+    state/      The zustand store that several pages share
     utils/      Formatting, search, chart axes
+  server/     Code only the server runs: it may use pg, node: and secrets
+    db/         PostgreSQL: every SQL statement of the dashboard
+    crawl/      Starting find_jobs.py, the daily schedule, the crawl token and its check
+    appDatabase.ts  The pool of the process
+    http.ts     The JSON helpers of the endpoints
+  test/       Shared test data and the database of each test file; only tests import it
   components/   General UI controls and UI used by more than one page, one folder per component
   features/     One folder per page, split by kind
-    <page>/     index.ts (the screen), then as far as the page needs them: components/, hooks/, utils/, types/, constants/, styles/
+    <page>/     index.ts (the screen), then as far as the page needs them: components/, hooks/, utils/, styles/, and types.ts and constants.ts
   layouts/      The page frame and the tooltip script
   pages/        Routes; each page file only renders its screen
   styles/       Tokens and styles shared by several components
 ```
 
-Inside a feature, each part goes into the folder of its kind, and the page imports its screen from the feature's `index.ts`. A style or helper used by one shared component lives next to it. Tests sit next to the code they cover. The map in full, with the tables and what every endpoint answers, is in [docs/architecture.md](docs/architecture.md).
+Inside a feature, each part goes into the folder of its kind, and the page imports its screen from the feature's `index.ts`. A style or helper used by one shared component lives next to it. Tests sit next to the code they cover. oxlint checks which folder may import which (`.oxlintrc.json`). The map in full, with the tables and what every endpoint answers, is in [docs/architecture.md](docs/architecture.md).
 
 ## Commands
 

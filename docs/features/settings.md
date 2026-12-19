@@ -38,7 +38,7 @@ A tab is a form with one Save button, and a section is saved as a whole.
 ### The daily schedule
 
 - ScheduleControl is a form with a checkbox, a time and Save. It goes through POST /api/schedule, which saves the schedule in the database and answers it with its time zone, shown under the form.
-- The scheduler of the dashboard (src/core/script/scheduler.ts) starts the crawl when the time has come and the dashboard is running. It must be running at that time: if it was not, the run starts when it is back.
+- The scheduler of the dashboard (src/server/crawl/scheduler.ts) starts the crawl when the time has come and the dashboard is running. It must be running at that time: if it was not, the run starts when it is back.
 - The schedule may be changed while a run is going on. It takes effect at the next time of the day.
 
 ### The notice
