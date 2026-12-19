@@ -44,7 +44,7 @@ describe('runNotices', () => {
     });
 
     expect(notices).toEqual([
-      'The report of 2026-12-14 not in the expected shape.',
+      'The report of 2026-12-14 is not in the expected shape.',
       'The statuses are not in the expected shape (status: Invalid input). Statuses cannot be shown until they are in order again.',
     ]);
   });

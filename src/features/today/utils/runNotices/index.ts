@@ -22,7 +22,8 @@ export const runNotices = (data: {
     if (latest.unread.length > 0)
       notices.push(`Could not read in the last run: ${latest.unread.join('; ')}.`);
   }
-  for (const { date, problem } of unreadableDays) notices.push(`The report of ${date} ${problem}.`);
+  for (const { date, problem } of unreadableDays)
+    notices.push(`The report of ${date} is ${problem}.`);
   if (applicationsProblem !== null)
     notices.push(`${applicationsProblem} Statuses cannot be shown until they are in order again.`);
   return notices;
