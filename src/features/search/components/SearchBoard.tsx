@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import type { Status } from '@/core/constants/applicationStatuses';
 import { useApplications } from '@/core/hooks/useApplications';
 import type { Applications } from '@/core/schemas/applicationSchema';
@@ -33,20 +34,12 @@ export const SearchBoard = ({ roles, initialApplications }: SearchBoardProps) =>
     <>
       <section className="card">
         <SearchFilters filters={filters} rows={roles} onChange={handleFilterChange} />
-        {errorMessage !== '' && (
-          <p className="notice" role="alert">
-            {errorMessage}
-          </p>
-        )}
+        {errorMessage !== '' && <ErrorNotice text={errorMessage} />}
         <p className="section-note">
           {visibleRoles.length} of {roles.length} listed roles. Typing two or more letters also
           searches the filtered-out roles.
         </p>
-        {searchErrorMessage !== '' && (
-          <p className="notice" role="alert">
-            {searchErrorMessage}
-          </p>
-        )}
+        {searchErrorMessage !== '' && <ErrorNotice text={searchErrorMessage} />}
         <ListedRolesTable
           rows={visibleRoles}
           sort={sort}

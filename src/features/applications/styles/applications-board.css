@@ -3,10 +3,6 @@
   gap: 16px;
 }
 
-.applications-board .notice[role='alert'] {
-  border-left-color: var(--critical);
-}
-
 .status-summary {
   display: flex;
   flex-wrap: wrap;

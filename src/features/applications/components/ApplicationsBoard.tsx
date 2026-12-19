@@ -1,3 +1,4 @@
+import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { FOLLOW_UP_AFTER_DAYS } from '@/core/constants/followUp';
 import { isWaitingTooLong } from '@/core/domain/followUp';
 import { useApplications } from '@/core/hooks/useApplications';
@@ -32,11 +33,7 @@ export const ApplicationsBoard = ({ items, initialApplications }: ApplicationsBo
 
   return (
     <div className="applications-board">
-      {errorMessage !== '' && (
-        <p className="notice" role="alert">
-          {errorMessage}
-        </p>
-      )}
+      {errorMessage !== '' && <ErrorNotice text={errorMessage} />}
       {waitingCount > 0 && (
         <p className="notice" role="status">
           {waitingCount} {waitingCount === 1 ? 'role has' : 'roles have'} been waiting{' '}
