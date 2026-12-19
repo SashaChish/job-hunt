@@ -51,6 +51,7 @@ db/           The migrations that make the schema
 settings/     The default search rules
 tools/        Checks of the development setup
 src/
+  (In core, server, and the utils and hooks of a feature, each module is a folder named after it: index.ts and its test.)
   core/       Shared code with no UI of its own that may run in the browser: no pg, no node:, no secrets
     constants/  Boards, statuses, limits, routes
     domain/     Rules and calculations on the data

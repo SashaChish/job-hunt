@@ -17,7 +17,7 @@ The tabs are links, each with an address of its own, and not tabs that switch in
 
 ### A rule tab
 
-The eight sections are declared once, in RULE_SECTIONS in `src/core/schemas/ruleSections.ts`: an id, a title, a note, and fields whose id is also the path into the search rules. The tabs, the form and the endpoint are built from that list, so a section is added there and nowhere else.
+The eight sections are declared once, in RULE_SECTIONS in `src/core/schemas/ruleSections/`: an id, a title, a note, and fields whose id is also the path into the search rules. The tabs, the form and the endpoint are built from that list, so a section is added there and nowhere else.
 
 A tab is a form with one Save button, and a section is saved as a whole.
 
@@ -33,12 +33,12 @@ A tab is a form with one Save button, and a section is saved as a whole.
 - RunControl shows the latest run: a button to start one, the state with an icon and a label, the last few runs, and a link to Today after a run that finished.
 - useRunStatus holds that status. While a run is going on it asks GET /api/run-status every two seconds. After three answers in a row that fail, it says that the server cannot be reached and stops asking.
 - A start goes through POST /api/run. A run that is already going on, a script that ended at once, or a dashboard without a crawl token, is shown as an error under the button. When the request itself fails, the hook looks once at the run status before it calls the start a failure, because a reload of the dev server can cut the request while the run goes on.
-- A run that ends while the tab is following it is announced by a Snackbar (runEndedNotice in utils/runText.ts): success when it finished, with a link to Today; warning when it was interrupted; danger when it failed, with "Run again".
+- A run that ends while the tab is following it is announced by a Snackbar (runEndedNotice in utils/runText/): success when it finished, with a link to Today; warning when it was interrupted; danger when it failed, with "Run again".
 
 ### The daily schedule
 
 - ScheduleControl is a form with a checkbox, a time and Save. It goes through POST /api/schedule, which saves the schedule in the database and answers it with its time zone, shown under the form.
-- The scheduler of the dashboard (src/server/crawl/scheduler.ts) starts the crawl when the time has come and the dashboard is running. It must be running at that time: if it was not, the run starts when it is back.
+- The scheduler of the dashboard (src/server/crawl/scheduler/) starts the crawl when the time has come and the dashboard is running. It must be running at that time: if it was not, the run starts when it is back.
 - The schedule may be changed while a run is going on. It takes effect at the next time of the day.
 
 ### The notice
