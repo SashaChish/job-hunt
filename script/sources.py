@@ -1311,6 +1311,7 @@ SETTINGS_KEYS = (
     "nofluffjobs", "justjoin", "onlyfrontendjobs", "solidjobs", "bulldogjob", "pracuj", "theprotocol", "luxoft", "career_pages",
     "eligible_location_words", "accepted_languages", "other_language_names", "min_listings_expected", "exchange_rates_url",
     "salary_min_monthly", "hybrid_cities", "seniorities",
+    "hours_per_month_for_hourly_rates", "days_per_month_for_daily_rates", "months_per_year_for_annual_rates",
 )
 
 # "opens_job_page" is False for a board whose listing already holds the whole ad: the run then waits between no job pages.
