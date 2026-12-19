@@ -76,8 +76,6 @@ const RUN_HEAD_COLUMNS = `r.id::int as id, r.day::text as day, r.started_at, r.e
 const RUN_COLUMNS = `${RUN_HEAD_COLUMNS},
   coalesce((select jsonb_agg(x.entry order by x.position) from rejections x where x.run_id = r.id), '[]') as rejected`;
 const GOOD_RUNS = "from runs r where r.user_id = $1 and r.outcome = 'ok'";
-/** The newest date first, and the runs of a date in the order they started, which is the order foldDay() needs. */
-const NEWEST_DATE_FIRST = 'order by r.day desc, r.started_at, r.id';
 
 const toRunOfADay = (
   { id, started_at, ended_at, is_first_run, checked, other_titles }: RunRow,
@@ -132,9 +130,11 @@ const isCalendarDate = (text: string): boolean => {
  * the expected shape is named in unreadableDays instead.
  */
 export const loadDayHeads = async (db: Queryable, userId: string): Promise<DayHeads> => {
-  const { rows } = await db.query(`select ${RUN_HEAD_COLUMNS} ${GOOD_RUNS} ${NEWEST_DATE_FIRST}`, [
-    userId,
-  ]);
+  // The runs of one date in the order they started, which is the order foldDay() needs.
+  const { rows } = await db.query(
+    `select ${RUN_HEAD_COLUMNS} ${GOOD_RUNS} order by r.day desc, r.started_at, r.id`,
+    [userId],
+  );
   const tracked = [...runsByDate(rows)].map(([date, runs]) =>
     track(date, () => foldHead(date, runs)),
   );
@@ -144,14 +144,6 @@ export const loadDayHeads = async (db: Queryable, userId: string): Promise<DayHe
       problem === null ? [] : [{ date, problem }],
     ),
   };
-};
-
-/** Every day of one person with everything it reported, newest first. */
-export const loadDays = async (db: Queryable, userId: string): Promise<TrackedDay[]> => {
-  const { rows } = await db.query(`select ${RUN_COLUMNS} ${GOOD_RUNS} ${NEWEST_DATE_FIRST}`, [
-    userId,
-  ]);
-  return [...runsByDate(rows)].map(([date, runs]) => track(date, () => foldWholeDay(date, runs)));
 };
 
 /** One day with everything it reported, or why it could not be read; null when no run of that date ended well. */
