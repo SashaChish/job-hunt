@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseEnv } from 'node:util';
 import { Pool } from 'pg';
 import { afterAll, beforeAll } from 'vitest';
 import { describeError } from '@/core/utils/errors';
@@ -25,24 +26,11 @@ export interface TestDatabase {
   readonly connectionString: string;
 }
 
-const withoutQuotes = (value: string): string => value.replace(/^(['"])(.*)\1$/, '$2');
-
-/** The lines of a .env file as the tools that load one read them: KEY=value up to the first =, with comments left out. */
-const readEnvFile = (file: string): Record<string, string> => {
-  const entries: Array<[string, string]> = readFileSync(file, 'utf8')
-    .split('\n')
-    .flatMap((line) => {
-      const separator = line.indexOf('=');
-      const key = line.slice(0, separator).trim();
-      if (separator === -1 || key === '' || key.startsWith('#')) return [];
-      return [[key, withoutQuotes(line.slice(separator + 1).trim())]];
-    });
-  return Object.fromEntries(entries);
-};
-
 /** The server the test databases are made on: from the environment first, then from .env. */
 const testServerUrl = (): string => {
-  const fromFile = existsSync(ENV_FILE) ? readEnvFile(ENV_FILE).TEST_DATABASE_URL : undefined;
+  const fromFile = existsSync(ENV_FILE)
+    ? parseEnv(readFileSync(ENV_FILE, 'utf8')).TEST_DATABASE_URL
+    : undefined;
   const url = process.env.TEST_DATABASE_URL ?? fromFile;
   if (url === undefined)
     throw new Error('TEST_DATABASE_URL is not set. Copy .env.example to .env and fill it in.');

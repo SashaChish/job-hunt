@@ -113,3 +113,13 @@ describe('what the script sends', () => {
     });
   });
 });
+
+describe('the day of a crawl', () => {
+  it.each(['2026-02-30', '2026-13-01', '26-12-19', 'today'])('refuses %s', (day) => {
+    expect(crawlStartRequestSchema.safeParse({ pid: 1, day }).success).toBe(false);
+  });
+
+  it('accepts a calendar date', () => {
+    expect(crawlStartRequestSchema.safeParse({ pid: 1, day: '2026-02-28' }).success).toBe(true);
+  });
+});

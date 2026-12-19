@@ -8,8 +8,7 @@ import { describeProblem } from '@/core/utils/errors';
 import { inTransaction, type Queryable } from './database';
 import type { DayFile, OldFiles } from './oldFiles';
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const CLOCK_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const CLOCK_TIME = z.iso.time({ precision: -1 });
 const LISTED = 'listed';
 const DISMISSED = 'dismissed';
 
@@ -28,7 +27,7 @@ const seenSchema = z.object({
         company: z.string(),
         tokens: z.array(z.string()),
         levels: z.array(z.string()),
-        date: z.string().regex(DATE_PATTERN),
+        date: z.iso.date(),
       }),
     )
     .default([]),
@@ -97,7 +96,7 @@ const importedDays = (days: readonly DayFile[], records: readonly RunRecord[]): 
       .toSorted();
     const lastWrite = momentOf(
       date,
-      CLOCK_PATTERN.test(parsed.data.updated) ? parsed.data.updated : '00:00',
+      CLOCK_TIME.safeParse(parsed.data.updated).success ? parsed.data.updated : '00:00',
       zone,
     );
     return {

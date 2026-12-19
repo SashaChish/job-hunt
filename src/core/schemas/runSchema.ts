@@ -37,12 +37,12 @@ export const runStatusSchema = z.object({
 });
 export type RunStatus = z.infer<typeof runStatusSchema>;
 
-const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const CLOCK_TIME = z.iso.time({ precision: -1, error: 'Enter the time as HH:MM.' });
 
 export const scheduleStateSchema = z.object({
   isEnabled: z.boolean(),
   /** "HH:MM", the local time of the daily run; kept while the schedule is off. */
-  time: z.string().regex(TIME_PATTERN),
+  time: z.iso.time({ precision: -1 }),
   /** The IANA zone the time is in, shown next to it: "Europe/Warsaw". */
   timeZone: z.string().min(1),
 });
@@ -50,6 +50,6 @@ export type ScheduleState = z.infer<typeof scheduleStateSchema>;
 
 export const scheduleChangeSchema = z.object({
   isEnabled: z.boolean(),
-  time: z.string().regex(TIME_PATTERN, 'Enter the time as HH:MM.'),
+  time: CLOCK_TIME,
 });
 export type ScheduleChange = z.infer<typeof scheduleChangeSchema>;

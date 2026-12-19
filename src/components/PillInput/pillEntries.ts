@@ -7,6 +7,7 @@ export interface MergedEntries {
   readonly isTooLong: boolean;
 }
 
+const ENTRY_LIST = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 const ENTRY_SEPARATORS = /[\n,;]+/;
 
 /** The entries in a typed or pasted text: split at line breaks, commas and semicolons, trimmed, without the empty ones. */
@@ -38,8 +39,4 @@ export const mergeEntries = (
 };
 
 /** "react", "react and redux", "react, redux and vue". */
-export const joinEntries = (entries: readonly string[]): string => {
-  const last = entries.at(-1);
-  if (last === undefined) return '';
-  return entries.length === 1 ? last : `${entries.slice(0, -1).join(', ')} and ${last}`;
-};
+export const joinEntries = (entries: readonly string[]): string => ENTRY_LIST.format(entries);

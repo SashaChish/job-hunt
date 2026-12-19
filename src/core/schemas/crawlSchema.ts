@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { matchSchema, rejectedSchema } from './daySchema';
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const COUNT = z.number().int().nonnegative();
 
 const boardSchema = z.object({
@@ -19,7 +18,7 @@ const identitySchema = z.object({
 /** What the script sends when it starts: its pid, so the dashboard can tell its process, and the day of its run. */
 export const crawlStartRequestSchema = z.object({
   pid: z.number().int().positive(),
-  day: z.string().regex(DATE_PATTERN),
+  day: z.iso.date(),
 });
 export type CrawlStartRequest = z.infer<typeof crawlStartRequestSchema>;
 
@@ -58,7 +57,7 @@ export const crawlStartResponseSchema = z.object({
     /** The ids of the postings that were listed. */
     postings: z.array(z.string()),
     /** The roles reported before, each with the day it was reported on. */
-    identities: z.array(identitySchema.extend({ date: z.string().regex(DATE_PATTERN) })),
+    identities: z.array(identitySchema.extend({ date: z.iso.date() })),
     /** The ids of the postings judged not worth listing. The script never reads their reasons. */
     dismissed: z.array(z.string()),
   }),

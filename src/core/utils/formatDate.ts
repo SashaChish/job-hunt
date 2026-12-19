@@ -1,4 +1,5 @@
 const DAY_IN_MS = 86_400_000;
+const RELATIVE_DAYS = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
 const parseDate = (date: string): Date => new Date(`${date}T00:00:00`);
 
@@ -29,11 +30,7 @@ export const daysSince = (moment: string, now = new Date()): number =>
   Math.max(0, Math.floor((now.getTime() - new Date(moment).getTime()) / DAY_IN_MS));
 
 /** "today", "yesterday" or "N days ago". */
-export const formatTimeAgo = (days: number): string => {
-  if (days === 0) return 'today';
-  if (days === 1) return 'yesterday';
-  return `${days} days ago`;
-};
+export const formatTimeAgo = (days: number): string => RELATIVE_DAYS.format(-days, 'day');
 
 export const uniqueSorted = (values: readonly string[]): string[] =>
   [...new Set(values)].toSorted();

@@ -43,7 +43,7 @@ const boardSchema = z.object({
 });
 
 export const daySchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: z.iso.date(),
   first_run: z.boolean(),
   matches: z.array(matchSchema),
   rejected: z.array(rejectedSchema),
