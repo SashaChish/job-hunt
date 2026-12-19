@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 import { z } from 'zod';
+import { CRAWL_MEMORY_DAYS } from '@/core/constants/crawl';
 import { runStateOf, type RunContext } from '@/core/domain/scriptRun';
 import {
   crawlStartResponseSchema,
@@ -18,11 +19,7 @@ const DISMISSED = 'dismissed';
 
 const settingRowSchema = z.object({ key: z.string(), value: z.unknown() });
 const ratesSchema = z.record(z.string(), z.number());
-const postingRowSchema = z.object({
-  posting_id: z.string(),
-  verdict: z.string(),
-  reason: z.string(),
-});
+const postingRowSchema = z.object({ posting_id: z.string(), verdict: z.string() });
 const reportedRoleRowSchema = z.object({
   company: z.string(),
   title_words: z.string(),
@@ -54,8 +51,8 @@ export type CrawlStart =
   { readonly kind: 'started'; readonly crawl: CrawlStartResponse } | { readonly kind: 'conflict' };
 
 /**
- * Opens the record of a run and says what the script needs: the rules, the postings judged before and the last
- * exchange rates. One run at a time: a record still open whose process exists is a run that is going on. Any other
+ * Opens the record of a run and says what the script needs: the rules, the postings judged and the roles reported in
+ * the last CRAWL_MEMORY_DAYS days, and the last exchange rates. One run at a time: a record still open whose process exists is a run that is going on. Any other
  * open record was left behind by a process that is gone, and is closed as interrupted.
  */
 export const startCrawl = async (
@@ -92,8 +89,8 @@ export const startCrawl = async (
       .parse(
         (
           await client.query(
-            'select posting_id, verdict, reason from postings where user_id = $1',
-            [userId],
+            'select posting_id, verdict from postings where user_id = $1 and judged_at > $2::timestamptz - make_interval(days => $3::int)',
+            [userId, context.now, CRAWL_MEMORY_DAYS],
           )
         ).rows,
       );
@@ -102,8 +99,8 @@ export const startCrawl = async (
       .parse(
         (
           await client.query(
-            "select company, title_words, levels, to_char(reported_on, 'YYYY-MM-DD') as reported_on from reported_roles where user_id = $1 order by id",
-            [userId],
+            "select company, title_words, levels, to_char(reported_on, 'YYYY-MM-DD') as reported_on from reported_roles where user_id = $1 and reported_on > $2::date - $3::int order by id",
+            [userId, day, CRAWL_MEMORY_DAYS],
           )
         ).rows,
       );
@@ -141,11 +138,9 @@ export const startCrawl = async (
             levels: words(levels),
             date: reported_on,
           })),
-          dismissed: Object.fromEntries(
-            postings
-              .filter(({ verdict }) => verdict === DISMISSED)
-              .map(({ posting_id, reason }): [string, string] => [posting_id, reason]),
-          ),
+          dismissed: postings
+            .filter(({ verdict }) => verdict === DISMISSED)
+            .map(({ posting_id }) => posting_id),
         },
         exchangeRates: cached.success ? cached.data : {},
         isFirstRun,
@@ -220,7 +215,7 @@ export const finishCrawl = async (
         `insert into postings (user_id, posting_id, verdict, reason)
          select $1, posting_id, verdict, reason
          from unnest($2::text[], $3::text[], $4::text[]) as judged (posting_id, verdict, reason)
-         on conflict (user_id, posting_id) do update set verdict = excluded.verdict, reason = excluded.reason`,
+         on conflict (user_id, posting_id) do update set verdict = excluded.verdict, reason = excluded.reason, judged_at = now()`,
         [
           userId,
           judged.map(([postingId]) => postingId),

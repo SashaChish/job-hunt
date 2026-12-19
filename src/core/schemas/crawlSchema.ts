@@ -59,8 +59,8 @@ export const crawlStartResponseSchema = z.object({
     postings: z.array(z.string()),
     /** The roles reported before, each with the day it was reported on. */
     identities: z.array(identitySchema.extend({ date: z.string().regex(DATE_PATTERN) })),
-    /** The postings judged not worth listing, each with its reason. */
-    dismissed: z.record(z.string(), z.string()),
+    /** The ids of the postings judged not worth listing. The script never reads their reasons. */
+    dismissed: z.array(z.string()),
   }),
   /** The last rates the script fetched; empty before the first time. */
   exchangeRates: z.record(z.string(), z.number()),

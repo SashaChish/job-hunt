@@ -3,7 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { resolvePythonPath } from '@/server/crawl/commands';
 import { makeDay } from '@/test/dayFixture';
-import { crawlResultRequestSchema, crawlStartRequestSchema } from './crawlSchema';
+import {
+  crawlResultRequestSchema,
+  crawlStartRequestSchema,
+  crawlStartResponseSchema,
+} from './crawlSchema';
 
 const SCRIPT_DIR = join(DASHBOARD_DIR, 'script');
 const PYTHON_TIMEOUT_MS = 10000;
@@ -75,5 +79,37 @@ describe('what the script sends', () => {
     );
 
     expect(parsed.report).toBeUndefined();
+  });
+
+  it('builds the memory of a run from a start response, with the dismissed ids as a dict of empty reasons', () => {
+    const response = crawlStartResponseSchema.parse({
+      runId: 7,
+      rules: {},
+      memory: {
+        postings: ['nfj:1'],
+        identities: [
+          { company: 'netguru', tokens: ['frontend'], levels: ['senior'], date: '2026-12-10' },
+        ],
+        dismissed: ['nfj:2', 'nfj:4'],
+      },
+      exchangeRates: {},
+      isFirstRun: false,
+    });
+
+    const built = bodyFromScript(
+      [
+        'import find_jobs',
+        'start = json.load(sys.stdin)',
+        'memory = find_jobs.memory_from(start["memory"])',
+        'print(json.dumps(dict(postings=sorted(memory["postings"]), identities=memory["identities"], dismissed=memory["dismissed"])))',
+      ].join('\n'),
+      JSON.stringify(response),
+    );
+
+    expect(built).toEqual({
+      postings: ['nfj:1'],
+      identities: response.memory.identities,
+      dismissed: { 'nfj:2': '', 'nfj:4': '' },
+    });
   });
 });

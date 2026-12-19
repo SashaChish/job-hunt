@@ -86,7 +86,7 @@ describe('startCrawl', () => {
         rules: { salary_min_monthly: 15000 },
         memory: {
           postings: ['nfj:1'],
-          dismissed: { 'nfj:2': 'level is Mid' },
+          dismissed: ['nfj:2'],
           identities: [
             {
               company: 'netguru',
@@ -118,6 +118,35 @@ describe('startCrawl', () => {
         is_first_run: false,
       },
     ]);
+  });
+
+  it('leaves out postings judged and roles reported more than 90 days ago, and keeps the rest', async () => {
+    await emptyTables(database.pool);
+    const insertPosting = (postingId: string, verdict: string, judgedAt: string) =>
+      database.pool.query(
+        'insert into postings (user_id, posting_id, verdict, reason, judged_at) values ($1, $2, $3, $4, $5::timestamptz)',
+        [OWNER_ID, postingId, verdict, '', judgedAt],
+      );
+    await insertPosting('nfj:old-listed', 'listed', '2026-09-20T09:59:00Z');
+    await insertPosting('nfj:old-dismissed', 'dismissed', '2026-09-20T09:59:00Z');
+    await insertPosting('nfj:new-listed', 'listed', '2026-09-20T10:01:00Z');
+    await insertPosting('nfj:new-dismissed', 'dismissed', '2026-12-18T10:00:00Z');
+    const insertRole = (company: string, reportedOn: string) =>
+      database.pool.query(
+        "insert into reported_roles (user_id, company, title_words, levels, reported_on) values ($1, $2, 'frontend', 'senior', $3::date)",
+        [OWNER_ID, company, reportedOn],
+      );
+    await insertRole('old', '2026-09-20');
+    await insertRole('new', '2026-09-21');
+
+    const started = await start();
+
+    if (started.kind !== 'started') throw new Error('The crawl did not start.');
+    expect(started.crawl.memory.postings).toEqual(['nfj:new-listed']);
+    expect(started.crawl.memory.dismissed).toEqual(['nfj:new-dismissed']);
+    expect(started.crawl.memory.identities.map(({ company }) => company)).toEqual(['new']);
+    expect(await count('postings')).toBe(4);
+    expect(await count('reported_roles')).toBe(2);
   });
 
   it('is a first run when nothing was judged before', async () => {
@@ -222,6 +251,34 @@ describe('finishCrawl', () => {
     expect(
       (await database.pool.query("select value from settings where key = 'exchange_rates'")).rows,
     ).toEqual([{ value: { USD: 4.02 } }]);
+  });
+
+  it('refreshes judged_at of a posting judged again, and leaves the verdict of the others', async () => {
+    await emptyTables(database.pool);
+    await database.pool.query(
+      "insert into postings (user_id, posting_id, verdict, reason, judged_at) values ($1, 'nfj:1', 'dismissed', 'old reason', now() - interval '100 days'), ($1, 'nfj:9', 'listed', '', now() - interval '100 days')",
+      [OWNER_ID],
+    );
+    const started = await start();
+    if (started.kind !== 'started') throw new Error('The crawl did not start.');
+
+    await finishCrawl(
+      database.pool,
+      OWNER_ID,
+      { runId: started.crawl.runId, outcome: 'ok', detail: '', report },
+      ENDED_AT,
+    );
+
+    const { rows } = await database.pool.query<{ posting_id: string; is_fresh: boolean }>(
+      "select posting_id, judged_at > now() - interval '1 minute' as is_fresh from postings order by posting_id",
+    );
+    expect(rows).toEqual([
+      { posting_id: 'nfj:1', is_fresh: true },
+      { posting_id: 'nfj:2', is_fresh: true },
+      { posting_id: 'nfj:3', is_fresh: true },
+      { posting_id: 'nfj:4', is_fresh: true },
+      { posting_id: 'nfj:9', is_fresh: false },
+    ]);
   });
 
   it('closes a run that stopped before it found anything, and stores nothing else', async () => {

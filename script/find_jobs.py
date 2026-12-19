@@ -17,8 +17,6 @@ import crawl_api
 import matching
 import sources
 
-# How long a reported role counts as reported before.
-ROLE_MEMORY_DAYS = 90
 DETAIL_REQUEST_PAUSE_SECONDS = 1
 # Under the hour after which the dashboard counts an open run as dead (MAX_OPEN_RUN_MS in src/core/constants/limits.ts).
 RUN_DEADLINE_SECONDS = 50 * 60
@@ -308,6 +306,18 @@ def drop_to_json(role, reason):
     }
 
 
+def memory_from(judged):
+    """What the dashboard sent as memory, in the shape the run grows: a copy, so the number judged this run can be counted.
+
+    The dashboard sends only the last 90 days of it, and only the ids of the dismissed postings; their reasons are not read.
+    """
+    return {
+        "postings": set(judged["postings"]),
+        "identities": list(judged["identities"]),
+        "dismissed": dict.fromkeys(judged["dismissed"], ""),
+    }
+
+
 def run(start):
     """Search the enabled boards. Returns the headline, what the run found, and today's exchange rates when it got them.
 
@@ -321,15 +331,7 @@ def run(start):
         raise RunFailed("every board is switched off in disabled_boards")
     today = datetime.date.today()
     deadline = time.monotonic() + RUN_DEADLINE_SECONDS
-    judged = start["memory"]
-    # A role reported in the last ROLE_MEMORY_DAYS counts as reported before; an older one may be listed again.
-    memory_cutoff = today - datetime.timedelta(days=ROLE_MEMORY_DAYS)
-    # A copy, so the number judged this run can be counted as the growth of the memory.
-    memory = {
-        "postings": set(judged["postings"]),
-        "identities": [role for role in judged["identities"] if datetime.date.fromisoformat(role["date"]) > memory_cutoff],
-        "dismissed": dict(judged["dismissed"]),
-    }
+    memory = memory_from(start["memory"])
     known_postings, known_dismissed = set(memory["postings"]), set(memory["dismissed"])
     rates, has_todays_rates = load_exchange_rates(rules, start["exchangeRates"])
     settings = dict(rules, exchange_rates=rates)
