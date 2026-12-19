@@ -1,0 +1,1 @@
+# Commits that only reformat the codebase; git blame skips them (prepare sets blame.ignoreRevsFile).

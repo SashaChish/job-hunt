@@ -13,6 +13,10 @@ body {
   background: var(--page);
   color: var(--ink);
   font: 15px/1.5 var(--font);
+
+  /* Page frame. The side panel pushes the page to the right; the two take the same transition. */
+  padding-left: var(--side-nav-rail-width);
+  transition: padding-left var(--frame-duration) var(--frame-easing);
 }
 
 a {
@@ -22,12 +26,6 @@ a {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-/* Page frame. The side panel pushes the page to the right; the two take the same transition. */
-body {
-  padding-left: var(--side-nav-rail-width);
-  transition: padding-left var(--frame-duration) var(--frame-easing);
 }
 
 body:has(.side-nav.is-open) {
