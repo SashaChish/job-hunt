@@ -1,13 +1,13 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { collectDroppedRoles, listedApplications } from '@/core/domain/roles';
+import { listedApplications } from '@/core/domain/roles';
 import { appDatabase } from '@/server/appDatabase';
 import { loadDashboardData } from '@/server/db/dashboardData';
 import { currentUserId } from '@/server/db/users';
 import { SearchBoard } from './SearchBoard';
-import { toDroppedRoleRows, toListedRoleRows } from '@/features/search/utils/searchRows';
+import { toListedRoleRows } from '@/features/search/utils/searchRows';
 
-const { days, roles, applications } = await loadDashboardData(appDatabase(), currentUserId());
+const { roles, applications } = await loadDashboardData(appDatabase(), currentUserId());
 ---
 
 <BaseLayout title="Search" section="search">
@@ -23,7 +23,6 @@ const { days, roles, applications } = await loadDashboardData(appDatabase(), cur
     <SearchBoard
       client:load
       roles={toListedRoleRows(roles)}
-      droppedRoles={toDroppedRoleRows(collectDroppedRoles(days))}
       initialApplications={listedApplications(roles, applications)}
     />
   ) : (

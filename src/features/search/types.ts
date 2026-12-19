@@ -22,16 +22,6 @@ export interface ListedRoleRow {
   links: readonly (readonly [string, string])[];
 }
 
-/** One filtered-out role as the search results show it. */
-export interface DroppedRoleRow {
-  id: string;
-  title: string;
-  company: string;
-  reason: string;
-  url: string | null;
-  date: string;
-}
-
 export interface RowFilters {
   query: string;
   board: string;

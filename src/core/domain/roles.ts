@@ -1,5 +1,5 @@
 import type { Applications } from '@/core/schemas/applicationSchema';
-import type { Day, Match, Rejected } from '@/core/schemas/daySchema';
+import type { Day, Match } from '@/core/schemas/daySchema';
 import { roleKey } from './roleKey';
 
 export interface TrackedRole {
@@ -29,22 +29,6 @@ export const collectRoles = (days: readonly Day[]): TrackedRole[] => {
   }
   return [...roles.values()];
 };
-
-/** A filtered-out role with the day it was dropped and a key that is unique over every day. */
-export interface DroppedRole {
-  id: string;
-  date: string;
-  role: Rejected;
-}
-
-export const collectDroppedRoles = (days: readonly Day[]): DroppedRole[] =>
-  days.flatMap((day) =>
-    day.rejected.map((role, position): DroppedRole => ({
-      id: `${day.date}#${position}`,
-      date: day.date,
-      role,
-    })),
-  );
 
 /** The stored statuses of the listed roles; entries of roles that are no longer listed are left out. */
 export const listedApplications = (

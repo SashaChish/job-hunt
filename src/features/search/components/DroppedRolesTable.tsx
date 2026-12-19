@@ -1,7 +1,7 @@
 import { REJECTED_SEARCH_LIMIT } from '@/core/constants/limits';
 import { ROUTES } from '@/core/constants/routes';
 import { formatDayDate } from '@/core/utils/formatDate';
-import type { DroppedRoleRow } from '@/features/search/types';
+import type { DroppedRoleRow } from '@/core/schemas/droppedSearchSchema';
 
 interface DroppedRolesTableProps {
   rows: readonly DroppedRoleRow[];

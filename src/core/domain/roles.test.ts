@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeApplication, makeDay, makeMatch } from '@/test/dayFixture';
-import { collectDroppedRoles, collectRoles, listedApplications } from './roles';
+import { collectRoles, listedApplications } from './roles';
 
 describe('collectRoles', () => {
   it('lists each role once, on the earliest day it was reported', () => {
@@ -52,17 +52,6 @@ describe('collectRoles', () => {
       ['No Fluff Jobs', 'https://nofluffjobs.com/job/netguru'],
     ]);
     expect(first.matches[0]?.links).toHaveLength(1);
-  });
-});
-
-describe('collectDroppedRoles', () => {
-  it('pairs each filtered-out role with its day, newest day first', () => {
-    const dropped = collectDroppedRoles([makeDay(), makeDay({ date: '2026-12-14' })]);
-
-    expect(dropped.map(({ id, date, role }) => [id, date, role.title])).toEqual([
-      ['2026-12-15#0', '2026-12-15', 'Mid Frontend Engineer'],
-      ['2026-12-14#0', '2026-12-14', 'Mid Frontend Engineer'],
-    ]);
   });
 });
 

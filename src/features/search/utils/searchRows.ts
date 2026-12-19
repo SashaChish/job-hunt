@@ -1,5 +1,4 @@
-import type { DroppedRole, TrackedRole } from '@/core/domain/roles';
-import { MIN_REJECTED_SEARCH_LENGTH, REJECTED_SEARCH_LIMIT } from '@/core/constants/limits';
+import type { TrackedRole } from '@/core/domain/roles';
 import {
   formatCvMatch,
   formatSalary,
@@ -7,8 +6,7 @@ import {
   matchRatio,
   workModeKind,
 } from '@/core/utils/formatRole';
-import { matchesQuery } from '@/core/utils/search';
-import type { DroppedRoleRow, ListedRoleRow } from '@/features/search/types';
+import type { ListedRoleRow } from '@/features/search/types';
 
 export const toListedRoleRows = (roles: readonly TrackedRole[]): ListedRoleRow[] =>
   roles.map(({ key, match, foundOn }) => ({
@@ -24,28 +22,3 @@ export const toListedRoleRows = (roles: readonly TrackedRole[]): ListedRoleRow[]
     foundOn,
     links: match.links,
   }));
-
-export const toDroppedRoleRows = (dropped: readonly DroppedRole[]): DroppedRoleRow[] =>
-  dropped.map(({ id, date, role }) => ({
-    id,
-    title: role.title,
-    company: role.company,
-    reason: role.reason,
-    url: role.url ?? null,
-    date,
-  }));
-
-export interface DroppedSearch {
-  /** The matches that are shown, newest first. */
-  rows: DroppedRoleRow[];
-  /** Every match, also those beyond the limit. */
-  totalCount: number;
-}
-
-/** Filtered-out roles that match the query. A query of one letter or less matches nothing. */
-export const findDroppedRoles = (rows: readonly DroppedRoleRow[], query: string): DroppedSearch => {
-  const trimmed = query.trim();
-  if (trimmed.length < MIN_REJECTED_SEARCH_LENGTH) return { rows: [], totalCount: 0 };
-  const matches = rows.filter((row) => matchesQuery(trimmed, row.title, row.company));
-  return { rows: matches.slice(0, REJECTED_SEARCH_LIMIT), totalCount: matches.length };
-};

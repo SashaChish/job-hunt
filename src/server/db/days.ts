@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { MIN_REJECTED_SEARCH_LENGTH, REJECTED_SEARCH_LIMIT } from '@/core/constants/limits';
 import { foldDay, type RunOfADay } from '@/core/domain/dayReport';
+import { droppedSearchSchema, type DroppedSearch } from '@/core/schemas/droppedSearchSchema';
 import { daySchema, matchSchema, rejectedSchema, type Day } from '@/core/schemas/daySchema';
 import { describeProblem } from '@/core/utils/errors';
 import type { Queryable } from './database';
@@ -137,3 +139,50 @@ const trackedDays = async (db: Queryable, userId: string): Promise<TrackedDay[]>
 /** Every day of one person, newest first, each folded from the runs of that day that ended well. */
 export const loadDays = (db: Queryable, userId: string): Promise<TrackedDay[]> =>
   trackedDays(db, userId);
+
+/** What ILIKE reads as a wildcard or an escape. */
+const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;
+
+/** A pattern of ILIKE that finds the word anywhere in the text, read letter for letter. */
+const containsPattern = (word: string): string =>
+  `%${word.replace(LIKE_SPECIAL_CHARACTERS, '\\$&')}%`;
+
+/**
+ * Every word must occur in the title or the company, as matchesQuery() has it. A role filtered out again on the same
+ * day for the same reason is one row, the first of the day, as foldDay() keeps it; the rows of a day come in the
+ * order of its report. The count is taken before the limit.
+ */
+const SEARCH_REJECTIONS_SQL = `
+  with found as (
+    select distinct on (r.day, x.entry ->> 'source', x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason')
+      x.id::text as id, r.day::text as date, x.entry ->> 'title' as title, x.entry ->> 'company' as company,
+      x.entry ->> 'reason' as reason, x.entry ->> 'url' as url, r.started_at, r.id as run_id, x.position
+    from rejections x join runs r on r.id = x.run_id
+    where r.user_id = $1 and r.outcome = 'ok'
+      and ((x.entry ->> 'title') || ' ' || (x.entry ->> 'company')) ilike all ($2::text[])
+    order by r.day, x.entry ->> 'source', x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason',
+      r.started_at, r.id, x.position
+  )
+  select id, date, title, company, reason, url, (count(*) over ())::int as total_count
+  from found
+  order by date desc, started_at, run_id, position
+  limit $3`;
+
+/**
+ * The filtered-out roles of every day that match the query, newest day first: at most REJECTED_SEARCH_LIMIT of them,
+ * with the count of all. A query shorter than MIN_REJECTED_SEARCH_LENGTH finds nothing.
+ */
+export const searchRejections = async (
+  db: Queryable,
+  userId: string,
+  query: string,
+): Promise<DroppedSearch> => {
+  const trimmed = query.trim();
+  if (trimmed.length < MIN_REJECTED_SEARCH_LENGTH) return { rows: [], totalCount: 0 };
+  const { rows } = await db.query<{ total_count: unknown }>(SEARCH_REJECTIONS_SQL, [
+    userId,
+    trimmed.split(/\s+/).map(containsPattern),
+    REJECTED_SEARCH_LIMIT,
+  ]);
+  return droppedSearchSchema.parse({ rows, totalCount: rows[0]?.total_count ?? 0 });
+};

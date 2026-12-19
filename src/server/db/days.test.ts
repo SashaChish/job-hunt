@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { makeDay, makeMatch } from '@/test/dayFixture';
-import { collectDroppedRoles, collectRoles } from '@/core/domain/roles';
+import { REJECTED_SEARCH_LIMIT } from '@/core/constants/limits';
+import { collectRoles } from '@/core/domain/roles';
 import { summarizeBoardYield, summarizeDay } from '@/core/domain/summaries';
 import type { Day, Rejected } from '@/core/schemas/daySchema';
-import { findDroppedRoles, toDroppedRoleRows } from '@/features/search/utils/searchRows';
-import { loadDays } from './days';
+import { loadDays, searchRejections } from './days';
 import { insertRun } from '@/test/storedRuns';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
@@ -235,9 +235,8 @@ describe('the reads of the pages, on three days of runs', () => {
 
   it('finds the filtered-out roles of every word, once per day, newest first', async () => {
     await seedHistory();
-    const rows = toDroppedRoleRows(collectDroppedRoles(await readableDays()));
-    const search = (query: string) => {
-      const found = findDroppedRoles(rows, query);
+    const search = async (query: string) => {
+      const found = await searchRejections(database.pool, OWNER_ID, query);
       return {
         totalCount: found.totalCount,
         rows: found.rows.map(({ date, title, company, reason, url }) => ({
@@ -257,7 +256,7 @@ describe('the reads of the pages, on three days of runs', () => {
       url: FIXTURE_DROP.url,
     });
 
-    expect(search('  MID trading ')).toEqual({
+    expect(await search('  MID trading ')).toEqual({
       totalCount: 4,
       rows: [
         tradingRow('2026-12-17'),
@@ -266,7 +265,7 @@ describe('the reads of the pages, on three days of runs', () => {
         tradingRow('2026-12-14'),
       ],
     });
-    expect(search('comarch angular')).toEqual({
+    expect(await search('comarch angular')).toEqual({
       totalCount: 1,
       rows: [
         {
@@ -278,10 +277,56 @@ describe('the reads of the pages, on three days of runs', () => {
         },
       ],
     });
-    expect(search('lost')).toEqual({ totalCount: 0, rows: [] });
-    expect(search('m')).toEqual({ totalCount: 0, rows: [] });
-    expect(search('%%')).toEqual({ totalCount: 0, rows: [] });
-    expect(search('__')).toEqual({ totalCount: 0, rows: [] });
+    expect(await search('lost')).toEqual({ totalCount: 0, rows: [] });
+    expect(await search('m')).toEqual({ totalCount: 0, rows: [] });
+    expect(await search('  ')).toEqual({ totalCount: 0, rows: [] });
+    expect(await search('%%')).toEqual({ totalCount: 0, rows: [] });
+    expect(await search('__')).toEqual({ totalCount: 0, rows: [] });
+  });
+
+  it('gives each row an id of its own', async () => {
+    await seedHistory();
+
+    const { rows } = await searchRejections(database.pool, OWNER_ID, 'engineer');
+
+    expect(rows).toHaveLength(5);
+    expect(new Set(rows.map(({ id }) => id)).size).toBe(rows.length);
+  });
+});
+
+describe('searchRejections', () => {
+  it('shows at most the limit and still counts the rest', async () => {
+    await emptyTables(database.pool);
+    await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+      rejected: Array.from({ length: REJECTED_SEARCH_LIMIT + 5 }, (_unused, index) => ({
+        ...FIXTURE_DROP,
+        title: `Role ${index}`,
+      })),
+    });
+
+    const found = await searchRejections(database.pool, OWNER_ID, 'role');
+
+    expect(found.rows).toHaveLength(REJECTED_SEARCH_LIMIT);
+    expect(found.rows[0]?.title).toBe('Role 0');
+    expect(found.totalCount).toBe(REJECTED_SEARCH_LIMIT + 5);
+  });
+
+  it('reads a wildcard of the query as the letter it is', async () => {
+    await emptyTables(database.pool);
+    await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+      rejected: [
+        { ...FIXTURE_DROP, title: '100% remote Frontend' },
+        { ...FIXTURE_DROP, title: 'Frontend 1000 PLN' },
+      ],
+    });
+
+    const found = await searchRejections(database.pool, OWNER_ID, '0%');
+
+    expect(found.rows.map(({ title }) => title)).toEqual(['100% remote Frontend']);
   });
 });
 

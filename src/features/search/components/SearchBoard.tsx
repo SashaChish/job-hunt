@@ -6,24 +6,23 @@ import { DroppedRolesTable } from './DroppedRolesTable';
 import { ListedRolesTable } from './ListedRolesTable';
 import { INITIAL_FILTERS, INITIAL_SORT } from '@/features/search/constants';
 import { SearchFilters } from './SearchFilters';
-import type { DroppedRoleRow, ListedRoleRow, RowFilters, Sort } from '@/features/search/types';
+import { useDroppedSearch } from '@/features/search/hooks/useDroppedSearch';
+import type { ListedRoleRow, RowFilters, Sort } from '@/features/search/types';
 import { filterRoles, sortRoles } from '@/features/search/utils/roleFilters';
-import { findDroppedRoles } from '@/features/search/utils/searchRows';
 import '@/features/search/styles/search-board.css';
 
 interface SearchBoardProps {
   roles: readonly ListedRoleRow[];
-  droppedRoles: readonly DroppedRoleRow[];
   initialApplications: Applications;
 }
 
-export const SearchBoard = ({ roles, droppedRoles, initialApplications }: SearchBoardProps) => {
+export const SearchBoard = ({ roles, initialApplications }: SearchBoardProps) => {
   const [filters, setFilters] = useState<RowFilters>(INITIAL_FILTERS);
   const [sort, setSort] = useState<Sort>(INITIAL_SORT);
   const { applications, savingKey, errorMessage, changeStatus } =
     useApplications(initialApplications);
   const visibleRoles = sortRoles(filterRoles(roles, filters, applications), sort);
-  const dropped = findDroppedRoles(droppedRoles, filters.query);
+  const { found: dropped, errorMessage: searchErrorMessage } = useDroppedSearch(filters.query);
 
   const handleFilterChange = (change: Partial<RowFilters>): void =>
     setFilters((current) => ({ ...current, ...change }));
@@ -43,6 +42,11 @@ export const SearchBoard = ({ roles, droppedRoles, initialApplications }: Search
           {visibleRoles.length} of {roles.length} listed roles. Typing two or more letters also
           searches the filtered-out roles.
         </p>
+        {searchErrorMessage !== '' && (
+          <p className="notice" role="alert">
+            {searchErrorMessage}
+          </p>
+        )}
         <ListedRolesTable
           rows={visibleRoles}
           sort={sort}
