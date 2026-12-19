@@ -6,7 +6,7 @@ How the dashboard is built: where code and data live, how a page is put together
 
 - `script/`: find_jobs.py with its modules sources.py and matching.py, the daily shortlist, and crawl_api.py, its two calls to the dashboard. It is stdlib-only Python and must run on Python 3.9.
 - `compose.yml`: PostgreSQL 17 in Podman, reachable from this Mac only. `db/migrations/`: the schema, one SQL file per change, applied by dbmate. `.env`: the secrets and the address of the database; `.env.example` says what each line is. Neither `.env` nor the database is under version control.
-- `settings/config.json`: the search rules from before the database. It stays in the repository as the default rules a new account starts from. The rules in use are rows of the database.
+- `settings/config.json`: the search rules from before the database. It stays in the repository for reference only; the rules in use are rows of the settings table.
 - `data/`, `state/` and `search-result/`: the files from before the database: the statuses, the script's memory and run records, and the day reports. They were imported once and are the backup of that import. Only `state/run.log` is still written: everything find_jobs.py prints is appended to it.
 - `src/core/`: shared code with no UI of its own that may run in the browser. It imports nothing from src/server, pg, node: or astro:env.
   - `constants/`: statuses, boards, schedule, follow-up limit, limits, routes.
@@ -17,8 +17,8 @@ How the dashboard is built: where code and data live, how a page is put together
   - `state/`: the zustand store that several pages share, in slices. The store is useAppStore in index.ts; createAppStore.ts builds it, snackbarSlice.ts holds the notice and its actions, and snackbarStorage.ts is what goes to session storage and comes back.
   - `utils/`: formatting, search, chart axes, errors, and the preference of the side panel (navPreference.ts).
 - `src/server/`: code only the server runs. It imports core, never a feature or a test.
-  - `db/`: PostgreSQL. Every SQL statement is here. days.ts, applications.ts and settings.ts are what the pages read. crawls.ts opens a run and stores its report, schedules.ts keeps the daily schedule and claims a day for the scheduler, and importOldFiles.ts brought the old files in, once.
-  - `crawl/`: starting find_jobs.py (runStart.ts), the scheduler that starts the daily crawl (scheduler.ts), the python3 a start uses (commands.ts), the paths of the script and its log (paths.ts), the crawl token (crawlToken.ts) and its check on the crawl endpoints and the import (crawlAccess.ts, bearerToken.ts). Everything there takes its dependencies as parameters, so the tests use a fake spawner.
+  - `db/`: PostgreSQL. Every SQL statement is here. days.ts, applications.ts and settings.ts are what the pages read. crawls.ts opens a run and stores its report, schedules.ts keeps the daily schedule and claims a day for the scheduler.
+  - `crawl/`: starting find_jobs.py (runStart.ts), the scheduler that starts the daily crawl (scheduler.ts), the python3 a start uses (commands.ts), the paths of the script and its log (paths.ts), the crawl token (crawlToken.ts) and its check on the two crawl endpoints (crawlAccess.ts, bearerToken.ts). Everything there takes its dependencies as parameters, so the tests use a fake spawner.
   - `appDatabase.ts`: the one pool of the process. Its first call starts the scheduler. `http.ts`: the JSON helpers of the endpoints.
 - `src/test/`: dayFixture.ts, shared test data, and testDatabase.ts, the database of a test file. Only *.test.ts files import from it.
 - `tools/`: check-code-quality-setup.sh.
@@ -32,7 +32,7 @@ How the dashboard is built: where code and data live, how a page is put together
   - `day/[date].astro`: the day page.
   - `settings/index.astro` and `settings/[tab].astro`: the tabs of the Settings page. index.astro is the Run tab at /settings; [tab].astro is one rule section each.
   - `api/status.ts`: the POST endpoint that saves one status change. `api/settings.ts`, `run.ts`, `run-status.ts` and `schedule.ts`: the endpoints of the Settings page.
-  - `api/crawl/start.ts` and `api/crawl/result.ts`: what the script calls. `api/import.ts`: the one import of the old files, to be removed after the changeover.
+  - `api/crawl/start.ts` and `api/crawl/result.ts`: what the script calls.
 - `src/styles/global.css`: styles shared by several components: the page frame, cards, notices, tables and form controls. It sits in two cascade layers, base for the elements and shared for the classes, so the stylesheet of a component or a page always wins over it. CSS Modules and Tailwind were weighed and not adopted: plans/research/styling.md. `src/styles/tokens.css`: the theme.
 
 ## The alias
@@ -77,7 +77,7 @@ One PostgreSQL database holds everything that must survive a deploy. The first m
 | `users` | an account. One row, the owner, until accounts exist |
 | `settings` | the search rules, one row per top-level key, and the last exchange rates |
 | `schedules` | whether the daily crawl is on, its time and time zone, and when a scheduled crawl last started |
-| `runs` | one crawl, or one day report brought in by the import: its day, start, end, pid, outcome and counts |
+| `runs` | one crawl (older rows: one day report brought in from the old files): its day, start, end, pid, outcome and counts |
 | `run_boards`, `run_unread` | what each board gave in one run, and which boards could not be read |
 | `matches`, `rejections` | the roles a run listed and filtered out, each one JSON entry. `matches.role_key` is the key of the role, a column PostgreSQL computes from the entry (see below) |
 | `postings` | the postings already judged, with the verdict, the reason and `judged_at`, the time it was last judged (refreshed when a run judges it again) |
@@ -139,9 +139,8 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 | GET /api/search/dropped?q= | none; the words are in `q` | the filtered-out roles that match, `{ rows, totalCount }`; nothing for a query shorter than two letters | nothing; it changes nothing |
 | POST /api/crawl/start | the pid and the day of the run | the run id, the rules, the memory, the exchange rates | 401 without the crawl token, 503 when the dashboard has none, 409 while a crawl is going on |
 | POST /api/crawl/result | the run id, how it ended, and the report of a run that ended well | that it is stored | 401 without the token; 404 for a run that does not exist; 409 for a run that is closed already; 400 for an ok without a report |
-| POST /api/import | the folder that holds the old files | what was brought over | 401 without the token; 409 when the tables hold rows, because the import is done once |
 
-A request from another site cannot change anything: Astro's same-origin check refuses a form, and a JSON request needs a preflight that no endpoint answers. State changes are POST only, and no endpoint sets CORS headers. The crawl endpoints and the import are open only to the shared secret in `CRAWL_TOKEN`.
+A request from another site cannot change anything: Astro's same-origin check refuses a form, and a JSON request needs a preflight that no endpoint answers. State changes are POST only, and no endpoint sets CORS headers. The two crawl endpoints are open only to the shared secret in `CRAWL_TOKEN`; it guards nothing else.
 
 On the server, an endpoint reads its body with readJsonBody and answers with jsonResponse, both in src/server/http.ts. On the browser side, src/core/requests goes through the fetch client in request.ts: every status resolves, a body that is not JSON comes back as undefined, because the callers decide by the response code, and a call throws only when the server cannot be reached. Each call validates the answer with Zod before use. The pool (createDatabase in src/server/db/database.ts) reads a DATE column as its text and a bigint as a number, so a query needs no cast for an id, a count or a day.
 

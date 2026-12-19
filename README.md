@@ -35,7 +35,7 @@ The shortlist is started by the dashboard and reports back to it, so it cannot b
 
 ## What the script looks for
 
-The search rules are kept in the database, and the Settings page edits the ones that change the results: search terms, location, salary, seniority, languages, CV match and how old a posting may be. `settings/config.json` in the repository is the default set a new account starts from.
+The search rules are kept in the database, and the Settings page edits the ones that change the results: search terms, location, salary, seniority, languages, CV match and how old a posting may be. `settings/config.json` in the repository is the rules from before the database, kept for reference; the rules in use are rows of the settings table.
 
 ## Where the data comes from
 
