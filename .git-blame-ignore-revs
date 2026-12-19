@@ -1,1 +1,3 @@
 # Commits that only reformat the codebase; git blame skips them (prepare sets blame.ignoreRevsFile).
+# Bulk format (style: format the codebase with Prettier and stylelint)
+dc1fcd1abe62c79c37c57e2590fb88d02cc0fd30
