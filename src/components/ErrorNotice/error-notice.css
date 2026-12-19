@@ -1,7 +1,7 @@
-.notice.error-notice {
+.error-notice {
   border-left-color: var(--critical);
 }
 
-.notice.error-notice svg {
+.error-notice svg {
   color: var(--critical);
 }
