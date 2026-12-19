@@ -3,7 +3,8 @@ import { join } from 'node:path';
 
 const DAY_FILE = /^\d{4}-\d{2}-\d{2}\.json$/;
 
-const readJson = (file: string): unknown => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined);
+const readJson = (file: string): unknown =>
+  existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined;
 
 export interface DayFile {
   readonly date: string;

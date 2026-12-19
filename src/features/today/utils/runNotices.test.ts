@@ -3,7 +3,12 @@ import { makeDay } from '@/core/schemas/dayFixture';
 import { runNotices } from './runNotices';
 
 const TODAY = '2026-12-15';
-const inOrder = { latest: makeDay({ unread: [] }), unreadableDays: [], applicationsProblem: null, today: TODAY };
+const inOrder = {
+  latest: makeDay({ unread: [] }),
+  unreadableDays: [],
+  applicationsProblem: null,
+  today: TODAY,
+};
 
 describe('runNotices', () => {
   it('is empty when everything is in order', () => {
@@ -17,15 +22,18 @@ describe('runNotices', () => {
   });
 
   it('names the day of the last run when it was not today', () => {
-    expect(runNotices({ ...inOrder, latest: makeDay({ date: '2026-12-14', unread: [] }) })).toEqual([
-      'The last run was on Mon, 14 Dec 2026 at 13:56, not today.',
-    ]);
+    expect(runNotices({ ...inOrder, latest: makeDay({ date: '2026-12-14', unread: [] }) })).toEqual(
+      ['The last run was on Mon, 14 Dec 2026 at 13:56, not today.'],
+    );
   });
 
   it('lists the boards that could not be read', () => {
-    expect(runNotices({ ...inOrder, latest: makeDay({ unread: ['theprotocol.it: 403', 'LinkedIn: login needed'] }) })).toEqual([
-      'Could not read in the last run: theprotocol.it: 403; LinkedIn: login needed.',
-    ]);
+    expect(
+      runNotices({
+        ...inOrder,
+        latest: makeDay({ unread: ['theprotocol.it: 403', 'LinkedIn: login needed'] }),
+      }),
+    ).toEqual(['Could not read in the last run: theprotocol.it: 403; LinkedIn: login needed.']);
   });
 
   it('reports a day whose report is damaged and statuses that are damaged', () => {

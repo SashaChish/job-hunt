@@ -3,7 +3,13 @@ import { makeScriptConfig } from '@/core/schemas/dayFixture';
 import { RULE_SECTIONS, type RuleSection, type SectionId } from '@/core/schemas/ruleSections';
 import { emptyTables, ownTestDatabase } from './testDatabase';
 import { OWNER_ID } from './users';
-import { readRules, valueAt, withValueAt, writeRuleSection, type SectionSnapshot } from './settings';
+import {
+  readRules,
+  valueAt,
+  withValueAt,
+  writeRuleSection,
+  type SectionSnapshot,
+} from './settings';
 
 const database = ownTestDatabase();
 
@@ -20,12 +26,18 @@ const sectionOf = async (id: SectionId): Promise<SectionSnapshot | undefined> =>
 const storeConfig = async (config: Record<string, unknown>): Promise<void> => {
   for (const [key, value] of Object.entries(config)) {
     if (value === undefined) continue;
-    await database.pool.query('insert into settings (user_id, key, value) values ($1, $2, $3::jsonb) on conflict (user_id, key) do update set value = excluded.value', [OWNER_ID, key, JSON.stringify(value)]);
+    await database.pool.query(
+      'insert into settings (user_id, key, value) values ($1, $2, $3::jsonb) on conflict (user_id, key) do update set value = excluded.value',
+      [OWNER_ID, key, JSON.stringify(value)],
+    );
   }
 };
 
 const storedRules = async (): Promise<Record<string, unknown>> => {
-  const { rows } = await database.pool.query<{ key: string; value: unknown }>('select key, value from settings where user_id = $1', [OWNER_ID]);
+  const { rows } = await database.pool.query<{ key: string; value: unknown }>(
+    'select key, value from settings where user_id = $1',
+    [OWNER_ID],
+  );
   return Object.fromEntries(rows.map(({ key, value }) => [key, value]));
 };
 
@@ -35,9 +47,26 @@ describe('the search rules', () => {
 
     const { sections } = await readRules(database.pool, OWNER_ID);
 
-    expect(sections.map(({ id }) => id)).toEqual(['boards', 'search-terms', 'location', 'salary', 'seniority', 'language', 'cv-match', 'freshness']);
-    expect(sections.find(({ id }) => id === 'location')).toEqual({ id: 'location', values: {}, problem: 'eligible_location_words: This setting has not been set.' });
-    expect(sections.find(({ id }) => id === 'boards')).toEqual({ id: 'boards', values: { disabled_boards: [] }, problem: null });
+    expect(sections.map(({ id }) => id)).toEqual([
+      'boards',
+      'search-terms',
+      'location',
+      'salary',
+      'seniority',
+      'language',
+      'cv-match',
+      'freshness',
+    ]);
+    expect(sections.find(({ id }) => id === 'location')).toEqual({
+      id: 'location',
+      values: {},
+      problem: 'eligible_location_words: This setting has not been set.',
+    });
+    expect(sections.find(({ id }) => id === 'boards')).toEqual({
+      id: 'boards',
+      values: { disabled_boards: [] },
+      problem: null,
+    });
   });
 
   it('reads every section of stored rules without a problem', async () => {
@@ -46,9 +75,24 @@ describe('the search rules', () => {
 
     const { sections } = await readRules(database.pool, OWNER_ID);
 
-    expect(sections.map(({ problem }) => problem)).toEqual([null, null, null, null, null, null, null, null]);
-    expect(sections.find(({ id }) => id === 'salary')?.values).toEqual({ salary_min_monthly: 14000, mid_level_without_salary: true });
-    expect(sections.find(({ id }) => id === 'search-terms')?.values).toMatchObject({ 'nofluffjobs.categories': ['frontend'], 'solidjobs.category': 'Developer' });
+    expect(sections.map(({ problem }) => problem)).toEqual([
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+    expect(sections.find(({ id }) => id === 'salary')?.values).toEqual({
+      salary_min_monthly: 14000,
+      mid_level_without_salary: true,
+    });
+    expect(sections.find(({ id }) => id === 'search-terms')?.values).toMatchObject({
+      'nofluffjobs.categories': ['frontend'],
+      'solidjobs.category': 'Developer',
+    });
   });
 
   it('names the key of a section that is not in the expected shape and keeps the others readable', async () => {
@@ -57,16 +101,27 @@ describe('the search rules', () => {
 
     const { sections } = await readRules(database.pool, OWNER_ID);
 
-    expect(sections.find(({ id }) => id === 'salary')).toEqual({ id: 'salary', values: {}, problem: 'salary_min_monthly: Enter a whole number.' });
-    expect(sections.filter(({ id }) => id !== 'salary').every(({ problem }) => problem === null)).toBe(true);
+    expect(sections.find(({ id }) => id === 'salary')).toEqual({
+      id: 'salary',
+      values: {},
+      problem: 'salary_min_monthly: Enter a whole number.',
+    });
+    expect(
+      sections.filter(({ id }) => id !== 'salary').every(({ problem }) => problem === null),
+    ).toBe(true);
   });
 
   it('shows the fallback of the script for keys that were never set', async () => {
     await emptyTables(database.pool);
-    await storeConfig(makeScriptConfig({ other_language_title_stems: undefined, reject_ads_in_polish: undefined }));
+    await storeConfig(
+      makeScriptConfig({ other_language_title_stems: undefined, reject_ads_in_polish: undefined }),
+    );
 
     expect((await sectionOf('language'))?.problem).toBeNull();
-    expect((await sectionOf('language'))?.values).toMatchObject({ other_language_title_stems: [], reject_ads_in_polish: false });
+    expect((await sectionOf('language'))?.values).toMatchObject({
+      other_language_title_stems: [],
+      reject_ads_in_polish: false,
+    });
   });
 
   it('writes the fields it is given and carries every other key through unchanged', async () => {
@@ -74,12 +129,17 @@ describe('the search rules', () => {
     const config = makeScriptConfig();
     await storeConfig(config);
 
-    await writeRuleSection(database.pool, OWNER_ID, section('search-terms'), { 'nofluffjobs.categories': ['frontend', 'react'], 'justjoin.categories': ['javascript'] });
+    await writeRuleSection(database.pool, OWNER_ID, section('search-terms'), {
+      'nofluffjobs.categories': ['frontend', 'react'],
+      'justjoin.categories': ['javascript'],
+    });
 
     const stored = await storedRules();
     expect(valueAt(stored, ['nofluffjobs', 'categories'])).toEqual(['frontend', 'react']);
     expect(valueAt(stored, ['justjoin', 'categories'])).toEqual(['javascript']);
-    expect(valueAt(stored, ['nofluffjobs', 'search_url'])).toBe(valueAt(config, ['nofluffjobs', 'search_url']));
+    expect(valueAt(stored, ['nofluffjobs', 'search_url'])).toBe(
+      valueAt(config, ['nofluffjobs', 'search_url']),
+    );
     expect(valueAt(stored, ['nofluffjobs', 'max_result_pages'])).toBe(5);
     expect(valueAt(stored, ['solidjobs'])).toEqual(config.solidjobs);
     expect(valueAt(stored, ['luxoft'])).toEqual(config.luxoft);
@@ -90,16 +150,25 @@ describe('the search rules', () => {
     await emptyTables(database.pool);
     await storeConfig(makeScriptConfig());
 
-    await writeRuleSection(database.pool, OWNER_ID, section('salary'), { salary_min_monthly: 15000, mid_level_without_salary: false });
+    await writeRuleSection(database.pool, OWNER_ID, section('salary'), {
+      salary_min_monthly: 15000,
+      mid_level_without_salary: false,
+    });
 
-    expect(await sectionOf('salary')).toEqual({ id: 'salary', values: { salary_min_monthly: 15000, mid_level_without_salary: false }, problem: null });
+    expect(await sectionOf('salary')).toEqual({
+      id: 'salary',
+      values: { salary_min_monthly: 15000, mid_level_without_salary: false },
+      problem: null,
+    });
   });
 
   it('writes a key that has no row yet', async () => {
     await emptyTables(database.pool);
     await storeConfig(makeScriptConfig());
 
-    await writeRuleSection(database.pool, OWNER_ID, section('boards'), { disabled_boards: ['Luxoft'] });
+    await writeRuleSection(database.pool, OWNER_ID, section('boards'), {
+      disabled_boards: ['Luxoft'],
+    });
 
     expect((await storedRules()).disabled_boards).toEqual(['Luxoft']);
   });
@@ -108,7 +177,9 @@ describe('the search rules', () => {
     await emptyTables(database.pool);
     await storeConfig(makeScriptConfig({ luxoft: undefined }));
 
-    await writeRuleSection(database.pool, OWNER_ID, section('search-terms'), { 'luxoft.keywords': ['React'] });
+    await writeRuleSection(database.pool, OWNER_ID, section('search-terms'), {
+      'luxoft.keywords': ['React'],
+    });
 
     const stored = await storedRules();
     expect(valueAt(stored, ['luxoft'])).toEqual({ keywords: ['React'] });
@@ -119,9 +190,14 @@ describe('the search rules', () => {
     await emptyTables(database.pool);
     const other = '11111111-2222-3333-4444-555555555555';
     await database.pool.query('insert into users (id) values ($1)', [other]);
-    await writeRuleSection(database.pool, OWNER_ID, section('salary'), { salary_min_monthly: 15000, mid_level_without_salary: false });
+    await writeRuleSection(database.pool, OWNER_ID, section('salary'), {
+      salary_min_monthly: 15000,
+      mid_level_without_salary: false,
+    });
 
-    const { rows } = await database.pool.query('select user_id from settings where user_id = $1', [other]);
+    const { rows } = await database.pool.query('select user_id from settings where user_id = $1', [
+      other,
+    ]);
 
     expect(rows).toEqual([]);
   });

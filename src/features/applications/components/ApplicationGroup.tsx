@@ -23,7 +23,16 @@ export const ApplicationGroup = ({ items, editor }: ApplicationGroupProps) => (
       <tbody>
         {items.map((item) => {
           const application = editor.applications[item.key];
-          return application !== undefined && <ApplicationRow key={item.key} item={item} application={application} editor={editor} />;
+          return (
+            application !== undefined && (
+              <ApplicationRow
+                key={item.key}
+                item={item}
+                application={application}
+                editor={editor}
+              />
+            )
+          );
         })}
       </tbody>
     </table>

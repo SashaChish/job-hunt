@@ -9,14 +9,18 @@ import { loadDays } from '@/core/store/days';
 import { currentUserId } from '@/core/store/users';
 
 export const POST: APIRoute = async ({ request }) => {
-  const parsedChange = statusChangeSchema.safeParse(await readJsonBody(request, MAX_STATUS_REQUEST_LENGTH));
-  if (!parsedChange.success) return jsonResponse({ message: 'The body is not a valid status change.' }, 400);
+  const parsedChange = statusChangeSchema.safeParse(
+    await readJsonBody(request, MAX_STATUS_REQUEST_LENGTH),
+  );
+  if (!parsedChange.success)
+    return jsonResponse({ message: 'The body is not a valid status change.' }, 400);
   const db = appDatabase();
   const userId = currentUserId();
 
   const days = (await loadDays(db, userId)).flatMap(({ day }) => (day ? [day] : []));
   const knownKeys = new Set(collectRoles(days).map((role) => role.key));
-  if (!knownKeys.has(parsedChange.data.key)) return jsonResponse({ message: 'The role is not in the shortlist history.' }, 400);
+  if (!knownKeys.has(parsedChange.data.key))
+    return jsonResponse({ message: 'The role is not in the shortlist history.' }, 400);
 
   try {
     return jsonResponse(await setApplication(db, userId, parsedChange.data));

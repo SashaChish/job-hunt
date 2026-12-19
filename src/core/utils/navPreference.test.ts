@@ -11,7 +11,11 @@ describe('navigation preference', () => {
   });
 
   it('writes a cookie for the whole dashboard that lasts a year', () => {
-    expect(toNavPreferenceCookie(true)).toBe(`${NAV_PREFERENCE_COOKIE}=open; path=/; max-age=31536000; SameSite=Lax`);
-    expect(toNavPreferenceCookie(false)).toBe(`${NAV_PREFERENCE_COOKIE}=closed; path=/; max-age=31536000; SameSite=Lax`);
+    expect(toNavPreferenceCookie(true)).toBe(
+      `${NAV_PREFERENCE_COOKIE}=open; path=/; max-age=31536000; SameSite=Lax`,
+    );
+    expect(toNavPreferenceCookie(false)).toBe(
+      `${NAV_PREFERENCE_COOKIE}=closed; path=/; max-age=31536000; SameSite=Lax`,
+    );
   });
 });

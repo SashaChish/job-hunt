@@ -22,22 +22,33 @@ export interface RunOfADay {
   readonly rejected: readonly Rejected[];
 }
 
-const isPartOf = (part: readonly string[], whole: readonly string[]): boolean => part.every((value) => whole.includes(value));
+const isPartOf = (part: readonly string[], whole: readonly string[]): boolean =>
+  part.every((value) => whole.includes(value));
 
-const isSameSet = (first: readonly string[], second: readonly string[]): boolean => first.length === second.length && isPartOf(first, second);
+const isSameSet = (first: readonly string[], second: readonly string[]): boolean =>
+  first.length === second.length && isPartOf(first, second);
 
 /**
  * Whether two identities are one role, as find_jobs.py judges it: one company, and the title words of the one
  * contained in the other's. The levels must be the same when both state them.
  */
 const sameRole = (first: Identity, second: Identity): boolean => {
-  if (first.company !== second.company || first.tokens.length === 0 || second.tokens.length === 0) return false;
-  if (first.levels.length > 0 && second.levels.length > 0 && !isSameSet(first.levels, second.levels)) return false;
+  if (first.company !== second.company || first.tokens.length === 0 || second.tokens.length === 0)
+    return false;
+  if (
+    first.levels.length > 0 &&
+    second.levels.length > 0 &&
+    !isSameSet(first.levels, second.levels)
+  )
+    return false;
   return isPartOf(first.tokens, second.tokens) || isPartOf(second.tokens, first.tokens);
 };
 
 const sameDrop = (first: Rejected, second: Rejected): boolean =>
-  first.source === second.source && first.title === second.title && first.company === second.company && first.reason === second.reason;
+  first.source === second.source &&
+  first.title === second.title &&
+  first.company === second.company &&
+  first.reason === second.reason;
 
 /** The boards in the order they are listed in BOARD_NAMES; a board that is not listed there comes last. */
 const inBoardOrder = (boards: readonly Board[]): Board[] => {
@@ -48,7 +59,8 @@ const inBoardOrder = (boards: readonly Board[]): Board[] => {
   return boards.toSorted((first, second) => position(first.name) - position(second.name));
 };
 
-const formatClockTime = (moment: Date): string => `${String(moment.getHours()).padStart(2, '0')}:${String(moment.getMinutes()).padStart(2, '0')}`;
+const formatClockTime = (moment: Date): string =>
+  `${String(moment.getHours()).padStart(2, '0')}:${String(moment.getMinutes()).padStart(2, '0')}`;
 
 const latestEnd = (runs: readonly RunOfADay[]): Date | undefined =>
   runs.reduce<Date | undefined>((latest, run) => {
@@ -75,7 +87,10 @@ export const foldDay = (date: string, runs: readonly RunOfADay[]): Day => {
       if (!rejected.some((known) => sameDrop(known, drop))) rejected.push(drop);
     }
     for (const board of run.boards) {
-      boards.set(board.name, { ...board, fresh: board.fresh + (boards.get(board.name)?.fresh ?? 0) });
+      boards.set(board.name, {
+        ...board,
+        fresh: board.fresh + (boards.get(board.name)?.fresh ?? 0),
+      });
     }
     if (run.boards.length > 0) latestRead = run;
   }
@@ -89,7 +104,9 @@ export const foldDay = (date: string, runs: readonly RunOfADay[]): Day => {
     other_titles: runs.reduce((total, { otherTitles }) => total + otherTitles, 0),
     checked: runs.reduce((total, { checked }) => total + checked, 0),
     boards: inBoardOrder([...boards.values()]),
-    warnings: (latestRead?.boards ?? []).flatMap(({ name, notes }) => notes.map((note) => `${name}: ${note}`)),
+    warnings: (latestRead?.boards ?? []).flatMap(({ name, notes }) =>
+      notes.map((note) => `${name}: ${note}`),
+    ),
     unread: (latestRead?.unread ?? []).map(({ board, reason }) => `${board}: ${reason}`),
     updated: lastEnd === undefined ? '' : formatClockTime(lastEnd),
   };

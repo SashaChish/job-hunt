@@ -26,7 +26,19 @@ interface PillProps {
 }
 
 /** One entry of a pill list: a button that starts an edit together with its cross, or the field the entry is edited in. */
-export const Pill = ({ text, isEditing, isTabStop, isDisabled, maxLength, ref, onEditStart, onEditEnd, onRemove, onKeyDown, onFocus }: PillProps) => {
+export const Pill = ({
+  text,
+  isEditing,
+  isTabStop,
+  isDisabled,
+  maxLength,
+  ref,
+  onEditStart,
+  onEditEnd,
+  onRemove,
+  onKeyDown,
+  onFocus,
+}: PillProps) => {
   const [draft, setDraft] = useState(text);
   const isEndedByKey = useRef(false);
 
@@ -84,9 +96,22 @@ export const Pill = ({ text, isEditing, isTabStop, isDisabled, maxLength, ref, o
       >
         {text}
       </button>
-      <button type="button" className="pill-remove" tabIndex={-1} disabled={isDisabled} aria-label={`Remove ${text}`} onClick={onRemove}>
+      <button
+        type="button"
+        className="pill-remove"
+        tabIndex={-1}
+        disabled={isDisabled}
+        aria-label={`Remove ${text}`}
+        onClick={onRemove}
+      >
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-          <path d="M3.8 3.8l6.4 6.4M10.2 3.8l-6.4 6.4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <path
+            d="M3.8 3.8l6.4 6.4M10.2 3.8l-6.4 6.4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
         </svg>
       </button>
     </>

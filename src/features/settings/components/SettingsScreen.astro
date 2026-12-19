@@ -24,10 +24,17 @@ const { tab } = Astro.props;
 const db = appDatabase();
 const userId = currentUserId();
 const isRunTab = tab === RUN_TAB;
-const runStatus = isRunTab ? toRunStatus(await readLatestRuns(db, userId, RECENT_RUNS_SHOWN), { now: new Date(), isAlive: isPidAlive }) : null;
+const runStatus = isRunTab
+  ? toRunStatus(await readLatestRuns(db, userId, RECENT_RUNS_SHOWN), {
+      now: new Date(),
+      isAlive: isPidAlive,
+    })
+  : null;
 const schedule = isRunTab ? await readSchedule(db, userId) : null;
 const section = isRunTab ? null : ruleSectionOf(tab);
-const snapshot = isRunTab ? undefined : (await readRules(db, userId)).sections.find(({ id }) => id === tab);
+const snapshot = isRunTab
+  ? undefined
+  : (await readRules(db, userId)).sections.find(({ id }) => id === tab);
 const title = section === null ? 'Settings' : `Settings – ${section.title}`;
 ---
 
@@ -47,7 +54,12 @@ const title = section === null ? 'Settings' : `Settings – ${section.title}`;
   )}
 
   {section !== null && snapshot !== undefined && (
-    <RuleSectionCard client:load sectionId={section.id} initialValues={snapshot.values} problem={snapshot.problem} />
+    <RuleSectionCard
+      client:load
+      sectionId={section.id}
+      initialValues={snapshot.values}
+      problem={snapshot.problem}
+    />
   )}
 </BaseLayout>
 

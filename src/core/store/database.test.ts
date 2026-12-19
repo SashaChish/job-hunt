@@ -2,7 +2,12 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Pool, type PoolClient } from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
-import { DATABASE_UNREACHABLE_MESSAGE, describeUnavailableDatabase, inTransaction, type Queryable } from './database';
+import {
+  DATABASE_UNREACHABLE_MESSAGE,
+  describeUnavailableDatabase,
+  inTransaction,
+  type Queryable,
+} from './database';
 import { ownTestDatabase } from './testDatabase';
 import { OWNER_ID } from './users';
 
@@ -26,16 +31,24 @@ const backendPid = async (db: Queryable): Promise<number> => {
 };
 
 const storedSetting = async (pool: Pool): Promise<SettingsRow[]> => {
-  const { rows } = await pool.query<SettingsRow>('select key, value from settings where key = $1', [SETTING_KEY]);
+  const { rows } = await pool.query<SettingsRow>('select key, value from settings where key = $1', [
+    SETTING_KEY,
+  ]);
   return rows;
 };
 
 const writeSetting = (client: PoolClient): Promise<unknown> =>
-  client.query('insert into settings (user_id, key, value) values ($1, $2, $3)', [OWNER_ID, SETTING_KEY, '{"a":1}']);
+  client.query('insert into settings (user_id, key, value) values ($1, $2, $3)', [
+    OWNER_ID,
+    SETTING_KEY,
+    '{"a":1}',
+  ]);
 
 describe('the test database', () => {
   it('holds every migration and the row of the owner', async () => {
-    const { rows } = await database.pool.query<{ version: string }>('select version from schema_migrations');
+    const { rows } = await database.pool.query<{ version: string }>(
+      'select version from schema_migrations',
+    );
 
     const versions = readdirSync(MIGRATIONS_DIR).map((file) => file.split('_')[0]);
     expect(rows.map((row) => row.version)).toEqual(versions);
@@ -47,8 +60,12 @@ describe('the test database', () => {
 
 describe('describeUnavailableDatabase', () => {
   it('names the command that starts the database for a server that cannot be reached', () => {
-    const refused = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), { code: 'ECONNREFUSED' });
-    const stopping = Object.assign(new Error('the database system is shutting down'), { code: '57P01' });
+    const refused = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), {
+      code: 'ECONNREFUSED',
+    });
+    const stopping = Object.assign(new Error('the database system is shutting down'), {
+      code: '57P01',
+    });
 
     expect(describeUnavailableDatabase(refused)).toBe(DATABASE_UNREACHABLE_MESSAGE);
     expect(describeUnavailableDatabase(stopping)).toBe(DATABASE_UNREACHABLE_MESSAGE);
@@ -56,7 +73,10 @@ describe('describeUnavailableDatabase', () => {
 
   it('names the migration for a database that is not ready', () => {
     const noTable = Object.assign(new Error('relation "runs" does not exist'), { code: '42P01' });
-    const wrongPassword = Object.assign(new Error('password authentication failed for user "jobhunt"'), { code: '28P01' });
+    const wrongPassword = Object.assign(
+      new Error('password authentication failed for user "jobhunt"'),
+      { code: '28P01' },
+    );
 
     expect(describeUnavailableDatabase(noTable)).toContain('pnpm db:migrate');
     expect(describeUnavailableDatabase(wrongPassword)).toContain('pnpm db:migrate');
@@ -64,7 +84,9 @@ describe('describeUnavailableDatabase', () => {
 
   it('is null for an error that is not about the database', () => {
     expect(describeUnavailableDatabase(new Error('a role has no identity'))).toBeNull();
-    expect(describeUnavailableDatabase(Object.assign(new Error('duplicate key'), { code: '23505' }))).toBeNull();
+    expect(
+      describeUnavailableDatabase(Object.assign(new Error('duplicate key'), { code: '23505' })),
+    ).toBeNull();
     expect(describeUnavailableDatabase('ECONNREFUSED')).toBeNull();
   });
 });
@@ -94,9 +116,13 @@ describe('inTransaction', () => {
   it('hands the connection back to the pool after a failed statement', async () => {
     const single = new Pool({ connectionString: database.connectionString, max: 1 });
     try {
-      await expect(inTransaction(single, (client) => client.query('select 1 / 0'))).rejects.toThrow('division by zero');
+      await expect(inTransaction(single, (client) => client.query('select 1 / 0'))).rejects.toThrow(
+        'division by zero',
+      );
 
-      await expect(inTransaction(single, (client) => client.query('select 1'))).resolves.toBeDefined();
+      await expect(
+        inTransaction(single, (client) => client.query('select 1')),
+      ).resolves.toBeDefined();
     } finally {
       await single.end();
     }

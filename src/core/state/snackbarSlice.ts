@@ -32,7 +32,8 @@ export interface SnackbarSlice {
 
 export const createSnackbarSlice: StateCreator<SnackbarSlice, [], [], SnackbarSlice> = (set) => ({
   notice: null,
-  showNotice: (message) => set({ notice: { message, isHeld: false, expiresAt: Date.now() + SNACKBAR_DURATION_MS } }),
+  showNotice: (message) =>
+    set({ notice: { message, isHeld: false, expiresAt: Date.now() + SNACKBAR_DURATION_MS } }),
   dismissNotice: () => set({ notice: null }),
   holdNotice: () =>
     set((state) => {
@@ -43,6 +44,12 @@ export const createSnackbarSlice: StateCreator<SnackbarSlice, [], [], SnackbarSl
   resumeNotice: () =>
     set((state) => {
       if (state.notice === null || !state.notice.isHeld) return state;
-      return { notice: { message: state.notice.message, isHeld: false, expiresAt: Date.now() + state.notice.remainingMs } };
+      return {
+        notice: {
+          message: state.notice.message,
+          isHeld: false,
+          expiresAt: Date.now() + state.notice.remainingMs,
+        },
+      };
     }),
 });

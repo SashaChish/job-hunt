@@ -7,7 +7,8 @@ import { runEndedNotice } from '@/features/settings/utils/runText';
 
 const MAX_FAILED_POLLS = 3;
 const START_ERROR_MESSAGE = 'The run could not be started. Try again.';
-const LOST_SERVER_MESSAGE = 'The dashboard could not reach its server to refresh the run. Reload this page.';
+const LOST_SERVER_MESSAGE =
+  'The dashboard could not reach its server to refresh the run. Reload this page.';
 
 export interface RunEditor {
   status: RunStatus;
@@ -67,7 +68,8 @@ export const useRunStatus = (initialStatus: RunStatus): RunEditor => {
       } catch {
         if (isStopped) return;
         failedPolls += 1;
-        if (failedPolls < MAX_FAILED_POLLS) timer = setTimeout(() => void poll(), RUN_POLL_INTERVAL_MS);
+        if (failedPolls < MAX_FAILED_POLLS)
+          timer = setTimeout(() => void poll(), RUN_POLL_INTERVAL_MS);
         else setErrorMessage(LOST_SERVER_MESSAGE);
       }
     };

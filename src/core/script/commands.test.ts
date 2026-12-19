@@ -26,7 +26,9 @@ describe('resolvePythonPath', () => {
   it('takes the first python3 on the PATH', () => {
     const first = addPython(join(folder, 'first'), 0o755);
     const second = addPython(join(folder, 'second'), 0o755);
-    expect(resolvePythonPath(`${join(folder, 'first')}:${join(folder, 'second')}:/usr/bin`)).toBe(first);
+    expect(resolvePythonPath(`${join(folder, 'first')}:${join(folder, 'second')}:/usr/bin`)).toBe(
+      first,
+    );
     expect(resolvePythonPath(`${join(folder, 'second')}:/usr/bin`)).toBe(second);
   });
 

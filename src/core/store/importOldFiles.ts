@@ -14,10 +14,24 @@ const LISTED = 'listed';
 const DISMISSED = 'dismissed';
 
 const configSchema = z.record(z.string(), z.unknown());
-const storedApplicationSchema = z.object({ status: z.enum(STATUSES), note: z.string(), since: z.string().optional(), updated: z.string() });
+const storedApplicationSchema = z.object({
+  status: z.enum(STATUSES),
+  note: z.string(),
+  since: z.string().optional(),
+  updated: z.string(),
+});
 const seenSchema = z.object({
   postings: z.array(z.string()).default([]),
-  identities: z.array(z.object({ company: z.string(), tokens: z.array(z.string()), levels: z.array(z.string()), date: z.string().regex(DATE_PATTERN) })).default([]),
+  identities: z
+    .array(
+      z.object({
+        company: z.string(),
+        tokens: z.array(z.string()),
+        levels: z.array(z.string()),
+        date: z.string().regex(DATE_PATTERN),
+      }),
+    )
+    .default([]),
   dismissed: z.record(z.string(), z.string()).default({}),
 });
 
@@ -33,7 +47,8 @@ export interface Imported {
   readonly settings: number;
 }
 
-export type ImportResult = { readonly kind: 'imported'; readonly counted: Imported } | { readonly kind: 'refused' };
+export type ImportResult =
+  { readonly kind: 'imported'; readonly counted: Imported } | { readonly kind: 'refused' };
 
 /** One day report with the moments of its runs: the first start and the last end, as far as runs.json knows them. */
 interface ImportedDay {
@@ -46,8 +61,18 @@ interface ImportedDay {
 const serverTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const holdsRows = async (db: Queryable, userId: string): Promise<boolean> => {
-  for (const table of ['runs', 'applications', 'settings', 'postings', 'reported_roles', 'schedules']) {
-    const { rows } = await db.query(`select exists(select 1 from ${table} where user_id = $1) as held`, [userId]);
+  for (const table of [
+    'runs',
+    'applications',
+    'settings',
+    'postings',
+    'reported_roles',
+    'schedules',
+  ]) {
+    const { rows } = await db.query(
+      `select exists(select 1 from ${table} where user_id = $1) as held`,
+      [userId],
+    );
     if (z.object({ held: z.boolean() }).parse(rows[0]).held) return true;
   }
   return false;
@@ -58,38 +83,67 @@ const importedDays = (days: readonly DayFile[], records: readonly RunRecord[]): 
   const zone = serverTimeZone();
   return days.map(({ date, report }) => {
     const parsed = daySchema.safeParse(report);
-    if (!parsed.success) throw new Error(`${date}.json is not in the expected shape (${describeProblem(parsed.error)})`);
-    if (parsed.data.date !== date) throw new Error(`${date}.json holds the report of ${parsed.data.date}.`);
+    if (!parsed.success)
+      throw new Error(
+        `${date}.json is not in the expected shape (${describeProblem(parsed.error)})`,
+      );
+    if (parsed.data.date !== date)
+      throw new Error(`${date}.json holds the report of ${parsed.data.date}.`);
     const ofThisDay = records.filter(({ started_at }) => started_at.slice(0, 10) === date);
     const starts = ofThisDay.map(({ started_at }) => started_at).toSorted();
-    const ends = ofThisDay.map(({ ended_at }) => ended_at).filter((ended) => ended !== '').toSorted();
-    const lastWrite = momentOf(date, CLOCK_PATTERN.test(parsed.data.updated) ? parsed.data.updated : '00:00', zone);
+    const ends = ofThisDay
+      .map(({ ended_at }) => ended_at)
+      .filter((ended) => ended !== '')
+      .toSorted();
+    const lastWrite = momentOf(
+      date,
+      CLOCK_PATTERN.test(parsed.data.updated) ? parsed.data.updated : '00:00',
+      zone,
+    );
     return {
       date,
       report: parsed.data,
       startedAt: starts.length === 0 ? lastWrite : new Date(starts[0] ?? date),
-      endedAt: ends.length === 0 ? lastWrite : new Date(ends[ends.length - 1] ?? lastWrite.toISOString()),
+      endedAt:
+        ends.length === 0 ? lastWrite : new Date(ends[ends.length - 1] ?? lastWrite.toISOString()),
     };
   });
 };
 
 /** Writes the old files into the database of one person, in one transaction. It refuses when the tables hold rows. */
-export const importOldFiles = async (pool: Pool, userId: string, files: OldFiles): Promise<ImportResult> =>
+export const importOldFiles = async (
+  pool: Pool,
+  userId: string,
+  files: OldFiles,
+): Promise<ImportResult> =>
   inTransaction(pool, async (client) => {
     if (await holdsRows(client, userId)) return { kind: 'refused' };
 
-    const applications = z.record(z.string(), storedApplicationSchema).parse(files.applications ?? {});
+    const applications = z
+      .record(z.string(), storedApplicationSchema)
+      .parse(files.applications ?? {});
     const config = configSchema.parse(files.config ?? {});
     const records = z.array(runRecordSchema).parse(files.runs ?? []);
     const seen = seenSchema.parse(files.seen ?? {});
     const days = importedDays(files.days, records);
 
-    await client.query('insert into settings (user_id, key, value) select $1, key, value from jsonb_each($2::jsonb)', [userId, JSON.stringify(config)]);
+    await client.query(
+      'insert into settings (user_id, key, value) select $1, key, value from jsonb_each($2::jsonb)',
+      [userId, JSON.stringify(config)],
+    );
     await client.query(
       `insert into applications (user_id, role_key, status, note, since, updated)
        select $1, role_key, status, note, since, updated
        from jsonb_to_recordset($2::jsonb) as application (role_key text, status text, note text, since timestamptz, updated timestamptz)`,
-      [userId, JSON.stringify(Object.entries(applications).map(([role_key, application]) => ({ role_key, ...application })))],
+      [
+        userId,
+        JSON.stringify(
+          Object.entries(applications).map(([role_key, application]) => ({
+            role_key,
+            ...application,
+          })),
+        ),
+      ],
     );
     await client.query(
       `insert into runs (user_id, day, started_at, ended_at, pid, outcome, detail, kind)
@@ -104,7 +158,16 @@ export const importOldFiles = async (pool: Pool, userId: string, files: OldFiles
       const { rows } = await client.query(
         `insert into runs (user_id, day, started_at, ended_at, outcome, detail, kind, is_first_run, checked, other_titles)
          values ($1, $2::date, $3, $4, 'ok', $5, 'import', $6, $7, $8) returning id::int as id`,
-        [userId, report.date, startedAt, endedAt, `imported from search-result/${report.date}.json`, report.first_run, report.checked, report.other_titles],
+        [
+          userId,
+          report.date,
+          startedAt,
+          endedAt,
+          `imported from search-result/${report.date}.json`,
+          report.first_run,
+          report.checked,
+          report.other_titles,
+        ],
       );
       const runId = z.object({ id: z.number().int() }).parse(rows[0]).id;
       await client.query(
@@ -115,10 +178,24 @@ export const importOldFiles = async (pool: Pool, userId: string, files: OldFiles
       await client.query(
         `insert into run_unread (run_id, board, reason)
          select $1, board, reason from jsonb_to_recordset($2::jsonb) as unread (board text, reason text)`,
-        [runId, JSON.stringify(report.unread.map((line) => { const separator = line.indexOf(': '); return { board: line.slice(0, separator), reason: line.slice(separator + 2) }; }))],
+        [
+          runId,
+          JSON.stringify(
+            report.unread.map((line) => {
+              const separator = line.indexOf(': ');
+              return { board: line.slice(0, separator), reason: line.slice(separator + 2) };
+            }),
+          ),
+        ],
       );
-      await client.query('insert into matches (run_id, position, entry) select $1, ordinality - 1, value from jsonb_array_elements($2::jsonb) with ordinality', [runId, JSON.stringify(report.matches)]);
-      await client.query('insert into rejections (run_id, position, entry) select $1, ordinality - 1, value from jsonb_array_elements($2::jsonb) with ordinality', [runId, JSON.stringify(report.rejected)]);
+      await client.query(
+        'insert into matches (run_id, position, entry) select $1, ordinality - 1, value from jsonb_array_elements($2::jsonb) with ordinality',
+        [runId, JSON.stringify(report.matches)],
+      );
+      await client.query(
+        'insert into rejections (run_id, position, entry) select $1, ordinality - 1, value from jsonb_array_elements($2::jsonb) with ordinality',
+        [runId, JSON.stringify(report.rejected)],
+      );
       matches += report.matches.length;
       rejected += report.rejected.length;
     }
@@ -140,7 +217,17 @@ export const importOldFiles = async (pool: Pool, userId: string, files: OldFiles
        select $1, company, title_words, levels, reported_on
        from jsonb_to_recordset($2::jsonb) as role (company text, title_words text, levels text, reported_on date)
        on conflict (user_id, company, title_words, levels, reported_on) do nothing`,
-      [userId, JSON.stringify(seen.identities.map(({ company, tokens, levels, date }) => ({ company, title_words: tokens.join(' '), levels: levels.join(' '), reported_on: date })))],
+      [
+        userId,
+        JSON.stringify(
+          seen.identities.map(({ company, tokens, levels, date }) => ({
+            company,
+            title_words: tokens.join(' '),
+            levels: levels.join(' '),
+            reported_on: date,
+          })),
+        ),
+      ],
     );
 
     return {

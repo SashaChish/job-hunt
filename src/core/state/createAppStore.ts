@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist, subscribeWithSelector, type StateStorage } from 'zustand/middleware';
+import {
+  createJSONStorage,
+  persist,
+  subscribeWithSelector,
+  type StateStorage,
+} from 'zustand/middleware';
 import { readStoredNotice, toStoredNotice } from './snackbarStorage';
 import { createSnackbarSlice, type SnackbarSlice } from './snackbarSlice';
 
@@ -11,15 +16,15 @@ const SNACKBAR_STORAGE_KEY = 'snackbarNotice';
 export const createAppStore = (getStorage: () => StateStorage) => {
   const store = create<AppStore>()(
     subscribeWithSelector(
-      persist(
-        (...a) => ({ ...createSnackbarSlice(...a) }),
-        {
-          name: SNACKBAR_STORAGE_KEY,
-          storage: createJSONStorage(getStorage),
-          partialize: ({ notice }) => ({ notice: notice === null ? null : toStoredNotice(notice) }),
-          merge: (persisted, current) => ({ ...current, notice: readStoredNotice(persisted, Date.now()) }),
-        },
-      ),
+      persist((...a) => ({ ...createSnackbarSlice(...a) }), {
+        name: SNACKBAR_STORAGE_KEY,
+        storage: createJSONStorage(getStorage),
+        partialize: ({ notice }) => ({ notice: notice === null ? null : toStoredNotice(notice) }),
+        merge: (persisted, current) => ({
+          ...current,
+          notice: readStoredNotice(persisted, Date.now()),
+        }),
+      }),
     ),
   );
 
@@ -30,7 +35,10 @@ export const createAppStore = (getStorage: () => StateStorage) => {
     (notice) => {
       clearTimeout(dismissTimer);
       if (notice === null || notice.isHeld) return;
-      dismissTimer = setTimeout(() => store.getState().dismissNotice(), Math.max(0, notice.expiresAt - Date.now()));
+      dismissTimer = setTimeout(
+        () => store.getState().dismissNotice(),
+        Math.max(0, notice.expiresAt - Date.now()),
+      );
     },
     { fireImmediately: true },
   );

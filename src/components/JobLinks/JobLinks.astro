@@ -7,16 +7,16 @@ const { links } = Astro.props;
 ---
 
 <ul class="job-links">
-  {
-    links.map(([board, url]) => (
-      <li>
-        <a href={url} target="_blank" rel="noopener noreferrer">
-          {links.length > 1 ? board : 'Open'}
-          <span class="new-tab" aria-hidden="true">↗</span>
-        </a>
-      </li>
-    ))
-  }
+  {links.map(([board, url]) => (
+    <li>
+      <a href={url} target="_blank" rel="noopener noreferrer">
+        {links.length > 1 ? board : 'Open'}
+        <span class="new-tab" aria-hidden="true">
+          ↗
+        </span>
+      </a>
+    </li>
+  ))}
 </ul>
 
 <style>

@@ -42,7 +42,8 @@ const hideTooltip = (): void => {
   tooltip.hidden = true;
 };
 
-const relatedNode = (event: PointerEvent): Node | null => (event.relatedTarget instanceof Node ? event.relatedTarget : null);
+const relatedNode = (event: PointerEvent): Node | null =>
+  event.relatedTarget instanceof Node ? event.relatedTarget : null;
 
 const tooltipTarget = (element: EventTarget | null): HTMLElement | null =>
   element instanceof Element ? element.closest<HTMLElement>(TOOLTIP_TARGET_SELECTOR) : null;

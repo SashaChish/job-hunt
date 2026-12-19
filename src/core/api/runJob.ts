@@ -17,13 +17,15 @@ const parseStatus = (answer: unknown): RunStatus => {
 };
 
 /** The latest runs and the state of the newest one. Throws when the server cannot be reached or its answer makes no sense. */
-export const fetchRunStatus = async (): Promise<RunStatus> => parseStatus((await getJson(ROUTES.runStatus)).data);
+export const fetchRunStatus = async (): Promise<RunStatus> =>
+  parseStatus((await getJson(ROUTES.runStatus)).data);
 
 /** Asks the server to start a run. A run that is refused or fails to start is a result, not an exception. */
 export const requestRun = async (): Promise<RunRequestResult> => {
   const response = await postJson(ROUTES.startRun, {});
   if (response.status === 409) return { kind: 'conflict' };
-  if (response.status === 500) return { kind: 'failed', message: readMessage(response) ?? START_FAILED_MESSAGE };
+  if (response.status === 500)
+    return { kind: 'failed', message: readMessage(response) ?? START_FAILED_MESSAGE };
   if (!isSuccessful(response)) return { kind: 'failed', message: START_FAILED_MESSAGE };
   return { kind: 'started', status: parseStatus(response.data) };
 };

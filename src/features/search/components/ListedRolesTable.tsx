@@ -18,8 +18,16 @@ interface ListedRolesTableProps {
   onStatusChange: (key: string, status: Status | null) => void;
 }
 
-export const ListedRolesTable = ({ rows, sort, applications, savingKey, onSort, onStatusChange }: ListedRolesTableProps) => {
-  const sortDirectionOf = (column: Sort['column']) => (sort.column === column ? sort.direction : null);
+export const ListedRolesTable = ({
+  rows,
+  sort,
+  applications,
+  savingKey,
+  onSort,
+  onStatusChange,
+}: ListedRolesTableProps) => {
+  const sortDirectionOf = (column: Sort['column']) =>
+    sort.column === column ? sort.direction : null;
 
   return (
     <div className="table-wrap">

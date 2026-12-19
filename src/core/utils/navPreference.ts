@@ -12,4 +12,5 @@ export const toNavPreferenceCookie = (isOpen: boolean): string => {
 };
 
 /** Whether the browser asks for an open side panel. A missing value and any other value read as closed. */
-export const isNavPreferenceOpen = (cookieValue: string | undefined): boolean => cookieValue === OPEN;
+export const isNavPreferenceOpen = (cookieValue: string | undefined): boolean =>
+  cookieValue === OPEN;

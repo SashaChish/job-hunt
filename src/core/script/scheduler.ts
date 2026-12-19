@@ -2,11 +2,17 @@ import type { Pool } from 'pg';
 import { dueMoment, isCrawlDue } from '@/core/domain/scheduleRule';
 import { readSchedule } from '@/core/store/schedules';
 import { describeProblem } from '@/core/utils/errors';
-import { defaultStartRunContext, startRun, type CrawlAccess, type StartRunResult } from './runStart';
+import {
+  defaultStartRunContext,
+  startRun,
+  type CrawlAccess,
+  type StartRunResult,
+} from './runStart';
 
 const TICK_MS = 30_000;
 
-export type TickOutcome = 'not due' | 'claimed by another instance' | 'started' | 'conflict' | 'failed';
+export type TickOutcome =
+  'not due' | 'claimed by another instance' | 'started' | 'conflict' | 'failed';
 
 /** What a tick works with. Every part can be replaced, so the tests use a database and a fake start. */
 export interface TickContext {
@@ -27,11 +33,18 @@ const claimDay = async (pool: Pool, userId: string, due: Date, now: Date): Promi
 };
 
 /** Starts the crawl of the day when it is due. A tick that finds the day claimed by another instance starts nothing. */
-export const startDueCrawl = async ({ pool, userId, now, access, start }: TickContext): Promise<TickOutcome> => {
+export const startDueCrawl = async ({
+  pool,
+  userId,
+  now,
+  access,
+  start,
+}: TickContext): Promise<TickOutcome> => {
   const schedule = await readSchedule(pool, userId);
   const moment = now();
   if (!isCrawlDue(schedule, moment)) return 'not due';
-  if (!(await claimDay(pool, userId, dueMoment(moment, schedule.time, schedule.timeZone), moment))) return 'claimed by another instance';
+  if (!(await claimDay(pool, userId, dueMoment(moment, schedule.time, schedule.timeZone), moment)))
+    return 'claimed by another instance';
   return (await start(access)).kind;
 };
 
@@ -43,7 +56,11 @@ declare global {
  * Starts the scheduler of this process when it is not running: a check at once, then every 30 seconds. It begins
  * with the first request. A reload of the dev server makes this module anew, so the timer is kept on globalThis.
  */
-export const ensureScheduler = (pool: () => Pool, userId: () => string, access: () => CrawlAccess): void => {
+export const ensureScheduler = (
+  pool: () => Pool,
+  userId: () => string,
+  access: () => CrawlAccess,
+): void => {
   if (globalThis.jobhuntScheduler !== undefined) return;
   const tick = async (): Promise<void> => {
     try {

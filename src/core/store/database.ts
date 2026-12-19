@@ -6,18 +6,36 @@ const MAX_POOL_CONNECTIONS = 5;
 /** A pool, or a client inside a transaction: anything that can run a statement. */
 export type Queryable = Pick<Pool, 'query'>;
 
-export const createDatabase = (connectionString: string): Pool => new Pool({ connectionString, max: MAX_POOL_CONNECTIONS });
+export const createDatabase = (connectionString: string): Pool =>
+  new Pool({ connectionString, max: MAX_POOL_CONNECTIONS });
 
-export const DATABASE_UNREACHABLE_MESSAGE = 'PostgreSQL cannot be reached. Start it with pnpm db:up.';
-const DATABASE_NOT_READY_MESSAGE = 'The database is not ready for the dashboard. Run pnpm db:migrate, and check DATABASE_URL in .env when that does not help.';
+export const DATABASE_UNREACHABLE_MESSAGE =
+  'PostgreSQL cannot be reached. Start it with pnpm db:up.';
+const DATABASE_NOT_READY_MESSAGE =
+  'The database is not ready for the dashboard. Run pnpm db:migrate, and check DATABASE_URL in .env when that does not help.';
 
 /** The codes of the driver and of PostgreSQL for a server that cannot be reached or is stopping. */
-const UNREACHABLE_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'ETIMEDOUT', '08000', '08003', '08004', '08006', '08001', '57P01', '57P02', '57P03']);
+const UNREACHABLE_CODES = new Set([
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ENOTFOUND',
+  'ETIMEDOUT',
+  '08000',
+  '08003',
+  '08004',
+  '08006',
+  '08001',
+  '57P01',
+  '57P02',
+  '57P03',
+]);
 /** The codes for a database that refuses the dashboard: a wrong password, no such database, a table that was never made. */
 const NOT_READY_CODES = new Set(['28000', '28P01', '3D000', '42P01']);
 
 const codeOf = (error: unknown): string | undefined =>
-  error instanceof Error && 'code' in error && typeof error.code === 'string' ? error.code : undefined;
+  error instanceof Error && 'code' in error && typeof error.code === 'string'
+    ? error.code
+    : undefined;
 
 /** The sentence that names the command that helps, for an error that means the database cannot be used; null for any other error. */
 export const describeUnavailableDatabase = (error: unknown): string | null => {
@@ -41,7 +59,10 @@ const rollback = async (client: PoolClient): Promise<boolean> => {
  * statement fails, the transaction is rolled back and the error is thrown. The connection goes back to
  * the pool only when its rollback worked; one whose rollback failed is closed instead.
  */
-export const inTransaction = async <T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> => {
+export const inTransaction = async <T>(
+  pool: Pool,
+  work: (client: PoolClient) => Promise<T>,
+): Promise<T> => {
   const client = await pool.connect();
   /** The pool takes its error listener off a client it hands out, and a connection that dies while it is out reports that as an error event. Without a listener that ends the process; the statement waiting on the connection fails, and that is how the transaction hears of it. */
   const onError = (): void => {};

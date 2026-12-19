@@ -1,7 +1,12 @@
 import type { Pool } from 'pg';
 import { z } from 'zod';
 import { runStateOf, type RunContext } from '@/core/domain/scriptRun';
-import { crawlStartResponseSchema, type CrawlResultRequest, type CrawlStartRequest, type CrawlStartResponse } from '@/core/schemas/crawlSchema';
+import {
+  crawlStartResponseSchema,
+  type CrawlResultRequest,
+  type CrawlStartRequest,
+  type CrawlStartResponse,
+} from '@/core/schemas/crawlSchema';
 import type { RunRecord } from '@/core/schemas/runSchema';
 import { inTransaction } from './database';
 
@@ -13,14 +18,31 @@ const DISMISSED = 'dismissed';
 
 const settingRowSchema = z.object({ key: z.string(), value: z.unknown() });
 const ratesSchema = z.record(z.string(), z.number());
-const postingRowSchema = z.object({ posting_id: z.string(), verdict: z.string(), reason: z.string() });
-const reportedRoleRowSchema = z.object({ company: z.string(), title_words: z.string(), levels: z.string(), reported_on: z.string() });
-const openRunRowSchema = z.object({ pid: z.number().int().positive(), started_at: z.date(), ended_at: z.date().nullable() });
+const postingRowSchema = z.object({
+  posting_id: z.string(),
+  verdict: z.string(),
+  reason: z.string(),
+});
+const reportedRoleRowSchema = z.object({
+  company: z.string(),
+  title_words: z.string(),
+  levels: z.string(),
+  reported_on: z.string(),
+});
+const openRunRowSchema = z.object({
+  pid: z.number().int().positive(),
+  started_at: z.date(),
+  ended_at: z.date().nullable(),
+});
 const storedRunRowSchema = z.object({ outcome: z.string() });
 
 const words = (joined: string): string[] => (joined === '' ? [] : joined.split(' '));
 
-const openRecord = ({ pid, started_at, ended_at }: z.infer<typeof openRunRowSchema>): RunRecord => ({
+const openRecord = ({
+  pid,
+  started_at,
+  ended_at,
+}: z.infer<typeof openRunRowSchema>): RunRecord => ({
   pid,
   started_at: started_at.toISOString(),
   ended_at: ended_at === null ? '' : ended_at.toISOString(),
@@ -28,52 +50,101 @@ const openRecord = ({ pid, started_at, ended_at }: z.infer<typeof openRunRowSche
   detail: '',
 });
 
-export type CrawlStart = { readonly kind: 'started'; readonly crawl: CrawlStartResponse } | { readonly kind: 'conflict' };
+export type CrawlStart =
+  { readonly kind: 'started'; readonly crawl: CrawlStartResponse } | { readonly kind: 'conflict' };
 
 /**
  * Opens the record of a run and says what the script needs: the rules, the postings judged before and the last
  * exchange rates. One run at a time: a record still open whose process exists is a run that is going on. Any other
  * open record was left behind by a process that is gone, and is closed as interrupted.
  */
-export const startCrawl = async (pool: Pool, userId: string, { pid, day }: CrawlStartRequest, context: RunContext): Promise<CrawlStart> =>
+export const startCrawl = async (
+  pool: Pool,
+  userId: string,
+  { pid, day }: CrawlStartRequest,
+  context: RunContext,
+): Promise<CrawlStart> =>
   inTransaction(pool, async (client) => {
-    const open = z.array(openRunRowSchema).parse(
-      (await client.query("select pid, started_at, ended_at from runs where user_id = $1 and outcome = 'running' order by id for update", [userId])).rows,
+    const open = z
+      .array(openRunRowSchema)
+      .parse(
+        (
+          await client.query(
+            "select pid, started_at, ended_at from runs where user_id = $1 and outcome = 'running' order by id for update",
+            [userId],
+          )
+        ).rows,
+      );
+    if (open.some((record) => runStateOf(openRecord(record), context) === 'running'))
+      return { kind: 'conflict' };
+    await client.query(
+      "update runs set outcome = 'interrupted', detail = $2, ended_at = $3 where user_id = $1 and outcome = 'running'",
+      [userId, INTERRUPTED_DETAIL, context.now],
     );
-    if (open.some((record) => runStateOf(openRecord(record), context) === 'running')) return { kind: 'conflict' };
-    await client.query("update runs set outcome = 'interrupted', detail = $2, ended_at = $3 where user_id = $1 and outcome = 'running'", [
-      userId,
-      INTERRUPTED_DETAIL,
-      context.now,
-    ]);
 
-    const settings = z.array(settingRowSchema).parse((await client.query('select key, value from settings where user_id = $1', [userId])).rows);
-    const postings = z.array(postingRowSchema).parse((await client.query('select posting_id, verdict, reason from postings where user_id = $1', [userId])).rows);
-    const reported = z.array(reportedRoleRowSchema).parse(
-      (await client.query("select company, title_words, levels, to_char(reported_on, 'YYYY-MM-DD') as reported_on from reported_roles where user_id = $1 order by id", [userId]))
-        .rows,
-    );
+    const settings = z
+      .array(settingRowSchema)
+      .parse(
+        (await client.query('select key, value from settings where user_id = $1', [userId])).rows,
+      );
+    const postings = z
+      .array(postingRowSchema)
+      .parse(
+        (
+          await client.query(
+            'select posting_id, verdict, reason from postings where user_id = $1',
+            [userId],
+          )
+        ).rows,
+      );
+    const reported = z
+      .array(reportedRoleRowSchema)
+      .parse(
+        (
+          await client.query(
+            "select company, title_words, levels, to_char(reported_on, 'YYYY-MM-DD') as reported_on from reported_roles where user_id = $1 order by id",
+            [userId],
+          )
+        ).rows,
+      );
 
     const isFirstRun = postings.length === 0 && reported.length === 0;
-    const run = z.array(z.object({ id: z.number().int() })).parse(
-      (await client.query(
-        "insert into runs (user_id, day, started_at, pid, outcome, detail, is_first_run) values ($1, $2::date, $3, $4, 'running', '', $5) returning id::int as id",
-        [userId, day, context.now, pid, isFirstRun],
-      )).rows,
+    const run = z
+      .array(z.object({ id: z.number().int() }))
+      .parse(
+        (
+          await client.query(
+            "insert into runs (user_id, day, started_at, pid, outcome, detail, is_first_run) values ($1, $2::date, $3, $4, 'running', '', $5) returning id::int as id",
+            [userId, day, context.now, pid, isFirstRun],
+          )
+        ).rows,
+      );
+    const cached = ratesSchema.safeParse(
+      settings.find(({ key }) => key === EXCHANGE_RATES_KEY)?.value,
     );
-    const cached = ratesSchema.safeParse(settings.find(({ key }) => key === EXCHANGE_RATES_KEY)?.value);
     return {
       kind: 'started',
       crawl: crawlStartResponseSchema.parse({
         runId: run[0].id,
         rules: Object.fromEntries(
-          settings.filter(({ key }) => key !== EXCHANGE_RATES_KEY).map(({ key, value }): [string, unknown] => [key, value]),
+          settings
+            .filter(({ key }) => key !== EXCHANGE_RATES_KEY)
+            .map(({ key, value }): [string, unknown] => [key, value]),
         ),
         memory: {
-          postings: postings.filter(({ verdict }) => verdict === LISTED).map(({ posting_id }) => posting_id),
-          identities: reported.map(({ company, title_words, levels, reported_on }) => ({ company, tokens: words(title_words), levels: words(levels), date: reported_on })),
+          postings: postings
+            .filter(({ verdict }) => verdict === LISTED)
+            .map(({ posting_id }) => posting_id),
+          identities: reported.map(({ company, title_words, levels, reported_on }) => ({
+            company,
+            tokens: words(title_words),
+            levels: words(levels),
+            date: reported_on,
+          })),
           dismissed: Object.fromEntries(
-            postings.filter(({ verdict }) => verdict === DISMISSED).map(({ posting_id, reason }): [string, string] => [posting_id, reason]),
+            postings
+              .filter(({ verdict }) => verdict === DISMISSED)
+              .map(({ posting_id, reason }): [string, string] => [posting_id, reason]),
           ),
         },
         exchangeRates: cached.success ? cached.data : {},
@@ -85,24 +156,41 @@ export const startCrawl = async (pool: Pool, userId: string, { pid, day }: Crawl
 export type CrawlFinish = 'stored' | 'unknown' | 'closed';
 
 /** Stores how a run ended, and what it found, in one transaction. A run that is unknown, or was closed already, is left as it is. */
-export const finishCrawl = async (pool: Pool, userId: string, result: CrawlResultRequest, now: Date): Promise<CrawlFinish> =>
+export const finishCrawl = async (
+  pool: Pool,
+  userId: string,
+  result: CrawlResultRequest,
+  now: Date,
+): Promise<CrawlFinish> =>
   inTransaction(pool, async (client) => {
     const runId = result.runId;
-    const stored = z.array(storedRunRowSchema).parse((await client.query('select outcome from runs where id = $1 and user_id = $2 for update', [runId, userId])).rows);
+    const stored = z
+      .array(storedRunRowSchema)
+      .parse(
+        (
+          await client.query('select outcome from runs where id = $1 and user_id = $2 for update', [
+            runId,
+            userId,
+          ])
+        ).rows,
+      );
     const outcome = stored[0]?.outcome;
     if (outcome === undefined) return 'unknown';
     if (outcome !== 'running') return 'closed';
 
     const { report } = result;
-    await client.query('update runs set outcome = $3, detail = $4, ended_at = $5, checked = $6, other_titles = $7 where id = $1 and user_id = $2', [
-      runId,
-      userId,
-      result.outcome,
-      result.detail,
-      now,
-      report?.checked ?? 0,
-      report?.otherTitles ?? 0,
-    ]);
+    await client.query(
+      'update runs set outcome = $3, detail = $4, ended_at = $5, checked = $6, other_titles = $7 where id = $1 and user_id = $2',
+      [
+        runId,
+        userId,
+        result.outcome,
+        result.detail,
+        now,
+        report?.checked ?? 0,
+        report?.otherTitles ?? 0,
+      ],
+    );
 
     if (report !== undefined) {
       await client.query(
@@ -115,14 +203,14 @@ export const finishCrawl = async (pool: Pool, userId: string, result: CrawlResul
          select $1, board, reason from jsonb_to_recordset($2::jsonb) as unread (board text, reason text)`,
         [runId, JSON.stringify(report.unread)],
       );
-      await client.query('insert into matches (run_id, position, entry) select $1, ordinality - 1, value from jsonb_array_elements($2::jsonb) with ordinality', [
-        runId,
-        JSON.stringify(report.matches),
-      ]);
-      await client.query('insert into rejections (run_id, position, entry) select $1, ordinality - 1, value from jsonb_array_elements($2::jsonb) with ordinality', [
-        runId,
-        JSON.stringify(report.rejected),
-      ]);
+      await client.query(
+        'insert into matches (run_id, position, entry) select $1, ordinality - 1, value from jsonb_array_elements($2::jsonb) with ordinality',
+        [runId, JSON.stringify(report.matches)],
+      );
+      await client.query(
+        'insert into rejections (run_id, position, entry) select $1, ordinality - 1, value from jsonb_array_elements($2::jsonb) with ordinality',
+        [runId, JSON.stringify(report.rejected)],
+      );
       const dismissed = Object.entries(report.postings.dismissed);
       const judged = [
         ...report.postings.listed.map((postingId): [string, string] => [postingId, '']),
@@ -145,16 +233,23 @@ export const finishCrawl = async (pool: Pool, userId: string, result: CrawlResul
          select run.user_id, role.company, role.title_words, role.levels, run.day from runs run, jsonb_to_recordset($2::jsonb) as role (company text, title_words text, levels text)
          where run.id = $1
          on conflict (user_id, company, title_words, levels, reported_on) do nothing`,
-        [runId, JSON.stringify(report.reportedRoles.map(({ company, tokens, levels }) => ({ company, title_words: tokens.join(' '), levels: levels.join(' ') })))],
+        [
+          runId,
+          JSON.stringify(
+            report.reportedRoles.map(({ company, tokens, levels }) => ({
+              company,
+              title_words: tokens.join(' '),
+              levels: levels.join(' '),
+            })),
+          ),
+        ],
       );
     }
     if (result.exchangeRates !== undefined) {
-      await client.query('insert into settings (user_id, key, value) values ($1, $2, $3::jsonb) on conflict (user_id, key) do update set value = excluded.value', [
-        userId,
-        EXCHANGE_RATES_KEY,
-        JSON.stringify(result.exchangeRates),
-      ]);
+      await client.query(
+        'insert into settings (user_id, key, value) values ($1, $2, $3::jsonb) on conflict (user_id, key) do update set value = excluded.value',
+        [userId, EXCHANGE_RATES_KEY, JSON.stringify(result.exchangeRates)],
+      );
     }
     return 'stored';
   });
-

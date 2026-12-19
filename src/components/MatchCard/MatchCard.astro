@@ -28,7 +28,9 @@ const { title, company, notes, posted_on: postedOn } = match;
       <li>{formatSalary(match.contracts)}</li>
       {postedOn !== null && <li>posted {formatLongDate(postedOn)}</li>}
       <li>CV match {formatCvMatch(match)}</li>
-      {notes.map((note) => <li>{note}</li>)}
+      {notes.map((note) => (
+        <li>{note}</li>
+      ))}
     </ul>
   </div>
   <div>

@@ -5,7 +5,11 @@ import { calendarDays, summarizeBoardYield, summarizeDay } from './summaries';
 describe('summarizeDay', () => {
   it('counts what the day found', () => {
     const day = makeDay({
-      matches: [makeMatch(), makeMatch({ salary_from: null, contracts: [] }), makeMatch({ salary_from: null, contracts: [] })],
+      matches: [
+        makeMatch(),
+        makeMatch({ salary_from: null, contracts: [] }),
+        makeMatch({ salary_from: null, contracts: [] }),
+      ],
       rejected: [...makeDay().rejected, ...makeDay().rejected, ...makeDay().rejected],
       checked: 120,
       other_titles: 40,
@@ -44,13 +48,29 @@ describe('summarizeBoardYield', () => {
   it('adds up what each board gave over every day and takes the listings from the latest run', () => {
     expect(summarizeBoardYield([newer, older])).toEqual([
       { name: 'Ashby', listings: 10, newPostings: 40, filteredOut: 2, matches: 1, problem: null },
-      { name: 'JustJoin.it', listings: 50, newPostings: 9, filteredOut: 0, matches: 2, problem: null },
-      { name: 'theprotocol.it', listings: 0, newPostings: 0, filteredOut: 0, matches: 0, problem: '403' },
+      {
+        name: 'JustJoin.it',
+        listings: 50,
+        newPostings: 9,
+        filteredOut: 0,
+        matches: 2,
+        problem: null,
+      },
+      {
+        name: 'theprotocol.it',
+        listings: 0,
+        newPostings: 0,
+        filteredOut: 0,
+        matches: 0,
+        problem: '403',
+      },
     ]);
   });
 
   it('counts a role once for each board it was found on', () => {
-    const justJoin = summarizeBoardYield([newer, older]).find((board) => board.name === 'JustJoin.it');
+    const justJoin = summarizeBoardYield([newer, older]).find(
+      (board) => board.name === 'JustJoin.it',
+    );
 
     expect(justJoin?.matches).toBe(2);
   });
@@ -62,7 +82,12 @@ describe('summarizeBoardYield', () => {
 
 describe('calendarDays', () => {
   it('lists every day, gaps included, oldest first', () => {
-    expect(calendarDays('2026-12-30', '2027-01-02')).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+    expect(calendarDays('2026-12-30', '2027-01-02')).toEqual([
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+    ]);
   });
 
   it('returns one day when first and last are the same', () => {

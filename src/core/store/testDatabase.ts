@@ -17,7 +17,8 @@ const MAINTENANCE_DATABASE = 'postgres';
 const DATABASE_SETUP_TIMEOUT_MS = 30000;
 const DBMATE_TIMEOUT_MS = 20000;
 
-export const DATABASE_DOWN_MESSAGE = 'PostgreSQL cannot be reached. Start it with pnpm db:up, then run the checks again.';
+export const DATABASE_DOWN_MESSAGE =
+  'PostgreSQL cannot be reached. Start it with pnpm db:up, then run the checks again.';
 
 export interface TestDatabase {
   readonly pool: Pool;
@@ -43,7 +44,8 @@ const readEnvFile = (file: string): Record<string, string> => {
 const testServerUrl = (): string => {
   const fromFile = existsSync(ENV_FILE) ? readEnvFile(ENV_FILE).TEST_DATABASE_URL : undefined;
   const url = process.env.TEST_DATABASE_URL ?? fromFile;
-  if (url === undefined) throw new Error('TEST_DATABASE_URL is not set. Copy .env.example to .env and fill it in.');
+  if (url === undefined)
+    throw new Error('TEST_DATABASE_URL is not set. Copy .env.example to .env and fill it in.');
   return url;
 };
 
@@ -62,15 +64,30 @@ const connect = async (url: string): Promise<Pool> => {
 /** Applies every migration that is not applied yet. dbmate makes the database first when it does not exist. */
 const migrate = (databaseUrl: string): Promise<void> =>
   new Promise((resolve, reject) => {
-    const args = ['--no-dump-schema', '--url', databaseUrl, '--migrations-dir', MIGRATIONS_DIR, 'up'];
-    execFile(DBMATE, args, { cwd: DASHBOARD_DIR, timeout: DBMATE_TIMEOUT_MS }, (error, stdout, stderr) => {
-      if (error === null) {
-        resolve();
-        return;
-      }
-      const output = [stdout, stderr].filter((text) => text.trim() !== '').join('\n').trim();
-      reject(new Error(output === '' ? error.message : output));
-    });
+    const args = [
+      '--no-dump-schema',
+      '--url',
+      databaseUrl,
+      '--migrations-dir',
+      MIGRATIONS_DIR,
+      'up',
+    ];
+    execFile(
+      DBMATE,
+      args,
+      { cwd: DASHBOARD_DIR, timeout: DBMATE_TIMEOUT_MS },
+      (error, stdout, stderr) => {
+        if (error === null) {
+          resolve();
+          return;
+        }
+        const output = [stdout, stderr]
+          .filter((text) => text.trim() !== '')
+          .join('\n')
+          .trim();
+        reject(new Error(output === '' ? error.message : output));
+      },
+    );
   });
 
 const createTestDatabase = async (): Promise<TestDatabase> => {
@@ -101,7 +118,10 @@ const dropTestDatabase = async ({ pool, connectionString }: TestDatabase): Promi
 };
 
 const requireDatabase = (database: TestDatabase | undefined): TestDatabase => {
-  if (database === undefined) throw new Error('The test database is made before the first test: use it inside a test or a hook.');
+  if (database === undefined)
+    throw new Error(
+      'The test database is made before the first test: use it inside a test or a hook.',
+    );
   return database;
 };
 

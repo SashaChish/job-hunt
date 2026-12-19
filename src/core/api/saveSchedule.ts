@@ -1,6 +1,10 @@
 import { isSuccessful, postJson, readMessage } from '@/core/api/request';
 import { ROUTES } from '@/core/constants/routes';
-import { scheduleStateSchema, type ScheduleChange, type ScheduleState } from '@/core/schemas/runSchema';
+import {
+  scheduleStateSchema,
+  type ScheduleChange,
+  type ScheduleState,
+} from '@/core/schemas/runSchema';
 
 const NOT_SAVED_MESSAGE = 'The schedule was not saved.';
 
@@ -11,6 +15,7 @@ export const saveSchedule = async (change: ScheduleChange): Promise<ScheduleStat
   if (!isSuccessful(response)) throw new Error(NOT_SAVED_MESSAGE);
 
   const state = scheduleStateSchema.safeParse(response.data);
-  if (!state.success) throw new Error('The schedule was saved, but the server answer could not be read.');
+  if (!state.success)
+    throw new Error('The schedule was saved, but the server answer could not be read.');
   return state.data;
 };

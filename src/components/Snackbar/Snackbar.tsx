@@ -27,7 +27,17 @@ interface SnackbarSignProps {
 }
 
 const SnackbarSign = ({ kind }: SnackbarSignProps) => (
-  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 14 14"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     {SIGNS[kind]}
   </svg>
 );
@@ -56,11 +66,19 @@ export const Snackbar = () => {
   // The bar of a notice that comes from the page before starts where its time left puts it. A notice shown here starts full.
   const [carriedOver] = useState(() => {
     const first = useAppStore.getState().notice;
-    return first !== null && !first.isHeld ? { message: first.message, barOffsetMs: Math.max(0, SNACKBAR_DURATION_MS - (first.expiresAt - Date.now())) } : null;
+    return first !== null && !first.isHeld
+      ? {
+          message: first.message,
+          barOffsetMs: Math.max(0, SNACKBAR_DURATION_MS - (first.expiresAt - Date.now())),
+        }
+      : null;
   });
   const message = notice?.message;
   const action = message?.action;
-  const barOffsetMs = notice !== null && carriedOver !== null && notice.message === carriedOver.message ? carriedOver.barOffsetMs : 0;
+  const barOffsetMs =
+    notice !== null && carriedOver !== null && notice.message === carriedOver.message
+      ? carriedOver.barOffsetMs
+      : 0;
 
   const handleMouseEnter = (): void => {
     setIsHovered(true);
@@ -85,13 +103,34 @@ export const Snackbar = () => {
   return (
     <div className="snackbar-region" role="status">
       {notice !== null && message !== undefined && (
-        <div className="snackbar" data-kind={message.kind} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} onFocus={handleFocus} onBlur={handleBlur}>
+        <div
+          className="snackbar"
+          data-kind={message.kind}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+        >
           <span className="snackbar-icon">
             <SnackbarSign kind={message.kind} />
           </span>
           <p className="snackbar-title">{message.title}</p>
-          <button type="button" className="snackbar-close" aria-label="Dismiss" onClick={dismissNotice}>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+          <button
+            type="button"
+            className="snackbar-close"
+            aria-label="Dismiss"
+            onClick={dismissNotice}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
               <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
             </svg>
           </button>

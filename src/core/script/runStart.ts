@@ -64,7 +64,12 @@ type StartOutcome = 'recorded' | 'ended' | 'unconfirmed';
  */
 const spawnDetached: RunSpawner = ({ command, args, cwd, environment, logPath }) => {
   const log = openSync(logPath, 'a');
-  const child = spawn(command, [...args], { cwd, detached: true, env: { ...process.env, ...environment }, stdio: ['ignore', log, log] });
+  const child = spawn(command, [...args], {
+    cwd,
+    detached: true,
+    env: { ...process.env, ...environment },
+    stdio: ['ignore', log, log],
+  });
   child.unref();
   closeSync(log);
   let hasEnded = false;
@@ -87,7 +92,11 @@ const spawnDetached: RunSpawner = ({ command, args, cwd, environment, logPath })
   };
 };
 
-export const defaultStartRunContext = (db: Queryable, userId: string, crawl: CrawlAccess): StartRunContext => ({
+export const defaultStartRunContext = (
+  db: Queryable,
+  userId: string,
+  crawl: CrawlAccess,
+): StartRunContext => ({
   spawner: spawnDetached,
   db,
   userId,
@@ -106,7 +115,10 @@ const wait = (delayMs: number): Promise<void> =>
 const fileSize = (file: string): number => (existsSync(file) ? statSync(file).size : 0);
 
 const statusNow = async (context: StartRunContext): Promise<RunStatus> =>
-  toRunStatus(await readLatestRuns(context.db, context.userId, RECENT_RUNS_SHOWN), { now: context.now, isAlive: isPidAlive });
+  toRunStatus(await readLatestRuns(context.db, context.userId, RECENT_RUNS_SHOWN), {
+    now: context.now,
+    isAlive: isPidAlive,
+  });
 
 /** Waits until the script has recorded this run, or has ended, or has taken longer than a start may. */
 const waitForRecord = async (run: SpawnedRun, context: StartRunContext): Promise<StartOutcome> => {
@@ -125,7 +137,9 @@ const waitForRecord = async (run: SpawnedRun, context: StartRunContext): Promise
 
 /** The last line the script printed since the start, which is where a Python that cannot begin says why. */
 const lastPrintedLine = (logPath: string, offset: number): string => {
-  const printed = existsSync(logPath) ? readFileSync(logPath).subarray(offset).toString('utf8') : '';
+  const printed = existsSync(logPath)
+    ? readFileSync(logPath).subarray(offset).toString('utf8')
+    : '';
   const line = printed.trimEnd().split('\n').at(-1)?.trim() ?? '';
   return line === '' ? 'it printed nothing' : line.slice(-MAX_RUN_LOG_CHARS);
 };
@@ -134,15 +148,30 @@ const lastPrintedLine = (logPath: string, offset: number): string => {
 export const startRun = async (context: StartRunContext): Promise<StartRunResult> => {
   if ((await statusNow(context)).state === 'running') return { kind: 'conflict' };
   if (context.crawl.token === undefined || context.crawl.token === '') {
-    return { kind: 'failed', message: `The dashboard has no crawl token, so the shortlist could not report back. Set ${CRAWL_TOKEN_VARIABLE} in .env.` };
+    return {
+      kind: 'failed',
+      message: `The dashboard has no crawl token, so the shortlist could not report back. Set ${CRAWL_TOKEN_VARIABLE} in .env.`,
+    };
   }
 
   mkdirSync(dirname(context.logPath), { recursive: true });
   const logOffset = fileSize(context.logPath);
-  const environment = { [CRAWL_SERVER_VARIABLE]: context.crawl.server, [CRAWL_TOKEN_VARIABLE]: context.crawl.token };
-  const run = context.spawner({ command: context.pythonPath, args: [scriptPath], cwd: DASHBOARD_DIR, environment, logPath: context.logPath });
+  const environment = {
+    [CRAWL_SERVER_VARIABLE]: context.crawl.server,
+    [CRAWL_TOKEN_VARIABLE]: context.crawl.token,
+  };
+  const run = context.spawner({
+    command: context.pythonPath,
+    args: [scriptPath],
+    cwd: DASHBOARD_DIR,
+    environment,
+    logPath: context.logPath,
+  });
   if ((await waitForRecord(run, context)) === 'ended') {
-    return { kind: 'failed', message: `The script ended at once: ${lastPrintedLine(context.logPath, logOffset)}.` };
+    return {
+      kind: 'failed',
+      message: `The script ended at once: ${lastPrintedLine(context.logPath, logOffset)}.`,
+    };
   }
   return { kind: 'started', status: await statusNow(context) };
 };

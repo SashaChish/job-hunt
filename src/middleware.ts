@@ -19,9 +19,11 @@ const noticePage = (message: string): string => `<!doctype html>
 </html>
 `;
 
-const asksForPage = (request: Request): boolean => request.headers.get('accept')?.includes('text/html') ?? false;
+const asksForPage = (request: Request): boolean =>
+  request.headers.get('accept')?.includes('text/html') ?? false;
 
-const isRenderedWhileSent = (response: Response): boolean => response.body !== null && response.headers.get('content-type')?.includes('text/html') === true;
+const isRenderedWhileSent = (response: Response): boolean =>
+  response.body !== null && response.headers.get('content-type')?.includes('text/html') === true;
 
 /**
  * A page is rendered while its answer is already on its way, so an error inside a screen would come after the
@@ -36,12 +38,17 @@ const renderedToTheEnd = async (response: Response): Promise<Response> => {
  * Answers a request whose database cannot be used with one sentence that names the command that helps, instead of
  * a broken page: a page for a browser, JSON for a call from the dashboard. Any other error is left to Astro.
  */
-export const onRequest = async ({ request }: Pick<APIContext, 'request'>, next: MiddlewareNext): Promise<Response> => {
+export const onRequest = async (
+  { request }: Pick<APIContext, 'request'>,
+  next: MiddlewareNext,
+): Promise<Response> => {
   try {
     return await renderedToTheEnd(await next());
   } catch (error) {
     const message = describeUnavailableDatabase(error);
     if (message === null) throw error;
-    return asksForPage(request) ? new Response(noticePage(message), { status: 503, headers: HTML_HEADERS }) : jsonResponse({ message }, 503);
+    return asksForPage(request)
+      ? new Response(noticePage(message), { status: 503, headers: HTML_HEADERS })
+      : jsonResponse({ message }, 503);
   }
 };

@@ -4,17 +4,41 @@ import { makeApplication, makeDay, makeMatch } from '@/core/schemas/dayFixture';
 import { toApplicationItems } from './applicationItems';
 import { splitByState, statusGroupId } from './statusGroups';
 
-const savedLongAgo = makeMatch({ title: 'Saved long ago', identity: { company: 'longago', tokens: ['frontend'], levels: ['senior'] } });
-const savedYesterday = makeMatch({ title: 'Saved yesterday', identity: { company: 'yesterday', tokens: ['frontend'], levels: ['senior'] } });
-const applied = makeMatch({ title: 'Applied', identity: { company: 'applied', tokens: ['frontend'], levels: ['senior'] } });
-const rejected = makeMatch({ title: 'Rejected', identity: { company: 'rejected', tokens: ['frontend'], levels: ['senior'] } });
-const unreviewed = makeMatch({ title: 'Unreviewed', identity: { company: 'unreviewed', tokens: ['frontend'], levels: ['senior'] } });
-const roles = collectRoles([makeDay({ matches: [savedLongAgo, savedYesterday, applied, rejected, unreviewed] })]);
+const savedLongAgo = makeMatch({
+  title: 'Saved long ago',
+  identity: { company: 'longago', tokens: ['frontend'], levels: ['senior'] },
+});
+const savedYesterday = makeMatch({
+  title: 'Saved yesterday',
+  identity: { company: 'yesterday', tokens: ['frontend'], levels: ['senior'] },
+});
+const applied = makeMatch({
+  title: 'Applied',
+  identity: { company: 'applied', tokens: ['frontend'], levels: ['senior'] },
+});
+const rejected = makeMatch({
+  title: 'Rejected',
+  identity: { company: 'rejected', tokens: ['frontend'], levels: ['senior'] },
+});
+const unreviewed = makeMatch({
+  title: 'Unreviewed',
+  identity: { company: 'unreviewed', tokens: ['frontend'], levels: ['senior'] },
+});
+const roles = collectRoles([
+  makeDay({ matches: [savedLongAgo, savedYesterday, applied, rejected, unreviewed] }),
+]);
 const items = toApplicationItems(roles);
-const keyOf = (title: string): string => roles.find((role) => role.match.title === title)?.key ?? '';
+const keyOf = (title: string): string =>
+  roles.find((role) => role.match.title === title)?.key ?? '';
 const applications = {
-  [keyOf('Saved long ago')]: makeApplication({ status: 'saved', since: '2026-11-01T10:00:00.000Z' }),
-  [keyOf('Saved yesterday')]: makeApplication({ status: 'saved', since: '2026-12-14T10:00:00.000Z' }),
+  [keyOf('Saved long ago')]: makeApplication({
+    status: 'saved',
+    since: '2026-11-01T10:00:00.000Z',
+  }),
+  [keyOf('Saved yesterday')]: makeApplication({
+    status: 'saved',
+    since: '2026-12-14T10:00:00.000Z',
+  }),
   [keyOf('Applied')]: makeApplication({ status: 'applied' }),
   [keyOf('Rejected')]: makeApplication({ status: 'rejected' }),
 };
@@ -35,7 +59,9 @@ describe('splitByState', () => {
 
   it('leaves out statuses without roles and roles without a status', () => {
     const { open, closed } = splitByState(items, applications);
-    const titles = [...open, ...closed].flatMap(({ items: groupItems }) => groupItems.map(({ title }) => title));
+    const titles = [...open, ...closed].flatMap(({ items: groupItems }) =>
+      groupItems.map(({ title }) => title),
+    );
 
     expect(titles).not.toContain('Unreviewed');
     expect(titles).toHaveLength(4);

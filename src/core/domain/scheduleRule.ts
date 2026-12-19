@@ -3,7 +3,15 @@ const formatters = new Map<string, Intl.DateTimeFormat>();
 const formatterIn = (timeZone: string): Intl.DateTimeFormat => {
   let formatter = formatters.get(timeZone);
   if (formatter === undefined) {
-    formatter = new Intl.DateTimeFormat('en-GB', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    formatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
     formatters.set(timeZone, formatter);
   }
   return formatter;
@@ -11,8 +19,15 @@ const formatterIn = (timeZone: string): Intl.DateTimeFormat => {
 
 /** The calendar day and the clock time a moment has in a time zone, as "YYYY-MM-DD" and "HH:MM". */
 export const localParts = (moment: Date, timeZone: string): { date: string; time: string } => {
-  const parts = Object.fromEntries(formatterIn(timeZone).formatToParts(moment).map(({ type, value }): [string, string] => [type, value]));
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+  const parts = Object.fromEntries(
+    formatterIn(timeZone)
+      .formatToParts(moment)
+      .map(({ type, value }): [string, string] => [type, value]),
+  );
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    time: `${parts.hour}:${parts.minute}`,
+  };
 };
 
 /** The moment at which a calendar day reaches a clock time in a time zone. */
@@ -33,7 +48,8 @@ export const momentOf = (date: string, time: string, timeZone: string): Date => 
 };
 
 /** When the crawl of the day is due: the moment the clock of the schedule reaches its time. */
-export const dueMoment = (now: Date, time: string, timeZone: string): Date => momentOf(localParts(now, timeZone).date, time, timeZone);
+export const dueMoment = (now: Date, time: string, timeZone: string): Date =>
+  momentOf(localParts(now, timeZone).date, time, timeZone);
 
 export interface DueCheck {
   readonly isEnabled: boolean;
@@ -48,7 +64,10 @@ export interface DueCheck {
  * A crawl is due when the schedule is on, the time has come, and no crawl has started since then today. So a
  * dashboard that was not running at the time starts the crawl when it is back.
  */
-export const isCrawlDue = ({ isEnabled, time, lastStartedAt, timeZone }: DueCheck, now: Date): boolean => {
+export const isCrawlDue = (
+  { isEnabled, time, lastStartedAt, timeZone }: DueCheck,
+  now: Date,
+): boolean => {
   const due = dueMoment(now, time, timeZone);
   if (!isEnabled || now < due) return false;
   return lastStartedAt === null || lastStartedAt < due;

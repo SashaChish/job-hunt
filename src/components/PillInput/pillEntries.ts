@@ -11,10 +11,17 @@ const ENTRY_SEPARATORS = /[\n,;]+/;
 
 /** The entries in a typed or pasted text: split at line breaks, commas and semicolons, trimmed, without the empty ones. */
 export const splitEntries = (text: string): string[] =>
-  text.split(ENTRY_SEPARATORS).map((entry) => entry.trim()).filter((entry) => entry !== '');
+  text
+    .split(ENTRY_SEPARATORS)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
 
 /** The entries of a text that the list does not hold yet, and those it holds already. */
-export const mergeEntries = (existing: readonly string[], text: string, maxLength?: number): MergedEntries => {
+export const mergeEntries = (
+  existing: readonly string[],
+  text: string,
+  maxLength?: number,
+): MergedEntries => {
   const known = new Set(existing);
   const entries: string[] = [];
   const duplicates: string[] = [];

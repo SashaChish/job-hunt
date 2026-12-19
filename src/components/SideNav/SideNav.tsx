@@ -116,14 +116,37 @@ export const SideNav = ({ section, initialIsOpen }: SideNavProps) => {
         title={toggleLabel}
         onClick={handleToggle}
       >
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
           <rect x="2.75" y="4.25" width="14.5" height="11.5" rx="2" />
           <path d="M7.75 4.25v11.5" />
-          <rect className="side-nav-toggle-fill" x="4.5" y="6" width="2" height="8.5" rx="1" fill="currentColor" stroke="none" />
+          <rect
+            className="side-nav-toggle-fill"
+            x="4.5"
+            y="6"
+            width="2"
+            height="8.5"
+            rx="1"
+            fill="currentColor"
+            stroke="none"
+          />
         </svg>
       </button>
       {isOpen && (
-        <button type="button" className="side-nav-scrim" aria-label={toggleLabel} onClick={handleScrimClick} />
+        <button
+          type="button"
+          className="side-nav-scrim"
+          aria-label={toggleLabel}
+          onClick={handleScrimClick}
+        />
       )}
       <nav id={NAV_ID} className={navClassName} aria-label="Main">
         <div className="side-nav-inner">

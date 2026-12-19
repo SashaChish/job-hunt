@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { applicationSchema, statusChangeSchema } from './applicationSchema';
 
-const validChange = { key: 'netguru|frontend nextjs react|senior', status: 'applied', note: 'sent' };
+const validChange = {
+  key: 'netguru|frontend nextjs react|senior',
+  status: 'applied',
+  note: 'sent',
+};
 
 describe('statusChangeSchema', () => {
   it('accepts a change for a role key with a known status', () => {
     expect(statusChangeSchema.safeParse(validChange).success).toBe(true);
     expect(statusChangeSchema.safeParse({ ...validChange, status: null }).success).toBe(true);
-    expect(statusChangeSchema.safeParse({ ...validChange, status: 'not-interested' }).success).toBe(true);
-    expect(statusChangeSchema.safeParse({ key: 'epam|.net react|lead', status: 'saved' }).success).toBe(true);
+    expect(statusChangeSchema.safeParse({ ...validChange, status: 'not-interested' }).success).toBe(
+      true,
+    );
+    expect(
+      statusChangeSchema.safeParse({ key: 'epam|.net react|lead', status: 'saved' }).success,
+    ).toBe(true);
   });
 
   it('refuses a status outside the list', () => {
@@ -17,20 +25,30 @@ describe('statusChangeSchema', () => {
   });
 
   it('refuses a key with characters roleKey() cannot produce', () => {
-    expect(statusChangeSchema.safeParse({ ...validChange, key: '../data/applications.json' }).success).toBe(false);
+    expect(
+      statusChangeSchema.safeParse({ ...validChange, key: '../data/applications.json' }).success,
+    ).toBe(false);
     expect(statusChangeSchema.safeParse({ ...validChange, key: '' }).success).toBe(false);
-    expect(statusChangeSchema.safeParse({ ...validChange, key: 'a'.repeat(301) }).success).toBe(false);
+    expect(statusChangeSchema.safeParse({ ...validChange, key: 'a'.repeat(301) }).success).toBe(
+      false,
+    );
   });
 
   it('refuses a long note', () => {
-    expect(statusChangeSchema.safeParse({ ...validChange, note: 'a'.repeat(501) }).success).toBe(false);
+    expect(statusChangeSchema.safeParse({ ...validChange, note: 'a'.repeat(501) }).success).toBe(
+      false,
+    );
     expect(statusChangeSchema.safeParse({ ...validChange, note: 42 }).success).toBe(false);
   });
 });
 
 describe('applicationSchema', () => {
   it('reads an entry without a date, as written before statuses were dated', () => {
-    const parsed = applicationSchema.parse({ status: 'saved', note: '', updated: '2026-12-10T10:00:00.000Z' });
+    const parsed = applicationSchema.parse({
+      status: 'saved',
+      note: '',
+      updated: '2026-12-10T10:00:00.000Z',
+    });
 
     expect(parsed.since).toBeUndefined();
   });

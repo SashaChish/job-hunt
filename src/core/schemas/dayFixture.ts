@@ -25,7 +25,16 @@ export const makeDay = (overrides: Partial<Day> = {}): Day => ({
   date: '2026-12-15',
   first_run: false,
   matches: [makeMatch()],
-  rejected: [{ source: 'Ashby', title: 'Mid Frontend Engineer', company: 'Trading212', contracts: [], reason: 'level is Mid', url: 'https://example.com/mid' }],
+  rejected: [
+    {
+      source: 'Ashby',
+      title: 'Mid Frontend Engineer',
+      company: 'Trading212',
+      contracts: [],
+      reason: 'level is Mid',
+      url: 'https://example.com/mid',
+    },
+  ],
   other_titles: 10,
   checked: 100,
   boards: [{ name: 'JustJoin.it', listings: 50, fresh: 9, notes: [] }],
@@ -53,18 +62,49 @@ export const makeRunRecord = (overrides: Partial<RunRecord> = {}): RunRecord => 
 });
 
 /** The search rules with every key the Settings page edits and a few of the keys it leaves alone. */
-export const makeScriptConfig = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
-  nofluffjobs: { search_url: 'https://nofluffjobs.com/pl', max_result_pages: 5, categories: ['frontend'] },
-  justjoin: { api_url: 'https://justjoin.it/api/candidate-api/offers', categories: ['javascript'], lookback_days: 10 },
+export const makeScriptConfig = (
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> => ({
+  nofluffjobs: {
+    search_url: 'https://nofluffjobs.com/pl',
+    max_result_pages: 5,
+    categories: ['frontend'],
+  },
+  justjoin: {
+    api_url: 'https://justjoin.it/api/candidate-api/offers',
+    categories: ['javascript'],
+    lookback_days: 10,
+  },
   onlyfrontendjobs: { feed_url: 'https://www.onlyfrontendjobs.com/feed.xml' },
-  solidjobs: { api_url: 'https://solid.jobs/public-api/offers/IT', category: 'Developer', page_size: 500 },
-  bulldogjob: { listing_url: 'https://bulldogjob.pl/companies/jobs/s', levels: ['senior', 'lead'], page_size: 50 },
-  pracuj: { search_url: 'https://www.pracuj.pl/praca', keywords: ['senior frontend'], page_size: 50 },
-  theprotocol: { search_url: 'https://theprotocol.it/praca', keywords: ['frontend developer'], max_pages: 4 },
+  solidjobs: {
+    api_url: 'https://solid.jobs/public-api/offers/IT',
+    category: 'Developer',
+    page_size: 500,
+  },
+  bulldogjob: {
+    listing_url: 'https://bulldogjob.pl/companies/jobs/s',
+    levels: ['senior', 'lead'],
+    page_size: 50,
+  },
+  pracuj: {
+    search_url: 'https://www.pracuj.pl/praca',
+    keywords: ['senior frontend'],
+    page_size: 50,
+  },
+  theprotocol: {
+    search_url: 'https://theprotocol.it/praca',
+    keywords: ['frontend developer'],
+    max_pages: 4,
+  },
   luxoft: { listing_url: 'https://career.luxoft.com/jobs', keywords: ['React'], page_size: 100 },
   eligible_location_words: ['poland', 'europe', 'worldwide'],
   max_posting_age_days: 10,
-  career_pages: { greenhouse: { api_url: 'https://boards-api.greenhouse.io/v1/boards', companies: { boxinc: 'Box' } } },
+  career_pages: {
+    greenhouse: {
+      api_url: 'https://boards-api.greenhouse.io/v1/boards',
+      companies: { boxinc: 'Box' },
+    },
+  },
   exchange_rates_url: 'https://api.nbp.pl/api/exchangerates/tables/a/?format=json',
   seniorities: ['Senior', 'Lead', 'Expert'],
   senior_title_words: ['senior', 'lead'],

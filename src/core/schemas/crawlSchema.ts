@@ -4,11 +4,23 @@ import { matchSchema, rejectedSchema } from './daySchema';
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const COUNT = z.number().int().nonnegative();
 
-const boardSchema = z.object({ name: z.string(), listings: COUNT, fresh: COUNT, notes: z.array(z.string()) });
-const identitySchema = z.object({ company: z.string(), tokens: z.array(z.string()), levels: z.array(z.string()) });
+const boardSchema = z.object({
+  name: z.string(),
+  listings: COUNT,
+  fresh: COUNT,
+  notes: z.array(z.string()),
+});
+const identitySchema = z.object({
+  company: z.string(),
+  tokens: z.array(z.string()),
+  levels: z.array(z.string()),
+});
 
 /** What the script sends when it starts: its pid, so the dashboard can tell its process, and the day of its run. */
-export const crawlStartRequestSchema = z.object({ pid: z.number().int().positive(), day: z.string().regex(DATE_PATTERN) });
+export const crawlStartRequestSchema = z.object({
+  pid: z.number().int().positive(),
+  day: z.string().regex(DATE_PATTERN),
+});
 export type CrawlStartRequest = z.infer<typeof crawlStartRequestSchema>;
 
 /** What the script sends when it is done. A run that stopped before it found anything sends only how it ended. */
@@ -27,7 +39,10 @@ export const crawlResultRequestSchema = z.object({
       matches: z.array(matchSchema),
       rejected: z.array(rejectedSchema),
       /** The postings judged in this run. */
-      postings: z.object({ listed: z.array(z.string()), dismissed: z.record(z.string(), z.string()) }),
+      postings: z.object({
+        listed: z.array(z.string()),
+        dismissed: z.record(z.string(), z.string()),
+      }),
       reportedRoles: z.array(identitySchema),
     })
     .optional(),

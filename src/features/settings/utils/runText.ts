@@ -10,10 +10,12 @@ export interface RunHistoryRow {
   readonly detail: string;
 }
 
-const clock = (moment: string): string => new Date(moment).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const clock = (moment: string): string =>
+  new Date(moment).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 /** "today at 13:56", "yesterday at 09:00", "3 days ago at 09:00". */
-export const formatRunMoment = (moment: string, now: Date): string => `${formatTimeAgo(daysSince(moment, now))} at ${clock(moment)}`;
+export const formatRunMoment = (moment: string, now: Date): string =>
+  `${formatTimeAgo(daysSince(moment, now))} at ${clock(moment)}`;
 
 export const formatDuration = (milliseconds: number): string => {
   const seconds = Math.max(0, Math.round(milliseconds / 1000));
@@ -23,10 +25,14 @@ export const formatDuration = (milliseconds: number): string => {
   return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
 };
 
-const sentence = (detail: string): string => (detail === '' || detail.endsWith('.') ? detail : `${detail}.`);
+const sentence = (detail: string): string =>
+  detail === '' || detail.endsWith('.') ? detail : `${detail}.`;
 
 /** The Snackbar for a run that ended while the page was following it. Null for a state that is not an ending. */
-export const runEndedNotice = (status: RunStatus, onRunAgain: () => void): SnackbarMessage | null => {
+export const runEndedNotice = (
+  status: RunStatus,
+  onRunAgain: () => void,
+): SnackbarMessage | null => {
   const run = status.runs[0];
   const detail = run === undefined ? '' : sentence(run.detail);
   switch (status.state) {

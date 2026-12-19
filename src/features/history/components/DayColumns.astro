@@ -18,12 +18,17 @@ interface Props {
 
 const { title, dates, series } = Astro.props;
 
-const widestValue = Math.max(0, ...series.flatMap((item) => item.values.map((value) => value ?? 0)));
+const widestValue = Math.max(
+  0,
+  ...series.flatMap((item) => item.values.map((value) => value ?? 0)),
+);
 const maximum = axisMax(widestValue);
 const ticks = axisTicks(maximum);
 
 const widestDateIndex = series[0]?.values.findIndex((value) => value === widestValue) ?? -1;
-const labelledSeriesIndex = series.findIndex((item) => item.values[widestDateIndex] === widestValue);
+const labelledSeriesIndex = series.findIndex(
+  (item) => item.values[widestDateIndex] === widestValue,
+);
 const isLabelled = (dateIndex: number, seriesIndex: number): boolean =>
   widestValue > 0 && dateIndex === widestDateIndex && seriesIndex === labelledSeriesIndex;
 
@@ -32,7 +37,10 @@ const hasLabel = (date: string, dateIndex: number): boolean =>
   dateIndex === 0 || dateIndex === lastDateIndex || dayOfMonth(date) % 5 === 0;
 
 const tooltipFor = (date: string, dateIndex: number): string =>
-  [formatShortDate(date), ...series.map((item) => `${item.values[dateIndex] ?? '–'} ${item.name}`)].join('|');
+  [
+    formatShortDate(date),
+    ...series.map((item) => `${item.values[dateIndex] ?? '–'} ${item.name}`),
+  ].join('|');
 
 const percent = (value: number): string => `${(value / maximum) * 100}%`;
 ---
@@ -40,50 +48,65 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
 <figure class="chart">
   <div class="chart-head">
     <h3>{title}</h3>
-    {
-      series.length > 1 && (
-        <ul class="legend">
-          {series.map((item, seriesIndex) => (
-            <li>
-              <span class={`swatch series-${seriesIndex + 1}`} />
-              {item.name}
-            </li>
-          ))}
-        </ul>
-      )
-    }
+    {series.length > 1 && (
+      <ul class="legend">
+        {series.map((item, seriesIndex) => (
+          <li>
+            <span class={`swatch series-${seriesIndex + 1}`} />
+            {item.name}
+          </li>
+        ))}
+      </ul>
+    )}
   </div>
 
   <div class="plot">
     <div class="bands">
-      {ticks.map((tick) => <span class="gridline" style={`--pos:${percent(tick)}`} />)}
-      {ticks.map((tick) => <span class="tick" style={`--pos:${percent(tick)}`}>{formatTick(tick)}</span>)}
-      {
-        dates.map((date, dateIndex) => (
-          <a
-            class="band"
-            href={ROUTES.day(date)}
-            data-tooltip={tooltipFor(date, dateIndex)}
-            aria-label={tooltipFor(date, dateIndex).replaceAll('|', ', ')}
-          >
-            <span class={`columns ${series.length > 1 ? 'with-gap' : ''}`}>
-              {series.map((item, seriesIndex) => {
-                const value = item.values[dateIndex];
-                return value !== null && <span class={`bar series-${seriesIndex + 1}`} style={`--share:${value / maximum}`} />;
-              })}
-            </span>
+      {ticks.map((tick) => (
+        <span class="gridline" style={`--pos:${percent(tick)}`} />
+      ))}
+      {ticks.map((tick) => (
+        <span class="tick" style={`--pos:${percent(tick)}`}>
+          {formatTick(tick)}
+        </span>
+      ))}
+      {dates.map((date, dateIndex) => (
+        <a
+          class="band"
+          href={ROUTES.day(date)}
+          data-tooltip={tooltipFor(date, dateIndex)}
+          aria-label={tooltipFor(date, dateIndex).replaceAll('|', ', ')}
+        >
+          <span class={`columns ${series.length > 1 ? 'with-gap' : ''}`}>
             {series.map((item, seriesIndex) => {
-              const value = item.values[dateIndex] ?? 0;
-              return isLabelled(dateIndex, seriesIndex) && (
-                <span class="cap-label" style={`--top:${value / maximum}`}>{value}</span>
+              const value = item.values[dateIndex];
+              return (
+                value !== null && (
+                  <span
+                    class={`bar series-${seriesIndex + 1}`}
+                    style={`--share:${value / maximum}`}
+                  />
+                )
               );
             })}
-          </a>
-        ))
-      }
+          </span>
+          {series.map((item, seriesIndex) => {
+            const value = item.values[dateIndex] ?? 0;
+            return (
+              isLabelled(dateIndex, seriesIndex) && (
+                <span class="cap-label" style={`--top:${value / maximum}`}>
+                  {value}
+                </span>
+              )
+            );
+          })}
+        </a>
+      ))}
     </div>
     <div class="x-labels">
-      {dates.map((date, dateIndex) => <span>{hasLabel(date, dateIndex) ? formatShortDate(date) : ''}</span>)}
+      {dates.map((date, dateIndex) => (
+        <span>{hasLabel(date, dateIndex) ? formatShortDate(date) : ''}</span>
+      ))}
     </div>
   </div>
 
@@ -93,20 +116,22 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
       <thead>
         <tr>
           <th scope="col">Day</th>
-          {series.map((item) => <th scope="col" class="num">{item.name}</th>)}
+          {series.map((item) => (
+            <th scope="col" class="num">
+              {item.name}
+            </th>
+          ))}
         </tr>
       </thead>
       <tbody>
-        {
-          dates.map((date, dateIndex) => (
-            <tr>
-              <td>{formatLongDate(date)}</td>
-              {series.map((item) => (
-                <td class="num">{item.values[dateIndex] ?? '–'}</td>
-              ))}
-            </tr>
-          ))
-        }
+        {dates.map((date, dateIndex) => (
+          <tr>
+            <td>{formatLongDate(date)}</td>
+            {series.map((item) => (
+              <td class="num">{item.values[dateIndex] ?? '–'}</td>
+            ))}
+          </tr>
+        ))}
       </tbody>
     </table>
   </details>

@@ -19,18 +19,53 @@ export const RuleFieldInput = ({ field, value, isDisabled, onChange }: RuleField
   switch (field.kind) {
     case 'stringList':
       return (
-        <PillInput label={field.label} values={toStringList(value)} isDisabled={isDisabled} maxLength={MAX_RULE_ENTRY_LENGTH} onChange={onChange} />
+        <PillInput
+          label={field.label}
+          values={toStringList(value)}
+          isDisabled={isDisabled}
+          maxLength={MAX_RULE_ENTRY_LENGTH}
+          onChange={onChange}
+        />
       );
     case 'boards':
-      return <BoardsInput label={field.label} disabledBoards={toStringList(value)} isDisabled={isDisabled} onChange={onChange} />;
+      return (
+        <BoardsInput
+          label={field.label}
+          disabledBoards={toStringList(value)}
+          isDisabled={isDisabled}
+          onChange={onChange}
+        />
+      );
     case 'text':
-      return <TextField label={field.label} value={toText(value)} isDisabled={isDisabled} onChange={onChange} />;
+      return (
+        <TextField
+          label={field.label}
+          value={toText(value)}
+          isDisabled={isDisabled}
+          onChange={onChange}
+        />
+      );
     case 'number': {
       const amount = toNumber(value);
-      return <NumberField label={field.label} value={Number.isNaN(amount) ? null : amount} min={0} isDisabled={isDisabled} onChange={onChange} />;
+      return (
+        <NumberField
+          label={field.label}
+          value={Number.isNaN(amount) ? null : amount}
+          min={0}
+          isDisabled={isDisabled}
+          onChange={onChange}
+        />
+      );
     }
     case 'checkbox':
-      return <Checkbox label={field.label} isChecked={toBoolean(value)} isDisabled={isDisabled} onChange={onChange} />;
+      return (
+        <Checkbox
+          label={field.label}
+          isChecked={toBoolean(value)}
+          isDisabled={isDisabled}
+          onChange={onChange}
+        />
+      );
     default: {
       const unhandled: never = field.kind;
       throw new Error(`Unknown field kind: ${unhandled}`);

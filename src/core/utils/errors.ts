@@ -15,4 +15,5 @@ export const describeIssue = (error: z.ZodError): string => {
 };
 
 /** What is wrong with a value that was not in the expected shape: the first problem Zod found, or the first line of another error. */
-export const describeProblem = (error: unknown): string => (error instanceof z.ZodError ? describeIssue(error) : describeError(error));
+export const describeProblem = (error: unknown): string =>
+  error instanceof z.ZodError ? describeIssue(error) : describeError(error);

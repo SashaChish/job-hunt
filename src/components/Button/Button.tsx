@@ -11,8 +11,21 @@ interface ButtonProps {
   onClick?: () => void;
 }
 
-export const Button = ({ children, type, variant = 'default', isDisabled, ariaLabel, onClick }: ButtonProps) => (
-  <button type={type} className={variant === 'quiet' ? 'button button-quiet' : 'button'} disabled={isDisabled} aria-label={ariaLabel} onClick={onClick}>
+export const Button = ({
+  children,
+  type,
+  variant = 'default',
+  isDisabled,
+  ariaLabel,
+  onClick,
+}: ButtonProps) => (
+  <button
+    type={type}
+    className={variant === 'quiet' ? 'button button-quiet' : 'button'}
+    disabled={isDisabled}
+    aria-label={ariaLabel}
+    onClick={onClick}
+  >
     {children}
   </button>
 );

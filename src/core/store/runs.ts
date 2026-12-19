@@ -29,7 +29,11 @@ const toRunRecord = ({ started_at, pid, ended_at, outcome, detail }: RunRow): Ru
 });
 
 /** The latest records of the crawls, at most `limit`, newest first. The records the import made are left out. */
-export const readLatestRuns = async (db: Queryable, userId: string, limit: number): Promise<Runs> => {
+export const readLatestRuns = async (
+  db: Queryable,
+  userId: string,
+  limit: number,
+): Promise<Runs> => {
   const { rows } = await db.query(
     'select started_at, pid, ended_at, outcome, detail from runs where user_id = $1 and kind = $2 and pid is not null order by started_at desc, id desc limit $3',
     [userId, 'crawl', limit],
@@ -37,12 +41,19 @@ export const readLatestRuns = async (db: Queryable, userId: string, limit: numbe
   try {
     return { runs: z.array(runRowSchema).parse(rows).map(toRunRecord), problem: null };
   } catch (error) {
-    return { runs: [], problem: `The run records are not in the expected shape (${describeProblem(error)})` };
+    return {
+      runs: [],
+      problem: `The run records are not in the expected shape (${describeProblem(error)})`,
+    };
   }
 };
 
 /** Whether a crawl of this person is open under a pid: the record the script makes when it starts. */
-export const hasOpenRun = async (db: Queryable, userId: string, pid: number | undefined): Promise<boolean> => {
+export const hasOpenRun = async (
+  db: Queryable,
+  userId: string,
+  pid: number | undefined,
+): Promise<boolean> => {
   if (pid === undefined) return false;
   const { rows } = await db.query<{ open: boolean }>(
     'select exists(select 1 from runs where user_id = $1 and pid = $2 and outcome = $3) as open',

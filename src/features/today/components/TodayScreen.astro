@@ -11,10 +11,18 @@ import RunNotices from './RunNotices.astro';
 import { runNotices } from '@/features/today/utils/runNotices';
 import { summarizeToday } from '@/features/today/utils/todaySummary';
 
-const { days, roles, applications, applicationsProblem, unreadableDays } = await loadDashboardData(appDatabase(), currentUserId());
+const { days, roles, applications, applicationsProblem, unreadableDays } = await loadDashboardData(
+  appDatabase(),
+  currentUserId(),
+);
 const latest = days[0];
 const summary = summarizeToday({ roles, applications, latestDate: latest?.date });
-const notices = runNotices({ latest, unreadableDays, applicationsProblem, today: todayLocalDate() });
+const notices = runNotices({
+  latest,
+  unreadableDays,
+  applicationsProblem,
+  today: todayLocalDate(),
+});
 
 const isAllFromLatestRun = summary.fromLatestRun === summary.toReview.length;
 const reviewNote = isAllFromLatestRun
@@ -30,28 +38,34 @@ const reviewNote = isAllFromLatestRun
         ? `Last run ${formatDayDate(latest.date)} at ${latest.updated}. ${latest.checked} new postings checked.`
         : 'No run has been recorded yet.'}
     </p>
-    {
-      latest !== undefined && (
-        <ul class="page-nav">
-          <li>
-            <a href={ROUTES.day(latest.date)}>Full report of the last run</a>
-          </li>
-        </ul>
-      )
-    }
+    {latest !== undefined && (
+      <ul class="page-nav">
+        <li>
+          <a href={ROUTES.day(latest.date)}>Full report of the last run</a>
+        </li>
+      </ul>
+    )}
   </div>
 
   <RunNotices notices={notices} />
 
   <section class="card">
-    <h2>To review<span class="count">{summary.toReview.length}</span></h2>
-    {summary.toReview.length === 0 ? <p class="section-note">Nothing to review. New matches of the next run will appear here.</p> : <p class="section-note">{reviewNote}</p>}
-    {
-      summary.toReview.map(({ key, match }) => (
-        <MatchCard match={match} roleKey={key} application={applications[key] ?? null} />
-      ))
-    }
+    <h2>
+      To review<span class="count">{summary.toReview.length}</span>
+    </h2>
+    {summary.toReview.length === 0 ? (
+      <p class="section-note">Nothing to review. New matches of the next run will appear here.</p>
+    ) : (
+      <p class="section-note">{reviewNote}</p>
+    )}
+    {summary.toReview.map(({ key, match }) => (
+      <MatchCard match={match} roleKey={key} application={applications[key] ?? null} />
+    ))}
   </section>
 
-  <ProgressSummary hasRoles={roles.length > 0} inProgress={summary.inProgress} waiting={summary.waiting} />
+  <ProgressSummary
+    hasRoles={roles.length > 0}
+    inProgress={summary.inProgress}
+    waiting={summary.waiting}
+  />
 </BaseLayout>

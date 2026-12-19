@@ -25,7 +25,9 @@ const { dates } = history;
     <DayColumns
       title="Filtered out per day"
       dates={dates}
-      series={[{ name: 'filtered out', values: history.valueOn(dates, ({ rejected }) => rejected) }]}
+      series={[
+        { name: 'filtered out', values: history.valueOn(dates, ({ rejected }) => rejected) },
+      ]}
     />
   </section>
   <section class="card">

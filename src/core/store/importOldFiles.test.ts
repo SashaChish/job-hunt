@@ -2,7 +2,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { makeApplication, makeDay, makeRunRecord, makeScriptConfig } from '@/core/schemas/dayFixture';
+import {
+  makeApplication,
+  makeDay,
+  makeRunRecord,
+  makeScriptConfig,
+} from '@/core/schemas/dayFixture';
 import { loadDashboardData } from './dashboardData';
 import { importOldFiles } from './importOldFiles';
 import { readOldFiles } from './oldFiles';
@@ -58,8 +63,21 @@ describe('importOldFiles', () => {
 
   const counted = async (): Promise<number[]> => {
     const counts: number[] = [];
-    for (const table of ['runs', 'run_boards', 'run_unread', 'matches', 'rejections', 'postings', 'reported_roles', 'applications', 'settings']) {
-      counts.push((await database.pool.query<{ n: number }>(`select count(*)::int as n from ${table}`)).rows[0].n);
+    for (const table of [
+      'runs',
+      'run_boards',
+      'run_unread',
+      'matches',
+      'rejections',
+      'postings',
+      'reported_roles',
+      'applications',
+      'settings',
+    ]) {
+      counts.push(
+        (await database.pool.query<{ n: number }>(`select count(*)::int as n from ${table}`))
+          .rows[0].n,
+      );
     }
     return counts;
   };
@@ -67,15 +85,35 @@ describe('importOldFiles', () => {
   beforeEach(async () => {
     await emptyTables(database.pool);
     folder = mkdtempSync(join(tmpdir(), 'import-'));
-    write('data/applications.json', { 'netguru|frontend react|senior': { status: 'applied', note: 'call on Friday', updated: '2026-12-15T10:00:00.000Z' } });
+    write('data/applications.json', {
+      'netguru|frontend react|senior': {
+        status: 'applied',
+        note: 'call on Friday',
+        updated: '2026-12-15T10:00:00.000Z',
+      },
+    });
     write('settings/config.json', makeScriptConfig());
     write('state/runs.json', [
-      makeRunRecord({ started_at: '2026-12-15T13:54:10+01:00', ended_at: '2026-12-15T13:56:02+01:00' }),
-      makeRunRecord({ started_at: '2026-12-15T15:00:00+01:00', ended_at: '2026-12-15T15:10:00+01:00', pid: 5000 }),
+      makeRunRecord({
+        started_at: '2026-12-15T13:54:10+01:00',
+        ended_at: '2026-12-15T13:56:02+01:00',
+      }),
+      makeRunRecord({
+        started_at: '2026-12-15T15:00:00+01:00',
+        ended_at: '2026-12-15T15:10:00+01:00',
+        pid: 5000,
+      }),
     ]);
     write('state/seen.json', {
       postings: ['nfj:1'],
-      identities: [{ company: 'netguru', tokens: ['frontend', 'react'], levels: ['senior'], date: '2026-12-10' }],
+      identities: [
+        {
+          company: 'netguru',
+          tokens: ['frontend', 'react'],
+          levels: ['senior'],
+          date: '2026-12-10',
+        },
+      ],
       dismissed: { 'nfj:2': 'level is Mid' },
       report: makeDay(),
     });
@@ -92,14 +130,46 @@ describe('importOldFiles', () => {
 
     expect(result).toEqual({
       kind: 'imported',
-      counted: { days: 1, runs: 2, matches: 1, rejected: 1, postings: 2, reportedRoles: 1, applications: 1, settings: Object.keys(makeScriptConfig()).length },
+      counted: {
+        days: 1,
+        runs: 2,
+        matches: 1,
+        rejected: 1,
+        postings: 2,
+        reportedRoles: 1,
+        applications: 1,
+        settings: Object.keys(makeScriptConfig()).length,
+      },
     });
     const data = await loadDashboardData(database.pool, OWNER_ID);
     expect(data.days.map(({ date }) => date)).toEqual(['2026-12-15']);
-    expect(data.days[0]).toMatchObject({ matches: [makeDay().matches[0]], rejected: makeDay().rejected, updated: '15:10' });
-    expect(data.applications).toEqual({ 'netguru|frontend react|senior': makeApplication({ status: 'applied', note: 'call on Friday', since: undefined, updated: '2026-12-15T10:00:00.000Z' }) });
-    expect((await readRules(database.pool, OWNER_ID)).sections.find(({ id }) => id === 'salary')?.values).toEqual({ salary_min_monthly: 14000, mid_level_without_salary: true });
-    expect(await counted()).toEqual([3, 1, 1, 1, 1, 2, 1, 1, Object.keys(makeScriptConfig()).length]);
+    expect(data.days[0]).toMatchObject({
+      matches: [makeDay().matches[0]],
+      rejected: makeDay().rejected,
+      updated: '15:10',
+    });
+    expect(data.applications).toEqual({
+      'netguru|frontend react|senior': makeApplication({
+        status: 'applied',
+        note: 'call on Friday',
+        since: undefined,
+        updated: '2026-12-15T10:00:00.000Z',
+      }),
+    });
+    expect(
+      (await readRules(database.pool, OWNER_ID)).sections.find(({ id }) => id === 'salary')?.values,
+    ).toEqual({ salary_min_monthly: 14000, mid_level_without_salary: true });
+    expect(await counted()).toEqual([
+      3,
+      1,
+      1,
+      1,
+      1,
+      2,
+      1,
+      1,
+      Object.keys(makeScriptConfig()).length,
+    ]);
   });
 
   it('leaves the imported records out of the Run tab, and marks them and the day reports as brought in', async () => {
@@ -116,19 +186,26 @@ describe('importOldFiles', () => {
   it('times a day report by the runs of its day, or by the hour it was last updated', async () => {
     await importOldFiles(database.pool, OWNER_ID, files);
     write('search-result/2026-12-16.json', makeDay({ date: '2026-12-16', updated: '09:30' }));
-    const { rows: first } = await database.pool.query("select extract(epoch from ended_at - started_at)::int as seconds from runs where day = date '2026-12-15' and detail like 'imported%'");
+    const { rows: first } = await database.pool.query(
+      "select extract(epoch from ended_at - started_at)::int as seconds from runs where day = date '2026-12-15' and detail like 'imported%'",
+    );
 
     await emptyTables(database.pool);
     write('state/runs.json', []);
     await importOldFiles(database.pool, OWNER_ID, readOldFiles(folder));
-    const { rows } = await database.pool.query("select extract(epoch from ended_at - started_at)::int as seconds from runs where day = date '2026-12-16'");
+    const { rows } = await database.pool.query(
+      "select extract(epoch from ended_at - started_at)::int as seconds from runs where day = date '2026-12-16'",
+    );
 
     expect(first).toEqual([{ seconds: 4550 }]);
     expect(rows).toEqual([{ seconds: 0 }]);
   });
 
   it('refuses when the tables hold rows already, and writes nothing', async () => {
-    await database.pool.query('insert into applications (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, now(), now())', [OWNER_ID, 'other|role|senior', 'saved', '']);
+    await database.pool.query(
+      'insert into applications (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, now(), now())',
+      [OWNER_ID, 'other|role|senior', 'saved', ''],
+    );
     await importOldFiles(database.pool, OWNER_ID, files);
 
     const result = await importOldFiles(database.pool, OWNER_ID, files);
@@ -140,7 +217,9 @@ describe('importOldFiles', () => {
   it('writes nothing when a file is damaged', async () => {
     write('search-result/2026-12-16.json', { date: '2026-12-16', matches: 'none' });
 
-    await expect(importOldFiles(database.pool, OWNER_ID, readOldFiles(folder))).rejects.toThrow('2026-12-16.json is not in the expected shape');
+    await expect(importOldFiles(database.pool, OWNER_ID, readOldFiles(folder))).rejects.toThrow(
+      '2026-12-16.json is not in the expected shape',
+    );
     expect(await counted()).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 });

@@ -6,26 +6,61 @@ import type { Sort } from '@/features/search/types';
 import { filterRoles, matchesStatusFilter, nextSort, sortRoles } from './roleFilters';
 import { toListedRoleRows } from './searchRows';
 
-const noSalary = makeMatch({ title: 'No salary', identity: { company: 'nosalary', tokens: ['frontend'], levels: ['senior'] }, salary_from: null, contracts: [], work_mode: 'hybrid', cities: ['Kraków'] });
-const lowSalary = makeMatch({ title: 'Low salary', identity: { company: 'lowsalary', tokens: ['frontend'], levels: ['senior'] }, salary_from: 15000, contracts: ['B2B 15 000 PLN/mo'] });
-const highSalary = makeMatch({ title: 'High salary', identity: { company: 'highsalary', tokens: ['frontend'], levels: ['senior'] }, salary_from: 30000, contracts: ['B2B 30 000 PLN/mo'] });
-const roles = toListedRoleRows(collectRoles([makeDay({ matches: [noSalary, lowSalary, highSalary] })]));
+const noSalary = makeMatch({
+  title: 'No salary',
+  identity: { company: 'nosalary', tokens: ['frontend'], levels: ['senior'] },
+  salary_from: null,
+  contracts: [],
+  work_mode: 'hybrid',
+  cities: ['Kraków'],
+});
+const lowSalary = makeMatch({
+  title: 'Low salary',
+  identity: { company: 'lowsalary', tokens: ['frontend'], levels: ['senior'] },
+  salary_from: 15000,
+  contracts: ['B2B 15 000 PLN/mo'],
+});
+const highSalary = makeMatch({
+  title: 'High salary',
+  identity: { company: 'highsalary', tokens: ['frontend'], levels: ['senior'] },
+  salary_from: 30000,
+  contracts: ['B2B 30 000 PLN/mo'],
+});
+const roles = toListedRoleRows(
+  collectRoles([makeDay({ matches: [noSalary, lowSalary, highSalary] })]),
+);
 
 describe('sortRoles', () => {
   it('sorts by salary with a missing salary last, whichever way', () => {
     const ascending: Sort = { column: 'salary', direction: 'ascending' };
     const descending: Sort = { column: 'salary', direction: 'descending' };
 
-    expect(sortRoles(roles, ascending).map(({ title }) => title)).toEqual(['Low salary', 'High salary', 'No salary']);
-    expect(sortRoles(roles, descending).map(({ title }) => title)).toEqual(['High salary', 'Low salary', 'No salary']);
+    expect(sortRoles(roles, ascending).map(({ title }) => title)).toEqual([
+      'Low salary',
+      'High salary',
+      'No salary',
+    ]);
+    expect(sortRoles(roles, descending).map(({ title }) => title)).toEqual([
+      'High salary',
+      'Low salary',
+      'No salary',
+    ]);
   });
 
   it('sorts by title in both directions', () => {
     const ascending: Sort = { column: 'title', direction: 'ascending' };
     const descending: Sort = { column: 'title', direction: 'descending' };
 
-    expect(sortRoles(roles, ascending).map(({ title }) => title)).toEqual(['High salary', 'Low salary', 'No salary']);
-    expect(sortRoles(roles, descending).map(({ title }) => title)).toEqual(['No salary', 'Low salary', 'High salary']);
+    expect(sortRoles(roles, ascending).map(({ title }) => title)).toEqual([
+      'High salary',
+      'Low salary',
+      'No salary',
+    ]);
+    expect(sortRoles(roles, descending).map(({ title }) => title)).toEqual([
+      'No salary',
+      'Low salary',
+      'High salary',
+    ]);
   });
 });
 
@@ -35,7 +70,10 @@ describe('nextSort', () => {
 
     const ascendingSalary: Sort = { column: 'salary', direction: 'ascending' };
 
-    expect(nextSort(ascendingSalary, 'salary')).toEqual({ column: 'salary', direction: 'descending' });
+    expect(nextSort(ascendingSalary, 'salary')).toEqual({
+      column: 'salary',
+      direction: 'descending',
+    });
   });
 });
 
@@ -45,8 +83,12 @@ describe('filterRoles', () => {
   });
 
   it('narrows by words, board, and mode', () => {
-    expect(filterRoles(roles, { ...INITIAL_FILTERS, query: 'high' }, {}).map(({ title }) => title)).toEqual(['High salary']);
-    expect(filterRoles(roles, { ...INITIAL_FILTERS, mode: 'hybrid' }, {}).map(({ title }) => title)).toEqual(['No salary']);
+    expect(
+      filterRoles(roles, { ...INITIAL_FILTERS, query: 'high' }, {}).map(({ title }) => title),
+    ).toEqual(['High salary']);
+    expect(
+      filterRoles(roles, { ...INITIAL_FILTERS, mode: 'hybrid' }, {}).map(({ title }) => title),
+    ).toEqual(['No salary']);
     expect(filterRoles(roles, { ...INITIAL_FILTERS, board: 'No Fluff Jobs' }, {})).toEqual([]);
   });
 });

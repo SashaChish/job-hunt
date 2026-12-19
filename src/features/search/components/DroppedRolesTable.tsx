@@ -28,7 +28,15 @@ export const DroppedRolesTable = ({ rows, totalCount }: DroppedRolesTableProps) 
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <td className="wrap">{row.url ? <a href={row.url} target="_blank" rel="noopener noreferrer">{row.title}</a> : row.title}</td>
+                <td className="wrap">
+                  {row.url ? (
+                    <a href={row.url} target="_blank" rel="noopener noreferrer">
+                      {row.title}
+                    </a>
+                  ) : (
+                    row.title
+                  )}
+                </td>
                 <td>{row.company}</td>
                 <td>{row.reason}</td>
                 <td className="nowrap">
@@ -41,7 +49,8 @@ export const DroppedRolesTable = ({ rows, totalCount }: DroppedRolesTableProps) 
       </div>
       {hiddenCount > 0 && (
         <p className="section-note">
-          {REJECTED_SEARCH_LIMIT} of {totalCount} are shown. Add a word to the search to narrow them down.
+          {REJECTED_SEARCH_LIMIT} of {totalCount} are shown. Add a word to the search to narrow them
+          down.
         </p>
       )}
     </>

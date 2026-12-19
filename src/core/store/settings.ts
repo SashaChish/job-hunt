@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import type { Pool } from 'pg';
-import { RULE_SECTIONS, type RuleSection, type SectionId, type SectionValues } from '@/core/schemas/ruleSections';
+import {
+  RULE_SECTIONS,
+  type RuleSection,
+  type SectionId,
+  type SectionValues,
+} from '@/core/schemas/ruleSections';
 import { uniqueSorted } from '@/core/utils/formatDate';
 import { describeIssue } from '@/core/utils/errors';
 import { inTransaction, type Queryable } from './database';
@@ -38,7 +43,9 @@ const settingRowSchema = z.object({ key: z.string(), value: z.unknown() });
 const storedValueSchema = z.object({ value: z.unknown() });
 
 const readSection = (stored: Record<string, unknown>, section: RuleSection): SectionSnapshot => {
-  const values = Object.fromEntries(section.fields.map(({ id }): [string, unknown] => [id, valueAt(stored, id.split('.'))]));
+  const values = Object.fromEntries(
+    section.fields.map(({ id }): [string, unknown] => [id, valueAt(stored, id.split('.'))]),
+  );
   const parsed = section.valuesSchema.safeParse(values);
   if (parsed.success) return { id: section.id, values: parsed.data, problem: null };
   return { id: section.id, values: {}, problem: describeIssue(parsed.error) };
@@ -60,17 +67,28 @@ export const readRules = async (db: Queryable, userId: string): Promise<Rules> =
  * Writes the fields of one section as they are given, in one transaction, so that a section is saved as a whole.
  * A field the values do not hold is left as it is, and every other key is carried through unchanged and never checked.
  */
-export const writeRuleSection = async (pool: Pool, userId: string, section: RuleSection, values: SectionValues): Promise<void> => {
+export const writeRuleSection = async (
+  pool: Pool,
+  userId: string,
+  section: RuleSection,
+  values: SectionValues,
+): Promise<void> => {
   const fields = section.fields.filter(({ id }) => values[id] !== undefined);
   const keys = uniqueSorted(fields.map(({ id }) => id.split('.')[0]));
   await inTransaction(pool, async (client) => {
     for (const key of keys) {
-      const { rows } = await client.query('select value from settings where user_id = $1 and key = $2 for update', [userId, key]);
+      const { rows } = await client.query(
+        'select value from settings where user_id = $1 and key = $2 for update',
+        [userId, key],
+      );
       const stored = z.array(storedValueSchema).parse(rows)[0]?.value ?? {};
       // The row of a key holds the value of the key itself. A field under a board, such as nofluffjobs.categories, is written inside the row of that board.
       const value = fields
         .filter(({ id }) => id.split('.')[0] === key)
-        .reduce<unknown>((current, field) => withValueAt(current, field.id.split('.').slice(1), values[field.id]), stored);
+        .reduce<unknown>(
+          (current, field) => withValueAt(current, field.id.split('.').slice(1), values[field.id]),
+          stored,
+        );
       await client.query(
         'insert into settings (user_id, key, value) values ($1, $2, $3::jsonb) on conflict (user_id, key) do update set value = excluded.value',
         [userId, key, JSON.stringify(value)],

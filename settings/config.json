@@ -4,16 +4,12 @@
     "max_result_pages": 5,
     "job_url_format": "https://nofluffjobs.com/pl/job/{slug}",
     "job_page_url_format": "https://nofluffjobs.com/job/{slug}",
-    "categories": [
-      "frontend"
-    ]
+    "categories": ["frontend"]
   },
   "justjoin": {
     "api_url": "https://justjoin.it/api/candidate-api/offers",
     "job_url_format": "https://justjoin.it/job-offer/{slug}",
-    "categories": [
-      "javascript"
-    ],
+    "categories": ["javascript"],
     "lookback_days": 10,
     "page_size": 100
   },
@@ -29,41 +25,25 @@
   "bulldogjob": {
     "listing_url": "https://bulldogjob.pl/companies/jobs/s",
     "job_url_format": "https://bulldogjob.pl/companies/jobs/{slug}",
-    "levels": [
-      "senior",
-      "lead",
-      "Middle"
-    ],
+    "levels": ["senior", "lead", "Middle"],
     "page_size": 50,
     "max_pages": 12
   },
   "pracuj": {
     "search_url": "https://www.pracuj.pl/praca",
-    "keywords": [
-      "senior frontend",
-      "frontend developer",
-      "react developer"
-    ],
+    "keywords": ["senior frontend", "frontend developer", "react developer"],
     "page_size": 50,
     "max_pages": 3
   },
   "theprotocol": {
     "search_url": "https://theprotocol.it/praca",
-    "keywords": [
-      "frontend developer",
-      "react developer",
-      "frontend"
-    ],
+    "keywords": ["frontend developer", "react developer", "frontend"],
     "max_pages": 4,
     "job_url_format": "https://theprotocol.it/praca/{slug}"
   },
   "luxoft": {
     "listing_url": "https://career.luxoft.com/jobs",
-    "keywords": [
-      "React",
-      "Frontend",
-      "Front-end"
-    ],
+    "keywords": ["React", "Frontend", "Front-end"],
     "job_url_format": "https://career.luxoft.com{path}",
     "company": "Luxoft",
     "page_size": 100,
@@ -106,9 +86,7 @@
     "lever": {
       "api_url": "https://api.lever.co/v0/postings",
       "query": "?mode=json",
-      "fallback_api_urls": [
-        "https://api.eu.lever.co/v0/postings"
-      ],
+      "fallback_api_urls": ["https://api.eu.lever.co/v0/postings"],
       "companies": {
         "swingdev": "SwingDev",
         "logz": "Logz.io",
@@ -142,19 +120,8 @@
     }
   },
   "exchange_rates_url": "https://api.nbp.pl/api/exchangerates/tables/a/?format=json",
-  "seniorities": [
-    "Senior",
-    "Lead",
-    "Expert",
-    "Middle"
-  ],
-  "senior_title_words": [
-    "senior",
-    "lead",
-    "staff",
-    "principal",
-    "expert"
-  ],
+  "seniorities": ["Senior", "Lead", "Expert", "Middle"],
+  "senior_title_words": ["senior", "lead", "staff", "principal", "expert"],
   "junior_title_words": [
     "junior",
     "mid",
@@ -165,16 +132,8 @@
     "trainee",
     "graduate"
   ],
-  "hybrid_cities": [
-    "Kraków",
-    "Krakow"
-  ],
-  "accepted_languages": [
-    "en",
-    "uk",
-    "ua",
-    "ru"
-  ],
+  "hybrid_cities": ["Kraków", "Krakow"],
+  "accepted_languages": ["en", "uk", "ua", "ru"],
   "other_language_names": [
     "polish",
     "german",
@@ -265,18 +224,8 @@
     "nuxt",
     "React Native"
   ],
-  "core_title_words": [
-    "react",
-    "next",
-    "typescript",
-    "javascript"
-  ],
-  "core_stack": [
-    "React",
-    "Next.js",
-    "TypeScript",
-    "JavaScript"
-  ],
+  "core_title_words": ["react", "next", "typescript", "javascript"],
+  "core_stack": ["React", "Next.js", "TypeScript", "JavaScript"],
   "stacks_not_on_cv": [
     "Angular",
     "AngularJS",

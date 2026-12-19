@@ -19,7 +19,17 @@ describe('toDroppedRoleRows', () => {
   });
 
   it('has no link for a role stored before links were kept', () => {
-    const olderDay = makeDay({ rejected: [{ source: 'Ashby', title: 'Frontend Engineer', company: 'Legora', contracts: [], reason: 'onsite' }] });
+    const olderDay = makeDay({
+      rejected: [
+        {
+          source: 'Ashby',
+          title: 'Frontend Engineer',
+          company: 'Legora',
+          contracts: [],
+          reason: 'onsite',
+        },
+      ],
+    });
 
     const [row] = toDroppedRoleRows(collectDroppedRoles([olderDay]));
 
@@ -43,8 +53,18 @@ describe('findDroppedRoles', () => {
   });
 
   it('shows at most the limit and still counts the rest', () => {
-    const first = rows[0] ?? { id: '', title: '', company: '', reason: '', url: null, date: '2026-12-15' };
-    const many = Array.from({ length: REJECTED_SEARCH_LIMIT + 5 }, (_unused, index) => ({ ...first, title: `Role ${index}` }));
+    const first = rows[0] ?? {
+      id: '',
+      title: '',
+      company: '',
+      reason: '',
+      url: null,
+      date: '2026-12-15',
+    };
+    const many = Array.from({ length: REJECTED_SEARCH_LIMIT + 5 }, (_unused, index) => ({
+      ...first,
+      title: `Role ${index}`,
+    }));
 
     const found = findDroppedRoles(many, 'role');
 

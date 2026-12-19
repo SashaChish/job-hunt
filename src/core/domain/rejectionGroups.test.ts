@@ -3,11 +3,19 @@ import { makeDay } from '@/core/schemas/dayFixture';
 import type { Rejected } from '@/core/schemas/daySchema';
 import { groupRejections, rejectionGroupName } from './rejectionGroups';
 
-const dropped = (reason: string): Rejected => ({ source: 'Ashby', title: 'Frontend Engineer', company: 'X', contracts: [], reason });
+const dropped = (reason: string): Rejected => ({
+  source: 'Ashby',
+  title: 'Frontend Engineer',
+  company: 'X',
+  contracts: [],
+  reason,
+});
 
 describe('rejectionGroupName', () => {
   it('replaces the date so that the same rule gives one group', () => {
-    expect(rejectionGroupName('posted 8 Dec 2026 (more than 10 days ago)')).toBe('posted … (more than 10 days ago)');
+    expect(rejectionGroupName('posted 8 Dec 2026 (more than 10 days ago)')).toBe(
+      'posted … (more than 10 days ago)',
+    );
     expect(rejectionGroupName('onsite')).toBe('onsite');
   });
 });

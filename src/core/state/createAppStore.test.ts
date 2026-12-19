@@ -4,7 +4,11 @@ import { createAppStore } from './createAppStore';
 import { SNACKBAR_DURATION_MS } from '@/core/constants/limits';
 
 const NOW = 1_000_000;
-const message = { kind: 'success', title: 'Saved', text: 'The next run uses these values.' } as const;
+const message = {
+  kind: 'success',
+  title: 'Saved',
+  text: 'The next run uses these values.',
+} as const;
 const running = (expiresAt: number) => ({ message, isHeld: false, expiresAt });
 
 const makeStorage = (): StateStorage => {
@@ -52,13 +56,19 @@ describe('the app store with a snackbar slice', () => {
     vi.setSystemTime(NOW + 1000);
     store.getState().holdNotice();
     store.getState().holdNotice();
-    expect(store.getState().notice).toEqual({ message, isHeld: true, remainingMs: SNACKBAR_DURATION_MS - 1000 });
+    expect(store.getState().notice).toEqual({
+      message,
+      isHeld: true,
+      remainingMs: SNACKBAR_DURATION_MS - 1000,
+    });
 
     vi.advanceTimersByTime(5000);
     expect(store.getState().notice?.isHeld).toBe(true);
 
     store.getState().resumeNotice();
-    expect(store.getState().notice).toEqual(running(NOW + 1000 + 5000 + SNACKBAR_DURATION_MS - 1000));
+    expect(store.getState().notice).toEqual(
+      running(NOW + 1000 + 5000 + SNACKBAR_DURATION_MS - 1000),
+    );
     vi.advanceTimersByTime(SNACKBAR_DURATION_MS - 1000 - 1);
     expect(store.getState().notice).not.toBeNull();
     vi.advanceTimersByTime(1);
@@ -81,7 +91,9 @@ describe('the app store with a snackbar slice', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     const storage = makeStorage();
-    createAppStore(() => storage).getState().showNotice(message);
+    createAppStore(() => storage)
+      .getState()
+      .showNotice(message);
 
     vi.setSystemTime(NOW + 1000);
     const nextPage = createAppStore(() => storage);
@@ -100,7 +112,11 @@ describe('the app store with a snackbar slice', () => {
     page.getState().showNotice(message);
     vi.setSystemTime(NOW + 1000);
     page.getState().holdNotice();
-    expect(storedNotice(storage)).toEqual({ isHeld: true, message, remainingMs: SNACKBAR_DURATION_MS - 1000 });
+    expect(storedNotice(storage)).toEqual({
+      isHeld: true,
+      message,
+      remainingMs: SNACKBAR_DURATION_MS - 1000,
+    });
 
     vi.setSystemTime(NOW + 4000);
     const nextPage = createAppStore(() => storage);
@@ -112,19 +128,30 @@ describe('the app store with a snackbar slice', () => {
     vi.setSystemTime(NOW);
     const storage = makeStorage();
     const page = createAppStore(() => storage);
-    page.getState().showNotice({ ...message, action: { label: 'Run again', onSelect: (): void => undefined } });
-    expect(storedNotice(storage)).toEqual({ isHeld: false, message, expiresAt: NOW + SNACKBAR_DURATION_MS });
+    page
+      .getState()
+      .showNotice({ ...message, action: { label: 'Run again', onSelect: (): void => undefined } });
+    expect(storedNotice(storage)).toEqual({
+      isHeld: false,
+      message,
+      expiresAt: NOW + SNACKBAR_DURATION_MS,
+    });
 
     page.getState().showNotice({ ...message, action: { label: 'See Today', href: '/' } });
     const link = { label: 'See Today', href: '/' };
-    expect(createAppStore(() => storage).getState().notice).toEqual({ message: { ...message, action: link }, isHeld: false, expiresAt: NOW + SNACKBAR_DURATION_MS });
+    expect(createAppStore(() => storage).getState().notice).toEqual({
+      message: { ...message, action: link },
+      isHeld: false,
+      expiresAt: NOW + SNACKBAR_DURATION_MS,
+    });
   });
 
   it('gives no notice for a record that is over or damaged', () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     const storage = makeStorage();
-    const write = (notice: unknown) => storage.setItem('snackbarNotice', JSON.stringify({ state: { notice }, version: 0 }));
+    const write = (notice: unknown) =>
+      storage.setItem('snackbarNotice', JSON.stringify({ state: { notice }, version: 0 }));
 
     write({ isHeld: false, message, expiresAt: NOW });
     expect(createAppStore(() => storage).getState().notice).toBeNull();

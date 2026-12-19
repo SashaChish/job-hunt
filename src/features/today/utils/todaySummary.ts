@@ -21,9 +21,15 @@ interface TodayInput {
   now?: Date;
 }
 
-const statusOf = (applications: Applications, role: TrackedRole) => applications[role.key]?.status ?? null;
+const statusOf = (applications: Applications, role: TrackedRole) =>
+  applications[role.key]?.status ?? null;
 
-export const summarizeToday = ({ roles, applications, latestDate, now = new Date() }: TodayInput): TodaySummary => {
+export const summarizeToday = ({
+  roles,
+  applications,
+  latestDate,
+  now = new Date(),
+}: TodayInput): TodaySummary => {
   const isOpen = (role: TrackedRole): boolean => {
     const status = statusOf(applications, role);
     return status !== null && PIPELINE_STATUSES.includes(status);
@@ -32,7 +38,9 @@ export const summarizeToday = ({ roles, applications, latestDate, now = new Date
     const application = applications[role.key];
     return application !== undefined && isWaitingTooLong(application, now);
   };
-  const toReview = roles.filter((role) => statusOf(applications, role) === null).toSorted(newestRoleFirst);
+  const toReview = roles
+    .filter((role) => statusOf(applications, role) === null)
+    .toSorted(newestRoleFirst);
   return {
     toReview,
     fromLatestRun: toReview.filter((role) => role.foundOn === latestDate).length,

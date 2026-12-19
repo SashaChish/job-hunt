@@ -13,6 +13,7 @@ export const saveRuleSection = async (change: SettingsChange): Promise<SectionVa
   if (!isSuccessful(response)) throw new Error(NOT_SAVED_MESSAGE);
 
   const stored = storedSchema.safeParse(response.data);
-  if (!stored.success) throw new Error('The settings were saved, but the server answer could not be read.');
+  if (!stored.success)
+    throw new Error('The settings were saved, but the server answer could not be read.');
   return stored.data.values;
 };

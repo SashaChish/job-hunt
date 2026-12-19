@@ -6,9 +6,18 @@ const at = (iso: string): Date => new Date(iso);
 
 describe('localParts', () => {
   it('gives the day and the clock time of a moment in a time zone', () => {
-    expect(localParts(at('2026-12-19T08:05:00Z'), ZONE)).toEqual({ date: '2026-12-19', time: '09:05' });
-    expect(localParts(at('2026-12-18T23:30:00Z'), ZONE)).toEqual({ date: '2026-12-19', time: '00:30' });
-    expect(localParts(at('2026-12-19T08:05:00Z'), 'UTC')).toEqual({ date: '2026-12-19', time: '08:05' });
+    expect(localParts(at('2026-12-19T08:05:00Z'), ZONE)).toEqual({
+      date: '2026-12-19',
+      time: '09:05',
+    });
+    expect(localParts(at('2026-12-18T23:30:00Z'), ZONE)).toEqual({
+      date: '2026-12-19',
+      time: '00:30',
+    });
+    expect(localParts(at('2026-12-19T08:05:00Z'), 'UTC')).toEqual({
+      date: '2026-12-19',
+      time: '08:05',
+    });
   });
 });
 
@@ -34,12 +43,27 @@ describe('isCrawlDue', () => {
   });
 
   it('is false once a crawl has started since the time of the day', () => {
-    expect(isCrawlDue({ ...schedule, lastStartedAt: at('2026-12-19T08:00:00Z') }, at('2026-12-19T08:30:00Z'))).toBe(false);
+    expect(
+      isCrawlDue(
+        { ...schedule, lastStartedAt: at('2026-12-19T08:00:00Z') },
+        at('2026-12-19T08:30:00Z'),
+      ),
+    ).toBe(false);
   });
 
   it('is true again the next day, and when the last crawl was earlier today, before the time', () => {
-    expect(isCrawlDue({ ...schedule, lastStartedAt: at('2026-12-19T08:00:00Z') }, at('2026-12-20T08:00:00Z'))).toBe(true);
-    expect(isCrawlDue({ ...schedule, lastStartedAt: at('2026-12-19T06:00:00Z') }, at('2026-12-19T08:00:00Z'))).toBe(true);
+    expect(
+      isCrawlDue(
+        { ...schedule, lastStartedAt: at('2026-12-19T08:00:00Z') },
+        at('2026-12-20T08:00:00Z'),
+      ),
+    ).toBe(true);
+    expect(
+      isCrawlDue(
+        { ...schedule, lastStartedAt: at('2026-12-19T06:00:00Z') },
+        at('2026-12-19T08:00:00Z'),
+      ),
+    ).toBe(true);
   });
 
   it('follows the time zone of the schedule', () => {
@@ -48,7 +72,11 @@ describe('isCrawlDue', () => {
   });
 
   it('gives the moment the day is due', () => {
-    expect(dueMoment(at('2026-12-19T12:34:00Z'), '09:00', ZONE).toISOString()).toBe('2026-12-19T08:00:00.000Z');
-    expect(dueMoment(at('2026-12-18T23:30:00Z'), '09:00', ZONE).toISOString()).toBe('2026-12-19T08:00:00.000Z');
+    expect(dueMoment(at('2026-12-19T12:34:00Z'), '09:00', ZONE).toISOString()).toBe(
+      '2026-12-19T08:00:00.000Z',
+    );
+    expect(dueMoment(at('2026-12-18T23:30:00Z'), '09:00', ZONE).toISOString()).toBe(
+      '2026-12-19T08:00:00.000Z',
+    );
   });
 });

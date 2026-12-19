@@ -23,13 +23,18 @@ export interface DashboardData {
 
 /** Everything the pages are built from, read from the database on each call. */
 export const loadDashboardData = async (db: Queryable, userId: string): Promise<DashboardData> => {
-  const [tracked, { applications, problem }] = await Promise.all([loadDays(db, userId), readApplications(db, userId)]);
+  const [tracked, { applications, problem }] = await Promise.all([
+    loadDays(db, userId),
+    readApplications(db, userId),
+  ]);
   const days = tracked.flatMap(({ day }) => (day ? [day] : []));
   return {
     days,
     roles: collectRoles(days),
     applications,
     applicationsProblem: problem,
-    unreadableDays: tracked.flatMap(({ date, day, problem: dayProblem }) => (day ? [] : [{ date, problem: dayProblem ?? '' }])),
+    unreadableDays: tracked.flatMap(({ date, day, problem: dayProblem }) =>
+      day ? [] : [{ date, problem: dayProblem ?? '' }],
+    ),
   };
 };

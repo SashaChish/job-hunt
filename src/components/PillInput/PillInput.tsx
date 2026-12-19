@@ -82,7 +82,8 @@ export const PillInput = ({ label, values, isDisabled, maxLength, onChange }: Pi
   const handleEditEnd = (row: PillRow, { text, isByKey }: PillEditResult): void => {
     const trimmed = text?.trim() ?? '';
     const isEmpty = text !== null && trimmed === '';
-    const isDuplicate = text !== null && rows.some((current) => current.id !== row.id && current.text === trimmed);
+    const isDuplicate =
+      text !== null && rows.some((current) => current.id !== row.id && current.text === trimmed);
     // The field makes room for the button again, or the whole pill goes, so the focus needs a place before that.
     if (isByKey && isEmpty) focusAfterRow(row.id);
     else if (isByKey) focusAfterEdit.current = row.id;
@@ -93,7 +94,9 @@ export const PillInput = ({ label, values, isDisabled, maxLength, onChange }: Pi
       return;
     }
     setNote(null);
-    const nextRows = isEmpty ? rows.filter(({ id }) => id !== row.id) : rows.map((current) => (current.id === row.id ? { ...current, text: trimmed } : current));
+    const nextRows = isEmpty
+      ? rows.filter(({ id }) => id !== row.id)
+      : rows.map((current) => (current.id === row.id ? { ...current, text: trimmed } : current));
     commit(nextRows);
   };
 
@@ -111,7 +114,11 @@ export const PillInput = ({ label, values, isDisabled, maxLength, onChange }: Pi
   };
 
   const addFromText = (text: string): void => {
-    const merged = mergeEntries(rows.map(({ text: entry }) => entry), text, maxLength);
+    const merged = mergeEntries(
+      rows.map(({ text: entry }) => entry),
+      text,
+      maxLength,
+    );
     if (merged.isTooLong) {
       setNote(`An entry has at most ${maxLength} characters.`);
       return;
@@ -139,7 +146,9 @@ export const PillInput = ({ label, values, isDisabled, maxLength, onChange }: Pi
     const field = event.currentTarget;
     const start = field.selectionStart ?? newText.length;
     const end = field.selectionEnd ?? start;
-    addFromText(`${newText.slice(0, start)}${event.clipboardData.getData('text')}${newText.slice(end)}`);
+    addFromText(
+      `${newText.slice(0, start)}${event.clipboardData.getData('text')}${newText.slice(end)}`,
+    );
   };
 
   const handleAddBlur = (): void => {

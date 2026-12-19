@@ -14,7 +14,9 @@ interface ScheduleControlProps {
 }
 
 const describeSchedule = ({ isEnabled, time, timeZone }: ScheduleState): string =>
-  isEnabled ? `On. The dashboard starts the shortlist every day at ${time}, ${timeZone} time.` : 'Off. The shortlist runs only when it is started from here.';
+  isEnabled
+    ? `On. The dashboard starts the shortlist every day at ${time}, ${timeZone} time.`
+    : 'Off. The shortlist runs only when it is started from here.';
 
 /** Sets when the dashboard starts the daily run. */
 export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
@@ -62,7 +64,12 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
       <h2>Daily schedule</h2>
       <form className="settings-form" onSubmit={(event) => void handleSubmit(event)}>
         <div className="settings-run">
-          <Checkbox label="Run every day at" isChecked={isEnabled} isDisabled={isSaving} onChange={handleEnabledChange} />
+          <Checkbox
+            label="Run every day at"
+            isChecked={isEnabled}
+            isDisabled={isSaving}
+            onChange={handleEnabledChange}
+          />
           <input
             className="text-input settings-time"
             type="time"

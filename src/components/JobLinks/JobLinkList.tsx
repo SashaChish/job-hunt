@@ -11,7 +11,9 @@ export const JobLinkList = ({ links }: JobLinkListProps) => (
       <li key={`${board}:${url}`}>
         <a href={url} target="_blank" rel="noopener noreferrer">
           {links.length > 1 ? board : 'Open'}
-          <span className="new-tab" aria-hidden="true">↗</span>
+          <span className="new-tab" aria-hidden="true">
+            ↗
+          </span>
         </a>
       </li>
     ))}

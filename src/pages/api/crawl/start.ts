@@ -13,10 +13,17 @@ export const POST: APIRoute = async ({ request }) => {
   const refused = refuseCrawl(request);
   if (refused !== null) return refused;
 
-  const parsed = crawlStartRequestSchema.safeParse(await readJsonBody(request, MAX_CRAWL_REQUEST_LENGTH));
-  if (!parsed.success) return jsonResponse({ message: 'The body does not say how a crawl starts.' }, 400);
+  const parsed = crawlStartRequestSchema.safeParse(
+    await readJsonBody(request, MAX_CRAWL_REQUEST_LENGTH),
+  );
+  if (!parsed.success)
+    return jsonResponse({ message: 'The body does not say how a crawl starts.' }, 400);
 
-  const started = await startCrawl(appDatabase(), currentUserId(), parsed.data, { now: new Date(), isAlive: isPidAlive });
-  if (started.kind === 'conflict') return jsonResponse({ message: 'A crawl of this account is still going on.' }, 409);
+  const started = await startCrawl(appDatabase(), currentUserId(), parsed.data, {
+    now: new Date(),
+    isAlive: isPidAlive,
+  });
+  if (started.kind === 'conflict')
+    return jsonResponse({ message: 'A crawl of this account is still going on.' }, 409);
   return jsonResponse(started.crawl);
 };

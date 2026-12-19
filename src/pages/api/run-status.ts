@@ -8,4 +8,9 @@ import { readLatestRuns } from '@/core/store/runs';
 import { currentUserId } from '@/core/store/users';
 
 export const GET: APIRoute = async () =>
-  jsonResponse(toRunStatus(await readLatestRuns(appDatabase(), currentUserId(), RECENT_RUNS_SHOWN), { now: new Date(), isAlive: isPidAlive }));
+  jsonResponse(
+    toRunStatus(await readLatestRuns(appDatabase(), currentUserId(), RECENT_RUNS_SHOWN), {
+      now: new Date(),
+      isAlive: isPidAlive,
+    }),
+  );

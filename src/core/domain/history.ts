@@ -8,7 +8,10 @@ export interface History {
   days: Day[];
   summaryByDate: Map<string, DaySummary>;
   /** The values of one measure for each of the given dates; null where there is no run. */
-  valueOn: (dates: readonly string[], measure: (summary: DaySummary) => number) => (number | null)[];
+  valueOn: (
+    dates: readonly string[],
+    measure: (summary: DaySummary) => number,
+  ) => (number | null)[];
 }
 
 export const buildHistory = (days: readonly Day[], today: string): History => {

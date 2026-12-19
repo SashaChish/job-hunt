@@ -81,12 +81,23 @@ export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSecti
     <section className="card settings-board">
       <h2>{section.title}</h2>
       <p className="section-note">{section.note}</p>
-      {hasPills && <p className="section-note settings-hint">Click an entry to edit it; its cross removes it. Enter or comma adds one.</p>}
+      {hasPills && (
+        <p className="section-note settings-hint">
+          Click an entry to edit it; its cross removes it. Enter or comma adds one.
+        </p>
+      )}
       {problem !== null ? (
-        <ErrorNotice text={`These settings cannot be changed: ${problem} Set them by hand in the database, then reload this page.`} />
+        <ErrorNotice
+          text={`These settings cannot be changed: ${problem} Set them by hand in the database, then reload this page.`}
+        />
       ) : (
         // A new key builds the form again from the stored values, which resets the lists that keep rows of their own.
-        <form className="settings-form" key={formVersion} onSubmit={handleSubmit} onReset={handleReset}>
+        <form
+          className="settings-form"
+          key={formVersion}
+          onSubmit={handleSubmit}
+          onReset={handleReset}
+        >
           <div className="settings-fields">
             {section.fields.map((field) => (
               <RuleFieldInput

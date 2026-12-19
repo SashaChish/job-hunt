@@ -17,23 +17,29 @@ const unstated = matches.filter((match) => match.salary_from === null);
 ---
 
 <section class="card">
-  <h2>Matches<span class="count">{matches.length}</span></h2>
+  <h2>
+    Matches<span class="count">{matches.length}</span>
+  </h2>
   {matches.length === 0 && <p class="section-note">No new vacancy matched on this day.</p>}
-  {
-    stated.map((match) => (
-      <MatchCard match={match} roleKey={roleKey(match.identity)} application={applications[roleKey(match.identity)] ?? null} />
-    ))
-  }
-  {
-    unstated.length > 0 && (
-      <>
-        <h3 class="subsection">Salary not stated</h3>
-        {unstated.map((match) => (
-          <MatchCard match={match} roleKey={roleKey(match.identity)} application={applications[roleKey(match.identity)] ?? null} />
-        ))}
-      </>
-    )
-  }
+  {stated.map((match) => (
+    <MatchCard
+      match={match}
+      roleKey={roleKey(match.identity)}
+      application={applications[roleKey(match.identity)] ?? null}
+    />
+  ))}
+  {unstated.length > 0 && (
+    <>
+      <h3 class="subsection">Salary not stated</h3>
+      {unstated.map((match) => (
+        <MatchCard
+          match={match}
+          roleKey={roleKey(match.identity)}
+          application={applications[roleKey(match.identity)] ?? null}
+        />
+      ))}
+    </>
+  )}
 </section>
 
 <style>

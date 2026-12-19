@@ -14,7 +14,8 @@ export const workModeKind = (workMode: string | null): WorkModeKind => {
   return 'on-site';
 };
 
-export const formatSalary = (contracts: readonly string[]): string => contracts.join('; ') || NO_SALARY_TEXT;
+export const formatSalary = (contracts: readonly string[]): string =>
+  contracts.join('; ') || NO_SALARY_TEXT;
 
 export const formatWorkMode = (workMode: string | null, cities: readonly string[]): string => {
   if (workMode === 'remote') return 'remote';

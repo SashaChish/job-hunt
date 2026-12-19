@@ -10,14 +10,19 @@ interface Props {
 
 const { tab } = Astro.props;
 
-const TABS = [{ id: RUN_TAB, label: 'Run', href: ROUTES.settings }, ...RULE_SECTIONS.map(({ id, title }) => ({ id, label: title, href: ROUTES.settingsSection(id) }))];
+const TABS = [
+  { id: RUN_TAB, label: 'Run', href: ROUTES.settings },
+  ...RULE_SECTIONS.map(({ id, title }) => ({ id, label: title, href: ROUTES.settingsSection(id) })),
+];
 ---
 
 <nav class="settings-tabs" aria-label="Settings">
   <ul>
     {TABS.map(({ id, label, href }) => (
       <li>
-        <a href={href} aria-current={id === tab ? 'page' : undefined}>{label}</a>
+        <a href={href} aria-current={id === tab ? 'page' : undefined}>
+          {label}
+        </a>
       </li>
     ))}
   </ul>

@@ -27,7 +27,11 @@ export interface ApplicationsEditor {
 const withoutEntry = (applications: Applications, key: string): Applications =>
   Object.fromEntries(Object.entries(applications).filter(([name]) => name !== key));
 
-const withEntry = (applications: Applications, key: string, application: Application | null): Applications =>
+const withEntry = (
+  applications: Applications,
+  key: string,
+  application: Application | null,
+): Applications =>
   application === null ? withoutEntry(applications, key) : { ...applications, [key]: application };
 
 /** Edits the status and note of roles and saves every change to disk, showing the change before the server answers. */
@@ -38,7 +42,12 @@ export const useApplications = (initial: Applications): ApplicationsEditor => {
   const requestCounter = useRef(0);
   const latestRequest = useRef(new Map<string, number>());
 
-  const persist = async ({ key, change, previous, optimistic }: PendingChange): Promise<boolean> => {
+  const persist = async ({
+    key,
+    change,
+    previous,
+    optimistic,
+  }: PendingChange): Promise<boolean> => {
     requestCounter.current += 1;
     const requestId = requestCounter.current;
     latestRequest.current.set(key, requestId);
@@ -54,7 +63,9 @@ export const useApplications = (initial: Applications): ApplicationsEditor => {
       if (!isSuperseded) {
         setErrorMessage(SAVE_ERROR_MESSAGE);
         // Only the change that is still on screen is taken back; a newer one for the same role stays.
-        setApplications((current) => (current[key] === optimistic ? withEntry(current, key, previous ?? null) : current));
+        setApplications((current) =>
+          current[key] === optimistic ? withEntry(current, key, previous ?? null) : current,
+        );
       }
       return false;
     } finally {
@@ -89,7 +100,12 @@ export const useApplications = (initial: Applications): ApplicationsEditor => {
       updated: now,
     };
     setApplications((current) => withEntry(current, key, optimistic));
-    return persist({ key, change: { status: previous?.status ?? 'saved', note }, previous, optimistic });
+    return persist({
+      key,
+      change: { status: previous?.status ?? 'saved', note },
+      previous,
+      optimistic,
+    });
   };
 
   return { applications, savingKey, errorMessage, changeStatus, changeNote };

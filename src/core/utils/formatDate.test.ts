@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { dayOfMonth, daysSince, formatDayDate, formatLongDate, formatShortDate, formatTimeAgo, shortMonth, todayLocalDate, uniqueSorted } from './formatDate';
+import {
+  dayOfMonth,
+  daysSince,
+  formatDayDate,
+  formatLongDate,
+  formatShortDate,
+  formatTimeAgo,
+  shortMonth,
+  todayLocalDate,
+  uniqueSorted,
+} from './formatDate';
 
 describe('date formats', () => {
   it('formats a date in English', () => {
@@ -36,4 +46,3 @@ describe('uniqueSorted', () => {
     expect(uniqueSorted(['No Fluff Jobs', 'Ashby', 'Ashby'])).toEqual(['Ashby', 'No Fluff Jobs']);
   });
 });
-

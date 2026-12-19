@@ -9,21 +9,38 @@ const database = ownTestDatabase();
 const KEY = 'netguru|frontend react|senior';
 
 describe('applications', () => {
-  const readKey = async (): Promise<ReturnType<typeof makeApplication> | undefined> => (await readApplications(database.pool, OWNER_ID)).applications[KEY];
+  const readKey = async (): Promise<ReturnType<typeof makeApplication> | undefined> =>
+    (await readApplications(database.pool, OWNER_ID)).applications[KEY];
 
   it('reads an empty set before any status was saved', async () => {
     await emptyTables(database.pool);
 
-    expect(await readApplications(database.pool, OWNER_ID)).toEqual({ applications: {}, problem: null });
+    expect(await readApplications(database.pool, OWNER_ID)).toEqual({
+      applications: {},
+      problem: null,
+    });
   });
 
   it('saves a status and a note, and keeps other entries', async () => {
     await emptyTables(database.pool);
-    await setApplication(database.pool, OWNER_ID, { key: 'other|role|senior', status: 'saved', note: 'kept' });
+    await setApplication(database.pool, OWNER_ID, {
+      key: 'other|role|senior',
+      status: 'saved',
+      note: 'kept',
+    });
 
-    const saved = await setApplication(database.pool, OWNER_ID, { key: KEY, status: 'applied', note: '  sent on Monday  ' });
+    const saved = await setApplication(database.pool, OWNER_ID, {
+      key: KEY,
+      status: 'applied',
+      note: '  sent on Monday  ',
+    });
 
-    expect(saved).toEqual({ status: 'applied', note: 'sent on Monday', since: expect.any(String), updated: expect.any(String) });
+    expect(saved).toEqual({
+      status: 'applied',
+      note: 'sent on Monday',
+      since: expect.any(String),
+      updated: expect.any(String),
+    });
     expect((await readApplications(database.pool, OWNER_ID)).applications).toEqual({
       'other|role|senior': expect.objectContaining({ note: 'kept' }),
       [KEY]: expect.objectContaining({ status: 'applied', note: 'sent on Monday' }),
@@ -38,9 +55,18 @@ describe('applications', () => {
       await setApplication(database.pool, OWNER_ID, { key: KEY, status: 'applied', note: '' });
       vi.setSystemTime(new Date('2026-12-13T10:00:00Z'));
 
-      await setApplication(database.pool, OWNER_ID, { key: KEY, status: null, note: 'call on Friday' });
+      await setApplication(database.pool, OWNER_ID, {
+        key: KEY,
+        status: null,
+        note: 'call on Friday',
+      });
 
-      expect(await readKey()).toEqual({ status: 'applied', note: 'call on Friday', since: '2026-12-10T10:00:00.000Z', updated: '2026-12-13T10:00:00.000Z' });
+      expect(await readKey()).toEqual({
+        status: 'applied',
+        note: 'call on Friday',
+        since: '2026-12-10T10:00:00.000Z',
+        updated: '2026-12-13T10:00:00.000Z',
+      });
     } finally {
       vi.useRealTimers();
     }
@@ -54,9 +80,17 @@ describe('applications', () => {
       await setApplication(database.pool, OWNER_ID, { key: KEY, status: 'applied', note: '' });
       vi.setSystemTime(new Date('2026-12-12T10:00:00Z'));
 
-      const second = await setApplication(database.pool, OWNER_ID, { key: KEY, status: 'interview' });
+      const second = await setApplication(database.pool, OWNER_ID, {
+        key: KEY,
+        status: 'interview',
+      });
 
-      expect(second).toEqual({ status: 'interview', note: '', since: '2026-12-12T10:00:00.000Z', updated: '2026-12-12T10:00:00.000Z' });
+      expect(second).toEqual({
+        status: 'interview',
+        note: '',
+        since: '2026-12-12T10:00:00.000Z',
+        updated: '2026-12-12T10:00:00.000Z',
+      });
     } finally {
       vi.useRealTimers();
     }
@@ -64,11 +98,23 @@ describe('applications', () => {
 
   it('shows no date on an old entry, and dates it from its last change when its note changes', async () => {
     await emptyTables(database.pool);
-    await database.pool.query('insert into applications (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, null, $5)', [OWNER_ID, KEY, 'applied', '', '2026-12-10T10:00:00Z']);
+    await database.pool.query(
+      'insert into applications (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, null, $5)',
+      [OWNER_ID, KEY, 'applied', '', '2026-12-10T10:00:00Z'],
+    );
 
-    expect(await readKey()).toEqual({ status: 'applied', note: '', since: undefined, updated: '2026-12-10T10:00:00.000Z' });
+    expect(await readKey()).toEqual({
+      status: 'applied',
+      note: '',
+      since: undefined,
+      updated: '2026-12-10T10:00:00.000Z',
+    });
 
-    const dated = await setApplication(database.pool, OWNER_ID, { key: KEY, status: null, note: 'new note' });
+    const dated = await setApplication(database.pool, OWNER_ID, {
+      key: KEY,
+      status: null,
+      note: 'new note',
+    });
 
     expect(dated).toMatchObject({ since: '2026-12-10T10:00:00.000Z', note: 'new note' });
   });
@@ -77,7 +123,9 @@ describe('applications', () => {
     await emptyTables(database.pool);
     await setApplication(database.pool, OWNER_ID, { key: KEY, status: 'applied', note: '' });
 
-    expect(await setApplication(database.pool, OWNER_ID, { key: KEY, status: null, note: '' })).toBeNull();
+    expect(
+      await setApplication(database.pool, OWNER_ID, { key: KEY, status: null, note: '' }),
+    ).toBeNull();
     expect((await readApplications(database.pool, OWNER_ID)).applications).toEqual({});
   });
 
@@ -100,12 +148,17 @@ describe('applications', () => {
     await setApplication(database.pool, other, { key: KEY, status: 'applied', note: '' });
 
     expect((await readApplications(database.pool, OWNER_ID)).applications).toEqual({});
-    expect((await readApplications(database.pool, other)).applications[KEY]).toMatchObject({ status: 'applied' });
+    expect((await readApplications(database.pool, other)).applications[KEY]).toMatchObject({
+      status: 'applied',
+    });
   });
 
   it('reports statuses that are not in the expected shape and shows none of them', async () => {
     await emptyTables(database.pool);
-    await database.pool.query('insert into applications (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, null, $5)', [OWNER_ID, KEY, 'forgotten', '', '2026-12-10T10:00:00Z']);
+    await database.pool.query(
+      'insert into applications (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, null, $5)',
+      [OWNER_ID, KEY, 'forgotten', '', '2026-12-10T10:00:00Z'],
+    );
 
     const { applications, problem } = await readApplications(database.pool, OWNER_ID);
 

@@ -5,7 +5,11 @@ import { ALL, NO_STATUS } from '@/features/search/constants';
 import type { ListedRoleRow, RowFilters } from '@/features/search/types';
 import { toModeFilter, toStatusFilter } from '@/features/search/utils/roleFilters';
 
-const MODE_LABELS: Record<WorkModeKind, string> = { remote: 'Remote', hybrid: 'Hybrid', 'on-site': 'On-site' };
+const MODE_LABELS: Record<WorkModeKind, string> = {
+  remote: 'Remote',
+  hybrid: 'Hybrid',
+  'on-site': 'On-site',
+};
 
 interface SearchFiltersProps {
   filters: RowFilters;
@@ -30,7 +34,11 @@ export const SearchFilters = ({ filters, rows, onChange }: SearchFiltersProps) =
       </label>
       <label>
         Board
-        <select className="select" value={filters.board} onChange={(event) => onChange({ board: event.target.value })}>
+        <select
+          className="select"
+          value={filters.board}
+          onChange={(event) => onChange({ board: event.target.value })}
+        >
           <option value={ALL}>All boards</option>
           {boards.map((name) => (
             <option key={name} value={name}>
@@ -41,7 +49,11 @@ export const SearchFilters = ({ filters, rows, onChange }: SearchFiltersProps) =
       </label>
       <label>
         Mode
-        <select className="select" value={filters.mode} onChange={(event) => onChange({ mode: toModeFilter(event.target.value) })}>
+        <select
+          className="select"
+          value={filters.mode}
+          onChange={(event) => onChange({ mode: toModeFilter(event.target.value) })}
+        >
           <option value={ALL}>Any</option>
           {WORK_MODE_KINDS.map((kind) => (
             <option key={kind} value={kind}>
@@ -52,7 +64,11 @@ export const SearchFilters = ({ filters, rows, onChange }: SearchFiltersProps) =
       </label>
       <label>
         Status
-        <select className="select" value={filters.status} onChange={(event) => onChange({ status: toStatusFilter(event.target.value) })}>
+        <select
+          className="select"
+          value={filters.status}
+          onChange={(event) => onChange({ status: toStatusFilter(event.target.value) })}
+        >
           <option value={ALL}>Any</option>
           <option value={NO_STATUS}>Not set</option>
           {STATUSES.map((status) => (

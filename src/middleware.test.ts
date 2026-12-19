@@ -5,8 +5,16 @@ import { onRequest } from './middleware';
 const HTML_HEADERS = { 'Content-Type': 'text/html; charset=utf-8' };
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
-const page = { request: new Request('http://localhost/', { headers: { accept: 'text/html,application/xhtml+xml' } }) };
-const call = { request: new Request('http://localhost/api/status', { headers: { accept: 'application/json, text/plain, */*' } }) };
+const page = {
+  request: new Request('http://localhost/', {
+    headers: { accept: 'text/html,application/xhtml+xml' },
+  }),
+};
+const call = {
+  request: new Request('http://localhost/api/status', {
+    headers: { accept: 'application/json, text/plain, */*' },
+  }),
+};
 
 /** The answer of a page that is still being rendered: its body fails when it is read, as it does when a screen fails. */
 const pageFailingWith = (error: Error): Response =>
@@ -20,7 +28,8 @@ const pageFailingWith = (error: Error): Response =>
     { headers: HTML_HEADERS },
   );
 
-const refused = (): Error => Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), { code: 'ECONNREFUSED' });
+const refused = (): Error =>
+  Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), { code: 'ECONNREFUSED' });
 
 describe('onRequest', () => {
   it('lets an answer that is not a page through untouched', async () => {
@@ -30,7 +39,10 @@ describe('onRequest', () => {
   });
 
   it('passes a page on with its text, its status and its headers', async () => {
-    const answer = new Response('<!doctype html><title>Not found</title>', { status: 404, headers: HTML_HEADERS });
+    const answer = new Response('<!doctype html><title>Not found</title>', {
+      status: 404,
+      headers: HTML_HEADERS,
+    });
 
     const response = await onRequest(page, async () => answer);
 

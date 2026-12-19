@@ -3,7 +3,12 @@ const DAY_IN_MS = 86_400_000;
 const parseDate = (date: string): Date => new Date(`${date}T00:00:00`);
 
 export const formatDayDate = (date: string): string =>
-  parseDate(date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  parseDate(date).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 
 export const formatShortDate = (date: string): string =>
   parseDate(date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' });
@@ -11,7 +16,8 @@ export const formatShortDate = (date: string): string =>
 export const formatLongDate = (date: string): string =>
   parseDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export const shortMonth = (date: string): string => parseDate(date).toLocaleDateString('en-GB', { month: 'short' });
+export const shortMonth = (date: string): string =>
+  parseDate(date).toLocaleDateString('en-GB', { month: 'short' });
 
 export const dayOfMonth = (date: string): number => parseDate(date).getDate();
 
@@ -29,4 +35,5 @@ export const formatTimeAgo = (days: number): string => {
   return `${days} days ago`;
 };
 
-export const uniqueSorted = (values: readonly string[]): string[] => [...new Set(values)].toSorted();
+export const uniqueSorted = (values: readonly string[]): string[] =>
+  [...new Set(values)].toSorted();

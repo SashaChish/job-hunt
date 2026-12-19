@@ -26,30 +26,28 @@ const headline = `${days.length} ${days.length === 1 ? 'day' : 'days'} tracked, 
     <p>{headline}</p>
   </div>
 
-  {
-    hasReports && (
-      <section class="card">
-        <h2>Days</h2>
-        <p class="section-note">Each cell opens the report of that day. Hover for the number of matches.</p>
-        <DayStrip dates={history.dates} matchesByDate={matchesByDate} />
-      </section>
-    )
-  }
+  {hasReports && (
+    <section class="card">
+      <h2>Days</h2>
+      <p class="section-note">
+        Each cell opens the report of that day. Hover for the number of matches.
+      </p>
+      <DayStrip dates={history.dates} matchesByDate={matchesByDate} />
+    </section>
+  )}
 
   {hasReports && <HistoryCharts history={history} />}
 
-  {
-    days.length > 0 && (
-      <section class="card">
-        <h2>Boards</h2>
-        <p class="section-note">
-          New, filtered out and matches add up over every day. Listings is how many the board returned in the latest run. A board with many listings and no
-          matches costs time in every run.
-        </p>
-        <BoardYieldTable boards={summarizeBoardYield(days)} />
-      </section>
-    )
-  }
+  {days.length > 0 && (
+    <section class="card">
+      <h2>Boards</h2>
+      <p class="section-note">
+        New, filtered out and matches add up over every day. Listings is how many the board returned
+        in the latest run. A board with many listings and no matches costs time in every run.
+      </p>
+      <BoardYieldTable boards={summarizeBoardYield(days)} />
+    </section>
+  )}
 </BaseLayout>
 
 <style>

@@ -18,13 +18,21 @@ const clockAt = (time: string): (() => Date) => {
 };
 
 const tickWith = (time: string, start: TickContext['start']): ReturnType<typeof startDueCrawl> =>
-  startDueCrawl({ pool: database.pool, userId: OWNER_ID, now: clockAt(time), access: ACCESS, start });
+  startDueCrawl({
+    pool: database.pool,
+    userId: OWNER_ID,
+    now: clockAt(time),
+    access: ACCESS,
+    start,
+  });
 
 const startedStarts = (): { start: TickContext['start']; count: () => number } => {
   let count = 0;
   const start: TickContext['start'] = async (access): Promise<StartRunResult> => {
     count += 1;
-    return access === ACCESS ? { kind: 'started', status: { runs: [], state: 'running', problem: null, now: '' } } : { kind: 'failed', message: 'no access' };
+    return access === ACCESS
+      ? { kind: 'started', status: { runs: [], state: 'running', problem: null, now: '' } }
+      : { kind: 'failed', message: 'no access' };
   };
   return { start, count: () => count };
 };
@@ -63,7 +71,12 @@ describe('startDueCrawl', () => {
     await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '09:00' });
     const { start, count } = startedStarts();
 
-    const outcomes = await Promise.all([tickWith('09:00', start), tickWith('09:00', start), tickWith('09:00', start), tickWith('09:00', start)]);
+    const outcomes = await Promise.all([
+      tickWith('09:00', start),
+      tickWith('09:00', start),
+      tickWith('09:00', start),
+      tickWith('09:00', start),
+    ]);
 
     expect(outcomes.filter((outcome) => outcome === 'started')).toHaveLength(1);
     expect(count()).toBe(1);
@@ -73,8 +86,14 @@ describe('startDueCrawl', () => {
     await emptyTables(database.pool);
     await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '09:00' });
 
-    const failed: TickContext['start'] = async (): Promise<StartRunResult> => ({ kind: 'failed', message: 'no python3' });
-    const started: TickContext['start'] = async (): Promise<StartRunResult> => ({ kind: 'started', status: { runs: [], state: 'running', problem: null, now: '' } });
+    const failed: TickContext['start'] = async (): Promise<StartRunResult> => ({
+      kind: 'failed',
+      message: 'no python3',
+    });
+    const started: TickContext['start'] = async (): Promise<StartRunResult> => ({
+      kind: 'started',
+      status: { runs: [], state: 'running', problem: null, now: '' },
+    });
 
     expect(await tickWith('10:00', failed)).toBe('failed');
     expect(await tickWith('10:30', started)).toBe('not due');

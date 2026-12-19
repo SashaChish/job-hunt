@@ -47,8 +47,16 @@
   --notice-danger: #b3261e;
   --notice-tint: 10%;
   --notice-info-fill: color-mix(in srgb, var(--notice-info) var(--notice-tint), var(--surface));
-  --notice-success-fill: color-mix(in srgb, var(--notice-success) var(--notice-tint), var(--surface));
-  --notice-warning-fill: color-mix(in srgb, var(--notice-warning) var(--notice-tint), var(--surface));
+  --notice-success-fill: color-mix(
+    in srgb,
+    var(--notice-success) var(--notice-tint),
+    var(--surface)
+  );
+  --notice-warning-fill: color-mix(
+    in srgb,
+    var(--notice-warning) var(--notice-tint),
+    var(--surface)
+  );
   --notice-danger-fill: color-mix(in srgb, var(--notice-danger) var(--notice-tint), var(--surface));
   --notice-ink: var(--ink-on-dark-fill);
 
@@ -91,6 +99,7 @@
 @media screen and (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
+
     --page: #0b0b0b;
     --surface: #191919;
     --ink: #efefef;

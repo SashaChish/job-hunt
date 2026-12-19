@@ -13,42 +13,78 @@ describe('runStateOf', () => {
 
   it('passes a finished record through', () => {
     expect(runStateOf(makeRunRecord({ outcome: 'ok' }), { now: NOW, isAlive: dead })).toBe('ok');
-    expect(runStateOf(makeRunRecord({ outcome: 'failed' }), { now: NOW, isAlive: dead })).toBe('failed');
-    expect(runStateOf(makeRunRecord({ outcome: 'interrupted' }), { now: NOW, isAlive: alive })).toBe('interrupted');
+    expect(runStateOf(makeRunRecord({ outcome: 'failed' }), { now: NOW, isAlive: dead })).toBe(
+      'failed',
+    );
+    expect(
+      runStateOf(makeRunRecord({ outcome: 'interrupted' }), { now: NOW, isAlive: alive }),
+    ).toBe('interrupted');
   });
 
   it('keeps an open record running while its process exists and the run is young', () => {
-    const open = makeRunRecord({ started_at: '2026-12-15T13:59:30+01:00', ended_at: '', outcome: 'running', detail: '' });
+    const open = makeRunRecord({
+      started_at: '2026-12-15T13:59:30+01:00',
+      ended_at: '',
+      outcome: 'running',
+      detail: '',
+    });
     expect(runStateOf(open, { now: NOW, isAlive: alive })).toBe('running');
   });
 
   it('counts an open record as interrupted when its process is gone', () => {
-    const open = makeRunRecord({ started_at: '2026-12-15T13:59:30+01:00', ended_at: '', outcome: 'running', detail: '' });
+    const open = makeRunRecord({
+      started_at: '2026-12-15T13:59:30+01:00',
+      ended_at: '',
+      outcome: 'running',
+      detail: '',
+    });
     expect(runStateOf(open, { now: NOW, isAlive: dead })).toBe('interrupted');
   });
 
   it('counts an open record as interrupted when it has lasted an hour, even if the pid exists', () => {
-    const stale = makeRunRecord({ started_at: '2026-12-15T12:59:59+01:00', ended_at: '', outcome: 'running', detail: '' });
+    const stale = makeRunRecord({
+      started_at: '2026-12-15T12:59:59+01:00',
+      ended_at: '',
+      outcome: 'running',
+      detail: '',
+    });
     expect(runStateOf(stale, { now: NOW, isAlive: alive })).toBe('interrupted');
   });
 });
 
 describe('toRunStatus', () => {
   it('is empty and none without records', () => {
-    expect(toRunStatus({ runs: [], problem: null }, { now: NOW, isAlive: alive })).toEqual({ runs: [], state: 'none', problem: null, now: NOW.toISOString() });
+    expect(toRunStatus({ runs: [], problem: null }, { now: NOW, isAlive: alive })).toEqual({
+      runs: [],
+      state: 'none',
+      problem: null,
+      now: NOW.toISOString(),
+    });
   });
 
   it('shows the records as they were read, newest first, and the state of the newest', () => {
     const older = makeRunRecord({ started_at: '2026-12-14T09:00:00+01:00' });
-    const newer = makeRunRecord({ started_at: '2026-12-15T13:54:10+01:00', outcome: 'failed', detail: 'every board is switched off' });
+    const newer = makeRunRecord({
+      started_at: '2026-12-15T13:54:10+01:00',
+      outcome: 'failed',
+      detail: 'every board is switched off',
+    });
 
-    const status = toRunStatus({ runs: [newer, older], problem: null }, { now: NOW, isAlive: alive });
+    const status = toRunStatus(
+      { runs: [newer, older], problem: null },
+      { now: NOW, isAlive: alive },
+    );
 
     expect(status.runs).toEqual([newer, older]);
     expect(status.state).toBe('failed');
   });
 
   it('passes the problem of the records on', () => {
-    expect(toRunStatus({ runs: [], problem: 'The run records are not in the expected shape' }, { now: NOW, isAlive: alive }).problem).toBe('The run records are not in the expected shape');
+    expect(
+      toRunStatus(
+        { runs: [], problem: 'The run records are not in the expected shape' },
+        { now: NOW, isAlive: alive },
+      ).problem,
+    ).toBe('The run records are not in the expected shape');
   });
 });

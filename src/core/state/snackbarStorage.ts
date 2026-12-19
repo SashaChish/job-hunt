@@ -1,4 +1,9 @@
-import { storedSnackbarStateSchema, type SnackbarMessage, type StoredMessage, type StoredNotice } from '@/core/schemas/snackbarSchema';
+import {
+  storedSnackbarStateSchema,
+  type SnackbarMessage,
+  type StoredMessage,
+  type StoredNotice,
+} from '@/core/schemas/snackbarSchema';
 import type { SnackbarNotice } from './snackbarSlice';
 
 const toStoredMessage = ({ kind, title, text, action }: SnackbarMessage): StoredMessage => ({

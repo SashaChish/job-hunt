@@ -13,12 +13,7 @@ export const SortHeader = ({ label, sortDirection, isNumeric, onSort }: SortHead
   <th scope="col" className={isNumeric ? 'num' : ''} aria-sort={sortDirection ?? 'none'}>
     <button type="button" className="sort-button" onClick={onSort}>
       {label}
-      {sortDirection !== null && (
-        <span aria-hidden="true">
-          {' '}
-          {ARROWS[sortDirection]}
-        </span>
-      )}
+      {sortDirection !== null && <span aria-hidden="true"> {ARROWS[sortDirection]}</span>}
     </button>
   </th>
 );

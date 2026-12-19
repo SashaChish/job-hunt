@@ -21,5 +21,8 @@ export const groupRejections = (roles: readonly Rejected[]): RejectionGroup[] =>
   }
   return [...groups]
     .map(([name, groupRoles]) => ({ name, roles: groupRoles }))
-    .toSorted((first, second) => second.roles.length - first.roles.length || first.name.localeCompare(second.name));
+    .toSorted(
+      (first, second) =>
+        second.roles.length - first.roles.length || first.name.localeCompare(second.name),
+    );
 };

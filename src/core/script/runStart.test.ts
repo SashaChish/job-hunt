@@ -4,19 +4,33 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { emptyTables, ownTestDatabase } from '@/core/store/testDatabase';
 import { OWNER_ID } from '@/core/store/users';
-import { startRun, type RunSpawner, type SpawnedRun, type SpawnRequest, type StartRunContext } from './runStart';
+import {
+  startRun,
+  type RunSpawner,
+  type SpawnedRun,
+  type SpawnRequest,
+  type StartRunContext,
+} from './runStart';
 
 const PYTHON = '/opt/homebrew/bin/python3';
 
 const database = ownTestDatabase();
 
-const runThat = (pid: number | undefined, hasEnded: boolean): SpawnedRun => ({ pid, hasEnded, onEnd: () => undefined });
+const runThat = (pid: number | undefined, hasEnded: boolean): SpawnedRun => ({
+  pid,
+  hasEnded,
+  onEnd: () => undefined,
+});
 
 describe('startRun', () => {
   let folder: string;
   let logPath: string;
 
-  const contextWith = (spawner: RunSpawner, waitMs = 5000, token: string | undefined = 's3cret'): StartRunContext => ({
+  const contextWith = (
+    spawner: RunSpawner,
+    waitMs = 5000,
+    token: string | undefined = 's3cret',
+  ): StartRunContext => ({
     spawner,
     db: database.pool,
     userId: OWNER_ID,
@@ -29,7 +43,10 @@ describe('startRun', () => {
   /** The record the script makes when it starts: open, under its pid, started now by the clock of the dashboard. */
   const openRun = (pid: number): Promise<unknown> => {
     const now = new Date();
-    return database.pool.query("insert into runs (user_id, day, started_at, pid, outcome, detail) values ($1, $2::date, $3, $4, 'running', '')", [OWNER_ID, now.toISOString().slice(0, 10), now.toISOString(), pid]);
+    return database.pool.query(
+      "insert into runs (user_id, day, started_at, pid, outcome, detail) values ($1, $2::date, $3, $4, 'running', '')",
+      [OWNER_ID, now.toISOString().slice(0, 10), now.toISOString(), pid],
+    );
   };
 
   beforeEach(async () => {
@@ -68,7 +85,13 @@ describe('startRun', () => {
 
     const result = await startRun(contextWith(spawner));
 
-    expect(result).toMatchObject({ kind: 'started', status: { state: 'running', runs: [expect.objectContaining({ pid: process.pid, ended_at: '' })] } });
+    expect(result).toMatchObject({
+      kind: 'started',
+      status: {
+        state: 'running',
+        runs: [expect.objectContaining({ pid: process.pid, ended_at: '' })],
+      },
+    });
     expect(request).toEqual({
       command: PYTHON,
       args: [join(DASHBOARD_DIR, 'script', 'find_jobs.py')],
@@ -83,29 +106,46 @@ describe('startRun', () => {
 
     const result = await startRun(
       contextWith(() => {
-        appendFileSync(logPath, "Traceback (most recent call last):\nModuleNotFoundError: No module named 'matching'\n");
+        appendFileSync(
+          logPath,
+          "Traceback (most recent call last):\nModuleNotFoundError: No module named 'matching'\n",
+        );
         return runThat(4242, true);
       }),
     );
 
-    expect(result).toEqual({ kind: 'failed', message: "The script ended at once: ModuleNotFoundError: No module named 'matching'." });
+    expect(result).toEqual({
+      kind: 'failed',
+      message: "The script ended at once: ModuleNotFoundError: No module named 'matching'.",
+    });
   });
 
   it('says so when the script could not be started and printed nothing', async () => {
-    expect(await startRun(contextWith(() => runThat(undefined, true)))).toEqual({ kind: 'failed', message: 'The script ended at once: it printed nothing.' });
+    expect(await startRun(contextWith(() => runThat(undefined, true)))).toEqual({
+      kind: 'failed',
+      message: 'The script ended at once: it printed nothing.',
+    });
   });
 
   it('starts nothing when the dashboard has no crawl token, and says why', async () => {
     let startCount = 0;
 
     const result = await startRun(
-      contextWith(() => {
-        startCount += 1;
-        return runThat(4242, false);
-      }, 5000, ''),
+      contextWith(
+        () => {
+          startCount += 1;
+          return runThat(4242, false);
+        },
+        5000,
+        '',
+      ),
     );
 
-    expect(result).toEqual({ kind: 'failed', message: 'The dashboard has no crawl token, so the shortlist could not report back. Set CRAWL_TOKEN in .env.' });
+    expect(result).toEqual({
+      kind: 'failed',
+      message:
+        'The dashboard has no crawl token, so the shortlist could not report back. Set CRAWL_TOKEN in .env.',
+    });
     expect(startCount).toBe(0);
   });
 

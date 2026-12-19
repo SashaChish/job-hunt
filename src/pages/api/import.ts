@@ -17,17 +17,27 @@ export const POST: APIRoute = async ({ request }) => {
   const refused = refuseCrawl(request);
   if (refused !== null) return refused;
 
-  const parsed = folderRequestSchema.safeParse(await readJsonBody(request, MAX_FOLDER_REQUEST_LENGTH));
+  const parsed = folderRequestSchema.safeParse(
+    await readJsonBody(request, MAX_FOLDER_REQUEST_LENGTH),
+  );
   if (!parsed.success) return jsonResponse({ message: 'The body does not name a folder.' }, 400);
 
   try {
     const files = readOldFiles(parsed.data.folder);
-    if (!holdsOldFiles(files)) return jsonResponse({ message: 'The folder holds none of the old files.' }, 400);
+    if (!holdsOldFiles(files))
+      return jsonResponse({ message: 'The folder holds none of the old files.' }, 400);
     const result = await importOldFiles(appDatabase(), currentUserId(), files);
-    if (result.kind === 'refused') return jsonResponse({ message: 'The database holds rows already. The import is done once, into empty tables.' }, 409);
+    if (result.kind === 'refused')
+      return jsonResponse(
+        { message: 'The database holds rows already. The import is done once, into empty tables.' },
+        409,
+      );
     return jsonResponse(result.counted);
   } catch (error) {
     if (describeUnavailableDatabase(error) !== null) throw error;
-    return jsonResponse({ message: `The old files could not be imported: ${describeProblem(error)}` }, 400);
+    return jsonResponse(
+      { message: `The old files could not be imported: ${describeProblem(error)}` },
+      400,
+    );
   }
 };

@@ -28,7 +28,11 @@ export type StoredMessage = z.infer<typeof storedMessageSchema>;
 /** What a page leaves in session storage for the next page: a notice that was showing while it was left. */
 export const storedNoticeSchema = z.discriminatedUnion('isHeld', [
   z.object({ isHeld: z.literal(false), message: storedMessageSchema, expiresAt: z.number() }),
-  z.object({ isHeld: z.literal(true), message: storedMessageSchema, remainingMs: z.number().min(0) }),
+  z.object({
+    isHeld: z.literal(true),
+    message: storedMessageSchema,
+    remainingMs: z.number().min(0),
+  }),
 ]);
 export type StoredNotice = z.infer<typeof storedNoticeSchema>;
 

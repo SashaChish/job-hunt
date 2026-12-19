@@ -7,6 +7,7 @@ export const toStringList = (value: unknown): string[] => (isStringList(value) ?
 export const toText = (value: unknown): string => (typeof value === 'string' ? value : '');
 
 /** NaN for a value that is not a number, which is what an emptied number field holds. */
-export const toNumber = (value: unknown): number => (typeof value === 'number' ? value : Number.NaN);
+export const toNumber = (value: unknown): number =>
+  typeof value === 'number' ? value : Number.NaN;
 
 export const toBoolean = (value: unknown): boolean => value === true;

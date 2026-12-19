@@ -3,7 +3,16 @@ import { BOARD_NAMES } from '@/core/constants/boards';
 import { MAX_RULE_ENTRY_LENGTH } from '@/core/constants/limits';
 import { toNumber, toStringList } from '@/core/utils/fieldValues';
 
-export const SECTION_IDS = ['boards', 'search-terms', 'location', 'salary', 'seniority', 'language', 'cv-match', 'freshness'] as const;
+export const SECTION_IDS = [
+  'boards',
+  'search-terms',
+  'location',
+  'salary',
+  'seniority',
+  'language',
+  'cv-match',
+  'freshness',
+] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
 /** A section's values keyed by field id. Zod checks them, so the type stays open. */
@@ -37,7 +46,12 @@ const entry = z
 /** Entries are trimmed and empty ones dropped, so a row left empty in the form disappears on save. */
 const trimmedEntries = () =>
   z
-    .array(z.string(), { error: (issue) => (issue.input === undefined ? 'This setting has not been set.' : 'This setting is not a list.') })
+    .array(z.string(), {
+      error: (issue) =>
+        issue.input === undefined
+          ? 'This setting has not been set.'
+          : 'This setting is not a list.',
+    })
     .transform((entries) => entries.map((text) => text.trim()).filter((text) => text !== ''));
 
 const entryList = trimmedEntries().pipe(z.array(entry));
@@ -48,10 +62,29 @@ const wholeNumber = z
   .int('Enter a whole number.')
   .nonnegative('Enter 0 or more.');
 
-const listField = (id: string, label: string, schema: z.ZodType = requiredEntryList): RuleField => ({ id, label, kind: 'stringList', schema });
-const textField = (id: string, label: string): RuleField => ({ id, label, kind: 'text', schema: entry });
-const numberField = (id: string, label: string, schema: z.ZodType = wholeNumber): RuleField => ({ id, label, kind: 'number', schema });
-const checkboxField = (id: string, label: string, schema: z.ZodType = z.boolean()): RuleField => ({ id, label, kind: 'checkbox', schema });
+const listField = (
+  id: string,
+  label: string,
+  schema: z.ZodType = requiredEntryList,
+): RuleField => ({ id, label, kind: 'stringList', schema });
+const textField = (id: string, label: string): RuleField => ({
+  id,
+  label,
+  kind: 'text',
+  schema: entry,
+});
+const numberField = (id: string, label: string, schema: z.ZodType = wholeNumber): RuleField => ({
+  id,
+  label,
+  kind: 'number',
+  schema,
+});
+const checkboxField = (id: string, label: string, schema: z.ZodType = z.boolean()): RuleField => ({
+  id,
+  label,
+  kind: 'checkbox',
+  schema,
+});
 
 interface SectionRule {
   readonly isValid: (values: SectionValues) => boolean;
@@ -68,12 +101,16 @@ interface SectionOptions {
 }
 
 const toRuleSection = ({ fields, rule, ...section }: SectionOptions): RuleSection => {
-  const shape = Object.fromEntries(fields.map((field): [string, z.ZodType] => [field.id, field.schema]));
+  const shape = Object.fromEntries(
+    fields.map((field): [string, z.ZodType] => [field.id, field.schema]),
+  );
   const values = z.object(shape);
   return {
     ...section,
     fields,
-    valuesSchema: rule ? values.refine(rule.isValid, { error: rule.message, path: [rule.path] }) : values,
+    valuesSchema: rule
+      ? values.refine(rule.isValid, { error: rule.message, path: [rule.path] })
+      : values,
   };
 };
 
@@ -87,7 +124,14 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     id: 'boards',
     title: 'Boards',
     note: 'A board that is switched off is not read at the next run.',
-    fields: [{ id: 'disabled_boards', label: 'Boards to read', kind: 'boards', schema: z.array(z.enum(BOARD_NAMES)).default([]) }],
+    fields: [
+      {
+        id: 'disabled_boards',
+        label: 'Boards to read',
+        kind: 'boards',
+        schema: z.array(z.enum(BOARD_NAMES)).default([]),
+      },
+    ],
     rule: {
       isValid: (values) => toStringList(values['disabled_boards']).length < BOARD_NAMES.length,
       message: 'Keep at least one board on.',
@@ -114,7 +158,10 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     id: 'location',
     title: 'Location',
     note: 'Where a role may be based.',
-    fields: [listField('eligible_location_words', 'Location words that make a remote role eligible'), listField('hybrid_cities', 'Cities accepted for a hybrid role')],
+    fields: [
+      listField('eligible_location_words', 'Location words that make a remote role eligible'),
+      listField('hybrid_cities', 'Cities accepted for a hybrid role'),
+    ],
   }),
   toRuleSection({
     id: 'salary',
@@ -122,7 +169,11 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     note: 'The pay a listed role must offer.',
     fields: [
       numberField('salary_min_monthly', 'Minimum monthly salary (PLN)'),
-      checkboxField('mid_level_without_salary', 'Keep a mid-level role that states no salary', z.boolean().default(false)),
+      checkboxField(
+        'mid_level_without_salary',
+        'Keep a mid-level role that states no salary',
+        z.boolean().default(false),
+      ),
     ],
   }),
   toRuleSection({
@@ -137,7 +188,8 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
       numberField('required_years_max', 'Years of experience accepted, up to'),
     ],
     rule: {
-      isValid: (values) => toNumber(values['required_years_min']) <= toNumber(values['required_years_max']),
+      isValid: (values) =>
+        toNumber(values['required_years_min']) <= toNumber(values['required_years_max']),
       message: 'The maximum cannot be below the minimum.',
       path: 'required_years_max',
     },
@@ -148,9 +200,21 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     note: 'Which languages a role may require.',
     fields: [
       listField('accepted_languages', 'Language codes accepted as required, such as en or uk'),
-      listField('other_language_names', 'Names of other languages that are not accepted', entryList),
-      listField('other_language_title_stems', 'Title stems that name another language', entryList.default([])),
-      checkboxField('reject_ads_in_polish', 'Reject an ad that is written in Polish', z.boolean().default(false)),
+      listField(
+        'other_language_names',
+        'Names of other languages that are not accepted',
+        entryList,
+      ),
+      listField(
+        'other_language_title_stems',
+        'Title stems that name another language',
+        entryList.default([]),
+      ),
+      checkboxField(
+        'reject_ads_in_polish',
+        'Reject an ad that is written in Polish',
+        z.boolean().default(false),
+      ),
     ],
   }),
   toRuleSection({
@@ -169,7 +233,13 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     id: 'freshness',
     title: 'Freshness',
     note: 'How old a posting may be.',
-    fields: [numberField('max_posting_age_days', 'Ignore postings older than this many days; 0 switches the rule off', wholeNumber.default(0))],
+    fields: [
+      numberField(
+        'max_posting_age_days',
+        'Ignore postings older than this many days; 0 switches the rule off',
+        wholeNumber.default(0),
+      ),
+    ],
   }),
 ];
 

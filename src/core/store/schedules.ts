@@ -20,9 +20,15 @@ const scheduleRowSchema = z.object({
   last_started_at: z.date().nullable(),
 });
 
-const SCHEDULE_COLUMNS = "is_enabled, to_char(run_at, 'HH24:MI') as time, time_zone, last_started_at";
+const SCHEDULE_COLUMNS =
+  "is_enabled, to_char(run_at, 'HH24:MI') as time, time_zone, last_started_at";
 
-const toSchedule = ({ is_enabled, time, time_zone, last_started_at }: z.infer<typeof scheduleRowSchema>): Schedule => ({
+const toSchedule = ({
+  is_enabled,
+  time,
+  time_zone,
+  last_started_at,
+}: z.infer<typeof scheduleRowSchema>): Schedule => ({
   isEnabled: is_enabled,
   time,
   timeZone: time_zone,
@@ -33,13 +39,26 @@ const serverTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().tim
 
 /** The schedule as it is stored. Before it was ever saved it is off, at the default time, in the zone of the server. */
 export const readSchedule = async (db: Queryable, userId: string): Promise<Schedule> => {
-  const { rows } = await db.query(`select ${SCHEDULE_COLUMNS} from schedules where user_id = $1`, [userId]);
+  const { rows } = await db.query(`select ${SCHEDULE_COLUMNS} from schedules where user_id = $1`, [
+    userId,
+  ]);
   const stored = z.array(scheduleRowSchema).parse(rows)[0];
-  return stored === undefined ? { isEnabled: false, time: DEFAULT_SCHEDULE_TIME, timeZone: serverTimeZone(), lastStartedAt: null } : toSchedule(stored);
+  return stored === undefined
+    ? {
+        isEnabled: false,
+        time: DEFAULT_SCHEDULE_TIME,
+        timeZone: serverTimeZone(),
+        lastStartedAt: null,
+      }
+    : toSchedule(stored);
 };
 
 /** Switches the daily crawl on or off, or moves it to another time. The time is kept while the crawl is off. */
-export const saveSchedule = async (pool: Pool, userId: string, change: ScheduleChange): Promise<Schedule> =>
+export const saveSchedule = async (
+  pool: Pool,
+  userId: string,
+  change: ScheduleChange,
+): Promise<Schedule> =>
   inTransaction(pool, async (client) => {
     const { rows } = await client.query(
       `insert into schedules (user_id, is_enabled, run_at, time_zone) values ($1, $2, $3::time, $4)

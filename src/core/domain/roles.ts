@@ -38,8 +38,19 @@ export interface DroppedRole {
 }
 
 export const collectDroppedRoles = (days: readonly Day[]): DroppedRole[] =>
-  days.flatMap((day) => day.rejected.map((role, position): DroppedRole => ({ id: `${day.date}#${position}`, date: day.date, role })));
+  days.flatMap((day) =>
+    day.rejected.map((role, position): DroppedRole => ({
+      id: `${day.date}#${position}`,
+      date: day.date,
+      role,
+    })),
+  );
 
 /** The stored statuses of the listed roles; entries of roles that are no longer listed are left out. */
-export const listedApplications = (roles: readonly TrackedRole[], applications: Applications): Applications =>
-  Object.fromEntries(roles.flatMap(({ key }) => (applications[key] ? [[key, applications[key]]] : [])));
+export const listedApplications = (
+  roles: readonly TrackedRole[],
+  applications: Applications,
+): Applications =>
+  Object.fromEntries(
+    roles.flatMap(({ key }) => (applications[key] ? [[key, applications[key]]] : [])),
+  );

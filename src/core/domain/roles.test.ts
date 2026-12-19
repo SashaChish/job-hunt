@@ -17,8 +17,14 @@ describe('collectRoles', () => {
     const day = makeDay({
       matches: [
         makeMatch(),
-        makeMatch({ title: 'Senior Backend Developer', identity: { company: 'netguru', tokens: ['backend'], levels: ['senior'] } }),
-        makeMatch({ title: 'Mid Frontend Developer', identity: { company: 'netguru', tokens: ['frontend', 'react'], levels: ['mid'] } }),
+        makeMatch({
+          title: 'Senior Backend Developer',
+          identity: { company: 'netguru', tokens: ['backend'], levels: ['senior'] },
+        }),
+        makeMatch({
+          title: 'Mid Frontend Developer',
+          identity: { company: 'netguru', tokens: ['frontend', 'react'], levels: ['mid'] },
+        }),
       ],
     });
 
@@ -68,6 +74,8 @@ describe('listedApplications', () => {
       'gone|role|senior': makeApplication(),
     };
 
-    expect(Object.keys(listedApplications(roles, applications))).toEqual(['netguru|frontend react|senior']);
+    expect(Object.keys(listedApplications(roles, applications))).toEqual([
+      'netguru|frontend react|senior',
+    ]);
   });
 });

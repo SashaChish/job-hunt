@@ -13,6 +13,7 @@
 .snackbar {
   --notice: var(--notice-info);
   --notice-fill: var(--notice-info-fill);
+
   position: relative;
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 28px;

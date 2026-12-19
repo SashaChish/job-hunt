@@ -17,7 +17,10 @@ describe('buildHistory', () => {
   });
 
   it('orders days newest first', () => {
-    const history = buildHistory([makeDay({ date: '2026-12-15' }), makeDay({ date: '2026-12-16' })], '2026-12-16');
+    const history = buildHistory(
+      [makeDay({ date: '2026-12-15' }), makeDay({ date: '2026-12-16' })],
+      '2026-12-16',
+    );
 
     expect(history.days.map((day) => day.date)).toEqual(['2026-12-16', '2026-12-15']);
   });

@@ -20,12 +20,15 @@ interface SearchBoardProps {
 export const SearchBoard = ({ roles, droppedRoles, initialApplications }: SearchBoardProps) => {
   const [filters, setFilters] = useState<RowFilters>(INITIAL_FILTERS);
   const [sort, setSort] = useState<Sort>(INITIAL_SORT);
-  const { applications, savingKey, errorMessage, changeStatus } = useApplications(initialApplications);
+  const { applications, savingKey, errorMessage, changeStatus } =
+    useApplications(initialApplications);
   const visibleRoles = sortRoles(filterRoles(roles, filters, applications), sort);
   const dropped = findDroppedRoles(droppedRoles, filters.query);
 
-  const handleFilterChange = (change: Partial<RowFilters>): void => setFilters((current) => ({ ...current, ...change }));
-  const handleStatusChange = (key: string, status: Status | null): void => void changeStatus(key, status);
+  const handleFilterChange = (change: Partial<RowFilters>): void =>
+    setFilters((current) => ({ ...current, ...change }));
+  const handleStatusChange = (key: string, status: Status | null): void =>
+    void changeStatus(key, status);
 
   return (
     <>
@@ -37,7 +40,8 @@ export const SearchBoard = ({ roles, droppedRoles, initialApplications }: Search
           </p>
         )}
         <p className="section-note">
-          {visibleRoles.length} of {roles.length} listed roles. Typing two or more letters also searches the filtered-out roles.
+          {visibleRoles.length} of {roles.length} listed roles. Typing two or more letters also
+          searches the filtered-out roles.
         </p>
         <ListedRolesTable
           rows={visibleRoles}

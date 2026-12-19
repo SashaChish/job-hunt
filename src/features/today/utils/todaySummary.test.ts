@@ -8,7 +8,12 @@ const daysAgo = (days: number): string => new Date(NOW.getTime() - days * 86_400
 
 const older = makeDay({
   date: '2026-12-14',
-  matches: [makeMatch({ title: 'Older unreviewed', identity: { company: 'older', tokens: ['frontend'], levels: ['senior'] } })],
+  matches: [
+    makeMatch({
+      title: 'Older unreviewed',
+      identity: { company: 'older', tokens: ['frontend'], levels: ['senior'] },
+    }),
+  ],
 });
 const latest = makeDay({ matches: [makeMatch({ title: 'Latest unreviewed' })] });
 
@@ -18,7 +23,10 @@ describe('summarizeToday', () => {
 
     const summary = summarizeToday({ roles, applications: {}, latestDate: latest.date, now: NOW });
 
-    expect(summary.toReview.map(({ match }) => match.title)).toEqual(['Latest unreviewed', 'Older unreviewed']);
+    expect(summary.toReview.map(({ match }) => match.title)).toEqual([
+      'Latest unreviewed',
+      'Older unreviewed',
+    ]);
     expect(summary.fromLatestRun).toBe(1);
     expect(summary.inProgress).toBe(0);
     expect(summary.waiting).toBe(0);
@@ -49,6 +57,8 @@ describe('summarizeToday', () => {
   });
 
   it('is empty before anything was listed', () => {
-    expect(summarizeToday({ roles: [], applications: {}, latestDate: undefined, now: NOW })).toEqual({ toReview: [], fromLatestRun: 0, inProgress: 0, waiting: 0 });
+    expect(
+      summarizeToday({ roles: [], applications: {}, latestDate: undefined, now: NOW }),
+    ).toEqual({ toReview: [], fromLatestRun: 0, inProgress: 0, waiting: 0 });
   });
 });

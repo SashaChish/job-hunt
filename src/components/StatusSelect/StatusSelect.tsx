@@ -1,4 +1,9 @@
-import { getStatusLabel, isStatus, STATUSES, type Status } from '@/core/constants/applicationStatuses';
+import {
+  getStatusLabel,
+  isStatus,
+  STATUSES,
+  type Status,
+} from '@/core/constants/applicationStatuses';
 
 const NO_STATUS = '';
 
@@ -17,7 +22,13 @@ export const StatusSelect = ({ label, status, isDisabled, onStatusChange }: Stat
   };
 
   return (
-    <select className="select" aria-label={label} value={status ?? NO_STATUS} disabled={isDisabled} onChange={handleChange}>
+    <select
+      className="select"
+      aria-label={label}
+      value={status ?? NO_STATUS}
+      disabled={isDisabled}
+      onChange={handleChange}
+    >
       <option value={NO_STATUS}>Not set</option>
       {STATUSES.map((option) => (
         <option key={option} value={option}>

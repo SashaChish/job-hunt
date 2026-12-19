@@ -30,7 +30,12 @@ export const StatusControl = ({ roleKey, application }: StatusControlProps) => {
     <div className="status-control">
       <div>
         <span className="status-control-label">Status</span>
-        <StatusSelect label="Status" status={applications[roleKey]?.status ?? null} isDisabled={savingKey === roleKey} onStatusChange={handleStatusChange} />
+        <StatusSelect
+          label="Status"
+          status={applications[roleKey]?.status ?? null}
+          isDisabled={savingKey === roleKey}
+          onStatusChange={handleStatusChange}
+        />
       </div>
       <input
         className="text-input"

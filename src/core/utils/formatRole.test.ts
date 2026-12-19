@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { makeMatch } from '@/core/schemas/dayFixture';
-import { formatCvMatch, formatSalary, formatWorkMode, matchRatio, workModeKind } from './formatRole';
+import {
+  formatCvMatch,
+  formatSalary,
+  formatWorkMode,
+  matchRatio,
+  workModeKind,
+} from './formatRole';
 
 describe('salary and mode', () => {
   it('joins the contracts and names a missing salary', () => {
-    expect(formatSalary(['UoP 18 000–22 000 PLN/mo', 'B2B 25 000 PLN/mo'])).toBe('UoP 18 000–22 000 PLN/mo; B2B 25 000 PLN/mo');
+    expect(formatSalary(['UoP 18 000–22 000 PLN/mo', 'B2B 25 000 PLN/mo'])).toBe(
+      'UoP 18 000–22 000 PLN/mo; B2B 25 000 PLN/mo',
+    );
     expect(formatSalary([])).toBe('salary not disclosed');
   });
 

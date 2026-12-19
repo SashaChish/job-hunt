@@ -3,12 +3,22 @@ import type { Pool } from 'pg';
 import { STATUSES } from '@/core/constants/applicationStatuses';
 import { MAX_NOTE_LENGTH } from '@/core/constants/limits';
 import { statusSince } from '@/core/domain/followUp';
-import { applicationsSchema, type Application, type Applications, type StatusChange } from '@/core/schemas/applicationSchema';
+import {
+  applicationsSchema,
+  type Application,
+  type Applications,
+  type StatusChange,
+} from '@/core/schemas/applicationSchema';
 import { describeProblem } from '@/core/utils/errors';
 import { inTransaction, type Queryable } from './database';
 
 /** A status as a row holds it: the times are Dates, and since is null on an entry written before statuses were dated. */
-const applicationRowSchema = z.object({ status: z.enum(STATUSES), note: z.string(), since: z.date().nullable(), updated: z.date() });
+const applicationRowSchema = z.object({
+  status: z.enum(STATUSES),
+  note: z.string(),
+  since: z.date().nullable(),
+  updated: z.date(),
+});
 type ApplicationRow = z.infer<typeof applicationRowSchema>;
 
 const toApplication = ({ status, note, since, updated }: ApplicationRow): Application => ({
@@ -24,8 +34,14 @@ export interface ApplicationsRecord {
   problem: string | null;
 }
 
-export const readApplications = async (db: Queryable, userId: string): Promise<ApplicationsRecord> => {
-  const { rows } = await db.query('select role_key, status, note, since, updated from applications where user_id = $1 order by role_key', [userId]);
+export const readApplications = async (
+  db: Queryable,
+  userId: string,
+): Promise<ApplicationsRecord> => {
+  const { rows } = await db.query(
+    'select role_key, status, note, since, updated from applications where user_id = $1 order by role_key',
+    [userId],
+  );
   try {
     const stored = z
       .array(applicationRowSchema.extend({ role_key: z.string() }))
@@ -33,14 +49,24 @@ export const readApplications = async (db: Queryable, userId: string): Promise<A
       .map(({ role_key, ...row }): [string, Application] => [role_key, toApplication(row)]);
     return { applications: applicationsSchema.parse(Object.fromEntries(stored)), problem: null };
   } catch (error) {
-    return { applications: {}, problem: `The statuses are not in the expected shape (${describeProblem(error)})` };
+    return {
+      applications: {},
+      problem: `The statuses are not in the expected shape (${describeProblem(error)})`,
+    };
   }
 };
 
 const truncateNote = (note: string): string => note.trim().slice(0, MAX_NOTE_LENGTH);
 
-const storedApplication = async (client: Queryable, userId: string, key: string): Promise<Application | undefined> => {
-  const { rows } = await client.query('select status, note, since, updated from applications where user_id = $1 and role_key = $2 for update', [userId, key]);
+const storedApplication = async (
+  client: Queryable,
+  userId: string,
+  key: string,
+): Promise<Application | undefined> => {
+  const { rows } = await client.query(
+    'select status, note, since, updated from applications where user_id = $1 and role_key = $2 for update',
+    [userId, key],
+  );
   return rows.length === 0 ? undefined : toApplication(applicationRowSchema.parse(rows[0]));
 };
 
@@ -48,7 +74,11 @@ const storedApplication = async (client: Queryable, userId: string, key: string)
  * Saves one role's status and note. A cleared status with an empty note removes the entry. The change is one
  * transaction on a locked row, so that two changes to one role both arrive.
  */
-export const setApplication = async (pool: Pool, userId: string, { key, status, note }: StatusChange): Promise<Application | null> =>
+export const setApplication = async (
+  pool: Pool,
+  userId: string,
+  { key, status, note }: StatusChange,
+): Promise<Application | null> =>
   inTransaction(pool, async (client) => {
     const current = await storedApplication(client, userId, key);
     const role = [userId, key];
@@ -68,7 +98,13 @@ export const setApplication = async (pool: Pool, userId: string, { key, status, 
     await client.query(
       `insert into applications (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, $5, $6)
        on conflict (user_id, role_key) do update set status = excluded.status, note = excluded.note, since = excluded.since, updated = excluded.updated`,
-      [...role, application.status, application.note, application.since ?? null, application.updated],
+      [
+        ...role,
+        application.status,
+        application.note,
+        application.since ?? null,
+        application.updated,
+      ],
     );
     return application;
   });

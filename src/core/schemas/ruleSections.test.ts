@@ -13,7 +13,9 @@ const section = (sectionId: SectionId) => {
 
 const parsedValuesOf = (config: Record<string, unknown>, sectionId: SectionId) =>
   section(sectionId).valuesSchema.safeParse(
-    Object.fromEntries(section(sectionId).fields.map((field) => [field.id, valueAt(config, field.id.split('.'))])),
+    Object.fromEntries(
+      section(sectionId).fields.map((field) => [field.id, valueAt(config, field.id.split('.'))]),
+    ),
   );
 
 /** The first problem of values that are not in the expected shape, as the page shows it. */
@@ -61,32 +63,53 @@ describe('rule sections', () => {
       eligible_location_words: ['  poland ', ''],
       hybrid_cities: ['Kraków', '   ', 'Warszawa'],
     });
-    expect(location).toEqual({ eligible_location_words: ['poland'], hybrid_cities: ['Kraków', 'Warszawa'] });
+    expect(location).toEqual({
+      eligible_location_words: ['poland'],
+      hybrid_cities: ['Kraków', 'Warszawa'],
+    });
   });
 
   it('refuses a list the script cannot work without', () => {
-    expect(problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: [] })).toBe('hybrid_cities: Add at least one entry.');
-    expect(problemOf('search-terms', { ...TERMS, 'nofluffjobs.categories': [' '] })).toBe('nofluffjobs.categories: Add at least one entry.');
-    expect(problemOf('search-terms', { ...TERMS, 'excluded_title_words': [] })).toBe('');
+    expect(problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: [] })).toBe(
+      'hybrid_cities: Add at least one entry.',
+    );
+    expect(problemOf('search-terms', { ...TERMS, 'nofluffjobs.categories': [' '] })).toBe(
+      'nofluffjobs.categories: Add at least one entry.',
+    );
+    expect(problemOf('search-terms', { ...TERMS, excluded_title_words: [] })).toBe('');
   });
 
   it('refuses an entry that is empty or too long', () => {
-    expect(problemOf('search-terms', { ...TERMS, 'excluded_title_words': ['x'.repeat(101)] })).toBe(
+    expect(problemOf('search-terms', { ...TERMS, excluded_title_words: ['x'.repeat(101)] })).toBe(
       'excluded_title_words.0: An entry has at most 100 characters.',
     );
-    expect(problemOf('search-terms', { ...TERMS, 'solidjobs.category': '  ' })).toBe('solidjobs.category: An entry cannot be empty.');
+    expect(problemOf('search-terms', { ...TERMS, 'solidjobs.category': '  ' })).toBe(
+      'solidjobs.category: An entry cannot be empty.',
+    );
   });
 
   it('says when a setting has not been set, or is not a list', () => {
-    expect(problemOf('location', { eligible_location_words: ['poland'] })).toBe('hybrid_cities: This setting has not been set.');
-    expect(problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: 'Kraków' })).toBe('hybrid_cities: This setting is not a list.');
-    expect(problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: [1] })).toBe('hybrid_cities.0: Invalid input: expected string, received number');
+    expect(problemOf('location', { eligible_location_words: ['poland'] })).toBe(
+      'hybrid_cities: This setting has not been set.',
+    );
+    expect(
+      problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: 'Kraków' }),
+    ).toBe('hybrid_cities: This setting is not a list.');
+    expect(problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: [1] })).toBe(
+      'hybrid_cities.0: Invalid input: expected string, received number',
+    );
   });
 
   it('refuses a number that is not a whole number of at least zero', () => {
-    expect(problemOf('salary', { ...SALARY, salary_min_monthly: -1 })).toBe('salary_min_monthly: Enter 0 or more.');
-    expect(problemOf('salary', { ...SALARY, salary_min_monthly: 14000.5 })).toBe('salary_min_monthly: Enter a whole number.');
-    expect(problemOf('salary', { ...SALARY, salary_min_monthly: null })).toBe('salary_min_monthly: Enter a whole number.');
+    expect(problemOf('salary', { ...SALARY, salary_min_monthly: -1 })).toBe(
+      'salary_min_monthly: Enter 0 or more.',
+    );
+    expect(problemOf('salary', { ...SALARY, salary_min_monthly: 14000.5 })).toBe(
+      'salary_min_monthly: Enter a whole number.',
+    );
+    expect(problemOf('salary', { ...SALARY, salary_min_monthly: null })).toBe(
+      'salary_min_monthly: Enter a whole number.',
+    );
     expect(problemOf('salary', { ...SALARY, salary_min_monthly: 0 })).toBe('');
   });
 
@@ -98,13 +121,17 @@ describe('rule sections', () => {
       required_years_min: 6,
       required_years_max: 3,
     };
-    expect(problemOf('seniority', seniority)).toBe('required_years_max: The maximum cannot be below the minimum.');
+    expect(problemOf('seniority', seniority)).toBe(
+      'required_years_max: The maximum cannot be below the minimum.',
+    );
     expect(problemOf('seniority', { ...seniority, required_years_max: 6 })).toBe('');
   });
 
   it('refuses a board the script does not know, and switching every board off', () => {
     expect(problemOf('boards', { disabled_boards: ['LinkedIn'] })).not.toBe('');
-    expect(problemOf('boards', { disabled_boards: [...BOARD_NAMES] })).toBe('disabled_boards: Keep at least one board on.');
+    expect(problemOf('boards', { disabled_boards: [...BOARD_NAMES] })).toBe(
+      'disabled_boards: Keep at least one board on.',
+    );
     expect(problemOf('boards', { disabled_boards: [BOARD_NAMES[0]] })).toBe('');
   });
 

@@ -3,7 +3,9 @@ const TICK_FACTORS = [1, 2, 2.5, 5, 10];
 const tickStep = (value: number): number => {
   const roughStep = value / 3;
   const magnitude = 10 ** Math.floor(Math.log10(roughStep));
-  return TICK_FACTORS.map((factor) => factor * magnitude).find((step) => step >= roughStep) ?? value;
+  return (
+    TICK_FACTORS.map((factor) => factor * magnitude).find((step) => step >= roughStep) ?? value
+  );
 };
 
 /** A round ceiling at or above the largest value, so the axis ends on a clean number. */

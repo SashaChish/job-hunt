@@ -1,6 +1,12 @@
 import type { DroppedRole, TrackedRole } from '@/core/domain/roles';
 import { MIN_REJECTED_SEARCH_LENGTH, REJECTED_SEARCH_LIMIT } from '@/core/constants/limits';
-import { formatCvMatch, formatSalary, formatWorkMode, matchRatio, workModeKind } from '@/core/utils/formatRole';
+import {
+  formatCvMatch,
+  formatSalary,
+  formatWorkMode,
+  matchRatio,
+  workModeKind,
+} from '@/core/utils/formatRole';
 import { matchesQuery } from '@/core/utils/search';
 import type { DroppedRoleRow, ListedRoleRow } from '@/features/search/types';
 

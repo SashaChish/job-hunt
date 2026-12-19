@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { makeRunRecord } from '@/core/schemas/dayFixture';
 import type { RunStatus } from '@/core/schemas/runSchema';
 import { RUN_OUTCOME_LABELS } from '@/features/settings/constants';
-import { describeRunState, formatDuration, formatRunMoment, runButtonLabel, runEndedNotice, toRunHistory } from './runText';
+import {
+  describeRunState,
+  formatDuration,
+  formatRunMoment,
+  runButtonLabel,
+  runEndedNotice,
+  toRunHistory,
+} from './runText';
 
 const NOW = '2026-12-16T14:00:00+01:00';
 const now = new Date(NOW);
@@ -33,17 +40,33 @@ describe('run text', () => {
   });
 
   it('says when no run has been recorded', () => {
-    expect(describeRunState(statusOf({ runs: [], state: 'none' }))).toBe('No run has been recorded yet.');
+    expect(describeRunState(statusOf({ runs: [], state: 'none' }))).toBe(
+      'No run has been recorded yet.',
+    );
   });
 
   it('tells how long a run has been going on', () => {
-    const running = makeRunRecord({ started_at: '2026-12-16T13:58:40+01:00', pid: 1, ended_at: '', outcome: 'running', detail: '' });
-    expect(describeRunState(statusOf({ runs: [running], state: 'running' }))).toBe('Running since 13:58, 1 min 20 s so far.');
+    const running = makeRunRecord({
+      started_at: '2026-12-16T13:58:40+01:00',
+      pid: 1,
+      ended_at: '',
+      outcome: 'running',
+      detail: '',
+    });
+    expect(describeRunState(statusOf({ runs: [running], state: 'running' }))).toBe(
+      'Running since 13:58, 1 min 20 s so far.',
+    );
   });
 
   it('tells when a run finished, how long it took and what it found', () => {
-    const finished = makeRunRecord({ started_at: '2026-12-16T13:54:10+01:00', ended_at: '2026-12-16T13:56:02+01:00', detail: 'No new matches. 668 new postings checked.' });
-    expect(describeRunState(statusOf({ runs: [finished], state: 'ok' }))).toBe('Finished today at 13:56, after 1 min 52 s: No new matches. 668 new postings checked.');
+    const finished = makeRunRecord({
+      started_at: '2026-12-16T13:54:10+01:00',
+      ended_at: '2026-12-16T13:56:02+01:00',
+      detail: 'No new matches. 668 new postings checked.',
+    });
+    expect(describeRunState(statusOf({ runs: [finished], state: 'ok' }))).toBe(
+      'Finished today at 13:56, after 1 min 52 s: No new matches. 668 new postings checked.',
+    );
 
     const found = makeRunRecord({ detail: '3 new matches and 2 with no stated salary' });
     expect(describeRunState(statusOf({ runs: [found], state: 'ok' }))).toBe(
@@ -52,7 +75,10 @@ describe('run text', () => {
   });
 
   it('tells why a run failed, and that it changed nothing', () => {
-    const failed = makeRunRecord({ outcome: 'failed', detail: 'every board is switched off in disabled_boards' });
+    const failed = makeRunRecord({
+      outcome: 'failed',
+      detail: 'every board is switched off in disabled_boards',
+    });
     expect(describeRunState(statusOf({ runs: [failed], state: 'failed' }))).toBe(
       'Failed yesterday at 13:56: every board is switched off in disabled_boards. Nothing was changed.',
     );
@@ -64,7 +90,9 @@ describe('run text', () => {
       'The run started yesterday at 13:54 did not finish: stopped from the keyboard.',
     );
     const open = makeRunRecord({ ended_at: '', outcome: 'running', detail: '' });
-    expect(describeRunState(statusOf({ runs: [open], state: 'interrupted' }))).toBe('The run started yesterday at 13:54 did not finish.');
+    expect(describeRunState(statusOf({ runs: [open], state: 'interrupted' }))).toBe(
+      'The run started yesterday at 13:54 did not finish.',
+    );
   });
 
   it('names the button after what is going on', () => {
@@ -75,14 +103,29 @@ describe('run text', () => {
   });
 
   it('lists the runs with a stable key, and shows the newest with the state the page derived for it', () => {
-    const older = makeRunRecord({ started_at: '2026-12-14T09:00:00+01:00', pid: 7, outcome: 'failed', detail: 'why' });
+    const older = makeRunRecord({
+      started_at: '2026-12-14T09:00:00+01:00',
+      pid: 7,
+      outcome: 'failed',
+      detail: 'why',
+    });
     const newest = makeRunRecord({ ended_at: '', outcome: 'running', detail: '' });
 
     const rows = toRunHistory(statusOf({ runs: [newest, older], state: 'interrupted' }));
 
     expect(rows).toEqual([
-      { key: '2026-12-15T13:54:10+01:00 4242', when: 'yesterday at 13:54', outcome: 'interrupted', detail: '' },
-      { key: '2026-12-14T09:00:00+01:00 7', when: '2 days ago at 09:00', outcome: 'failed', detail: 'why' },
+      {
+        key: '2026-12-15T13:54:10+01:00 4242',
+        when: 'yesterday at 13:54',
+        outcome: 'interrupted',
+        detail: '',
+      },
+      {
+        key: '2026-12-14T09:00:00+01:00 7',
+        when: '2 days ago at 09:00',
+        outcome: 'failed',
+        detail: 'why',
+      },
     ]);
     expect(new Set(rows.map(({ key }) => key)).size).toBe(rows.length);
     expect(Object.keys(RUN_OUTCOME_LABELS)).toEqual(['running', 'ok', 'failed', 'interrupted']);
@@ -105,7 +148,9 @@ describe('run text', () => {
     });
 
     const interrupted = makeRunRecord({ ended_at: '', outcome: 'interrupted', detail: '' });
-    expect(runEndedNotice(statusOf({ runs: [interrupted], state: 'interrupted' }), runAgain)).toEqual({
+    expect(
+      runEndedNotice(statusOf({ runs: [interrupted], state: 'interrupted' }), runAgain),
+    ).toEqual({
       kind: 'warning',
       title: 'Run interrupted',
       text: 'The run did not finish.',
