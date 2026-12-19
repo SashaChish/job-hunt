@@ -1,11 +1,9 @@
 import type { APIRoute } from 'astro';
 import { jsonResponse, readJsonBody } from '@/server/http';
 import { MAX_STATUS_REQUEST_LENGTH } from '@/core/constants/limits';
-import { collectRoles } from '@/core/domain/roles';
 import { statusChangeSchema } from '@/core/schemas/applicationSchema';
 import { appDatabase } from '@/server/appDatabase';
-import { setApplication } from '@/server/db/applications';
-import { loadDays } from '@/server/db/days';
+import { roleExists, setApplication } from '@/server/db/applications';
 import { currentUserId } from '@/server/db/users';
 
 export const POST: APIRoute = async ({ request }) => {
@@ -17,9 +15,7 @@ export const POST: APIRoute = async ({ request }) => {
   const db = appDatabase();
   const userId = currentUserId();
 
-  const days = (await loadDays(db, userId)).flatMap(({ day }) => (day ? [day] : []));
-  const knownKeys = new Set(collectRoles(days).map((role) => role.key));
-  if (!knownKeys.has(parsedChange.data.key))
+  if (!(await roleExists(db, userId, parsedChange.data.key)))
     return jsonResponse({ message: 'The role is not in the shortlist history.' }, 400);
 
   try {

@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { makeApplication } from '@/test/dayFixture';
-import { readApplications, setApplication } from './applications';
+import { roleKey } from '@/core/domain/roleKey';
+import { matchSchema, type Identity } from '@/core/schemas/daySchema';
+import { makeApplication, makeMatch } from '@/test/dayFixture';
+import { readApplications, roleExists, setApplication } from './applications';
+import { insertRun } from '@/test/storedRuns';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
 
@@ -164,5 +167,83 @@ describe('applications', () => {
 
     expect(applications).toEqual({});
     expect(problem).toContain('The statuses are not in the expected shape');
+  });
+});
+
+/** Identities with the cases a key must keep: title words out of alphabetical order, no level, no title word, letters beyond ASCII. */
+const IDENTITIES: Identity[] = [
+  makeMatch().identity,
+  { company: 'box', tokens: ['react', 'frontend', 'engineer'], levels: [] },
+  { company: 'stx next', tokens: [], levels: ['senior', 'lead'] },
+  { company: 'łódź software', tokens: ['frontend'], levels: ['mid'] },
+  { company: '', tokens: [], levels: [] },
+];
+
+describe('the key of a listed role', () => {
+  it('is stored with each match, the same as roleKey() gives', async () => {
+    await emptyTables(database.pool);
+    await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+      matches: IDENTITIES.map((identity) => makeMatch({ identity })),
+    });
+
+    const { rows } = await database.pool.query<{ entry: unknown; role_key: string }>(
+      'select entry, role_key from matches order by position',
+    );
+
+    expect(rows).toHaveLength(IDENTITIES.length);
+    for (const { entry, role_key } of rows)
+      expect(role_key).toBe(roleKey(matchSchema.parse(entry).identity));
+  });
+
+  it('is null for a match without an identity, which is still stored', async () => {
+    await emptyTables(database.pool);
+    const runId = await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+    });
+    await database.pool.query(
+      'insert into matches (run_id, position, entry) values ($1, 0, $2::jsonb)',
+      [runId, '{"title": "a role without the rest"}'],
+    );
+
+    const { rows } = await database.pool.query('select role_key from matches');
+
+    expect(rows).toEqual([{ role_key: null }]);
+  });
+
+  it('is known when a run of the person that ended well listed the role', async () => {
+    await emptyTables(database.pool);
+    const other = '11111111-2222-3333-4444-555555555555';
+    await database.pool.query('insert into users (id) values ($1) on conflict do nothing', [other]);
+    const listed = makeMatch();
+    const lost = makeMatch({ identity: { company: 'lost', tokens: ['frontend'], levels: [] } });
+    const elsewhere = makeMatch({ identity: { company: 'elsewhere', tokens: [], levels: [] } });
+    await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+      matches: [listed],
+    });
+    await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T14:00:00+01:00',
+      outcome: 'failed',
+      matches: [lost],
+    });
+    await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+      userId: other,
+      matches: [elsewhere],
+    });
+
+    const isKnown = (match: typeof listed) =>
+      roleExists(database.pool, OWNER_ID, roleKey(match.identity));
+
+    expect(await isKnown(listed)).toBe(true);
+    expect(await isKnown(lost)).toBe(false);
+    expect(await isKnown(elsewhere)).toBe(false);
+    expect(await roleExists(database.pool, OWNER_ID, 'nobody|frontend|')).toBe(false);
   });
 });

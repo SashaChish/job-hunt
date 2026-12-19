@@ -56,6 +56,15 @@ export const readApplications = async (
   }
 };
 
+/** Whether a run of the person that ended well listed the role with this key. */
+export const roleExists = async (db: Queryable, userId: string, key: string): Promise<boolean> => {
+  const { rows } = await db.query(
+    "select 1 from matches m join runs r on r.id = m.run_id where r.user_id = $1 and r.outcome = 'ok' and m.role_key = $2 limit 1",
+    [userId, key],
+  );
+  return rows.length > 0;
+};
+
 const truncateNote = (note: string): string => note.trim().slice(0, MAX_NOTE_LENGTH);
 
 const storedApplication = async (
