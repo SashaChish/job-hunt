@@ -84,6 +84,11 @@ body:has(.side-nav.is-open) {
   font-weight: 650;
 }
 
+.new-tab {
+  margin-left: 2px;
+  color: var(--ink-secondary);
+}
+
 .count {
   margin-left: 6px;
   color: var(--ink-secondary);

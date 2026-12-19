@@ -3,7 +3,7 @@ import { formatCvMatch, formatSalary, formatWorkMode } from '@/core/utils/format
 import { formatLongDate } from '@/core/utils/formatDate';
 import type { Match } from '@/core/schemas/daySchema';
 import type { Application } from '@/core/schemas/applicationSchema';
-import JobLinks from '@/components/JobLinks/JobLinks.astro';
+import { JobLinkList } from '@/components/JobLinks/JobLinkList';
 import { StatusControl } from './StatusControl';
 
 interface Props {
@@ -34,7 +34,7 @@ const { title, company, notes, posted_on: postedOn } = match;
     </ul>
   </div>
   <div>
-    <JobLinks links={match.links} />
+    <JobLinkList links={match.links} />
     <StatusControl client:load roleKey={roleKey} application={application} />
   </div>
 </article>

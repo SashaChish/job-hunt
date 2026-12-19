@@ -63,7 +63,7 @@
     text-decoration: none;
   }
 
-  .job-links a::after {
+  .job-link-list a::after {
     content: ' (' attr(href) ')';
     overflow-wrap: anywhere;
   }

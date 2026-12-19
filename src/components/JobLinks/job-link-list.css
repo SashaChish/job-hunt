@@ -6,8 +6,3 @@
   padding: 0;
   list-style: none;
 }
-
-.new-tab {
-  margin-left: 2px;
-  color: var(--ink-secondary);
-}
