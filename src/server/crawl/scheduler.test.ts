@@ -1,9 +1,9 @@
 import type { Pool } from 'pg';
 import { describe, expect, it } from 'vitest';
 import { localParts, momentOf } from '@/core/domain/scheduleRule';
-import { saveSchedule } from '@/core/store/schedules';
+import { saveSchedule } from '@/server/db/schedules';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
-import { OWNER_ID } from '@/core/store/users';
+import { OWNER_ID } from '@/server/db/users';
 import { ensureScheduler, startDueCrawl, type TickContext } from './scheduler';
 import type { StartRunResult } from './runStart';
 

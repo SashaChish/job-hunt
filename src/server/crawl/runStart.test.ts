@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
-import { OWNER_ID } from '@/core/store/users';
+import { OWNER_ID } from '@/server/db/users';
 import {
   startRun,
   type RunSpawner,

@@ -1,9 +1,9 @@
 import { DATABASE_URL } from 'astro:env/server';
 import type { Pool } from 'pg';
-import { ensureScheduler } from '@/core/script/scheduler';
-import { createDatabase } from './database';
-import { crawlAccess } from './crawlToken';
-import { currentUserId } from './users';
+import { ensureScheduler } from '@/server/crawl/scheduler';
+import { createDatabase } from '@/server/db/database';
+import { crawlAccess } from '@/server/crawl/crawlToken';
+import { currentUserId } from '@/server/db/users';
 
 let pool: Pool | undefined;
 

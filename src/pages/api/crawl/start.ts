@@ -1,12 +1,12 @@
 import type { APIRoute } from 'astro';
-import { refuseCrawl } from '@/core/api/crawlAccess';
-import { jsonResponse, readJsonBody } from '@/core/api/http';
+import { refuseCrawl } from '@/server/crawl/crawlAccess';
+import { jsonResponse, readJsonBody } from '@/server/http';
 import { MAX_CRAWL_REQUEST_LENGTH } from '@/core/constants/limits';
 import { crawlStartRequestSchema } from '@/core/schemas/crawlSchema';
-import { isPidAlive } from '@/core/script/commands';
-import { appDatabase } from '@/core/store/appDatabase';
-import { startCrawl } from '@/core/store/crawls';
-import { currentUserId } from '@/core/store/users';
+import { isPidAlive } from '@/server/crawl/commands';
+import { appDatabase } from '@/server/appDatabase';
+import { startCrawl } from '@/server/db/crawls';
+import { currentUserId } from '@/server/db/users';
 
 /** Opens the record of a run and says what the script needs: the rules, the memory and the last exchange rates. */
 export const POST: APIRoute = async ({ request }) => {

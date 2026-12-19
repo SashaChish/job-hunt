@@ -1,11 +1,11 @@
 import type { APIRoute } from 'astro';
-import { refuseCrawl } from '@/core/api/crawlAccess';
-import { jsonResponse, readJsonBody } from '@/core/api/http';
+import { refuseCrawl } from '@/server/crawl/crawlAccess';
+import { jsonResponse, readJsonBody } from '@/server/http';
 import { MAX_CRAWL_REQUEST_LENGTH } from '@/core/constants/limits';
 import { crawlResultRequestSchema } from '@/core/schemas/crawlSchema';
-import { appDatabase } from '@/core/store/appDatabase';
-import { finishCrawl } from '@/core/store/crawls';
-import { currentUserId } from '@/core/store/users';
+import { appDatabase } from '@/server/appDatabase';
+import { finishCrawl } from '@/server/db/crawls';
+import { currentUserId } from '@/server/db/users';
 
 /** Stores how a run ended and what it found, in one transaction. */
 export const POST: APIRoute = async ({ request }) => {

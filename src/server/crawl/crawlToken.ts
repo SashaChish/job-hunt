@@ -1,5 +1,5 @@
 import { CRAWL_TOKEN } from 'astro:env/server';
-import type { CrawlAccess } from '@/core/script/runStart';
+import type { CrawlAccess } from '@/server/crawl/runStart';
 
 const DEV_PORT = 4321;
 

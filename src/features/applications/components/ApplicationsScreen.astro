@@ -1,8 +1,8 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { appDatabase } from '@/core/store/appDatabase';
-import { loadDashboardData } from '@/core/store/dashboardData';
-import { currentUserId } from '@/core/store/users';
+import { appDatabase } from '@/server/appDatabase';
+import { loadDashboardData } from '@/server/db/dashboardData';
+import { currentUserId } from '@/server/db/users';
 import { listedApplications } from '@/core/domain/roles';
 import { toApplicationItems } from '@/features/applications/utils/applicationItems';
 import { ApplicationsBoard } from './ApplicationsBoard';

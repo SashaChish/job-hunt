@@ -1,9 +1,9 @@
 ---
 import MatchCard from '@/components/MatchCard/MatchCard.astro';
 import { ROUTES } from '@/core/constants/routes';
-import { appDatabase } from '@/core/store/appDatabase';
-import { loadDashboardData } from '@/core/store/dashboardData';
-import { currentUserId } from '@/core/store/users';
+import { appDatabase } from '@/server/appDatabase';
+import { loadDashboardData } from '@/server/db/dashboardData';
+import { currentUserId } from '@/server/db/users';
 import { formatDayDate, todayLocalDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ProgressSummary from './ProgressSummary.astro';

@@ -1,8 +1,8 @@
 ---
 import DayScreen from '@/features/day';
-import { appDatabase } from '@/core/store/appDatabase';
-import { loadDashboardData } from '@/core/store/dashboardData';
-import { currentUserId } from '@/core/store/users';
+import { appDatabase } from '@/server/appDatabase';
+import { loadDashboardData } from '@/server/db/dashboardData';
+import { currentUserId } from '@/server/db/users';
 
 const { date = '' } = Astro.params;
 const day = (await loadDashboardData(appDatabase(), currentUserId())).days.find(

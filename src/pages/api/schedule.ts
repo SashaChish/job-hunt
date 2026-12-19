@@ -1,10 +1,10 @@
 import type { APIRoute } from 'astro';
-import { jsonResponse, readJsonBody } from '@/core/api/http';
+import { jsonResponse, readJsonBody } from '@/server/http';
 import { MAX_SCHEDULE_REQUEST_LENGTH } from '@/core/constants/limits';
 import { scheduleChangeSchema } from '@/core/schemas/runSchema';
-import { appDatabase } from '@/core/store/appDatabase';
-import { saveSchedule } from '@/core/store/schedules';
-import { currentUserId } from '@/core/store/users';
+import { appDatabase } from '@/server/appDatabase';
+import { saveSchedule } from '@/server/db/schedules';
+import { currentUserId } from '@/server/db/users';
 
 /** Switches the daily crawl on or off, or moves it to another time. */
 export const POST: APIRoute = async ({ request }) => {

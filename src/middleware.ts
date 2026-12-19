@@ -1,6 +1,6 @@
 import type { APIContext, MiddlewareNext } from 'astro';
-import { jsonResponse } from '@/core/api/http';
-import { describeUnavailableDatabase } from '@/core/store/database';
+import { jsonResponse } from '@/server/http';
+import { describeUnavailableDatabase } from '@/server/db/database';
 
 const HTML_HEADERS = { 'Content-Type': 'text/html; charset=utf-8' };
 

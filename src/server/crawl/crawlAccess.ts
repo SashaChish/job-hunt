@@ -1,6 +1,6 @@
-import { crawlToken } from '@/core/store/crawlToken';
+import { crawlToken } from '@/server/crawl/crawlToken';
 import { bearsToken } from './bearerToken';
-import { jsonResponse } from './http';
+import { jsonResponse } from '@/server/http';
 
 /**
  * The answer that refuses a crawl request the dashboard must not take: it has no token to check (503), or the request

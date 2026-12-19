@@ -1,11 +1,11 @@
 import type { APIRoute } from 'astro';
-import { jsonResponse, readJsonBody } from '@/core/api/http';
+import { jsonResponse, readJsonBody } from '@/server/http';
 import { MAX_SETTINGS_REQUEST_LENGTH } from '@/core/constants/limits';
 import { RULE_SECTIONS, settingsChangeSchema } from '@/core/schemas/ruleSections';
-import { appDatabase } from '@/core/store/appDatabase';
+import { appDatabase } from '@/server/appDatabase';
 import { describeIssue } from '@/core/utils/errors';
-import { writeRuleSection } from '@/core/store/settings';
-import { currentUserId } from '@/core/store/users';
+import { writeRuleSection } from '@/server/db/settings';
+import { currentUserId } from '@/server/db/users';
 
 /** Saves one section of what find_jobs.py looks for. Every other key of the rules is left as it is. */
 export const POST: APIRoute = async ({ request }) => {

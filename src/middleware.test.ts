@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DATABASE_UNREACHABLE_MESSAGE } from '@/core/store/database';
+import { DATABASE_UNREACHABLE_MESSAGE } from '@/server/db/database';
 import { onRequest } from './middleware';
 
 const HTML_HEADERS = { 'Content-Type': 'text/html; charset=utf-8' };

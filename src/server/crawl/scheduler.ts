@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { dueMoment, isCrawlDue } from '@/core/domain/scheduleRule';
-import { claimScheduledDay, readSchedule } from '@/core/store/schedules';
+import { claimScheduledDay, readSchedule } from '@/server/db/schedules';
 import { describeProblem } from '@/core/utils/errors';
 import {
   defaultStartRunContext,

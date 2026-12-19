@@ -1,12 +1,12 @@
 import type { APIRoute } from 'astro';
-import { jsonResponse, readJsonBody } from '@/core/api/http';
+import { jsonResponse, readJsonBody } from '@/server/http';
 import { MAX_STATUS_REQUEST_LENGTH } from '@/core/constants/limits';
 import { collectRoles } from '@/core/domain/roles';
 import { statusChangeSchema } from '@/core/schemas/applicationSchema';
-import { appDatabase } from '@/core/store/appDatabase';
-import { setApplication } from '@/core/store/applications';
-import { loadDays } from '@/core/store/days';
-import { currentUserId } from '@/core/store/users';
+import { appDatabase } from '@/server/appDatabase';
+import { setApplication } from '@/server/db/applications';
+import { loadDays } from '@/server/db/days';
+import { currentUserId } from '@/server/db/users';
 
 export const POST: APIRoute = async ({ request }) => {
   const parsedChange = statusChangeSchema.safeParse(

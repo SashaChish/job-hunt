@@ -5,9 +5,9 @@ import { CRAWL_SERVER_VARIABLE, CRAWL_TOKEN_VARIABLE } from '@/core/constants/cr
 import { MAX_RUN_LOG_CHARS, RECENT_RUNS_SHOWN, RUN_START_WAIT_MS } from '@/core/constants/limits';
 import { toRunStatus } from '@/core/domain/scriptRun';
 import type { RunStatus } from '@/core/schemas/runSchema';
-import type { Queryable } from '@/core/store/database';
-import { scriptPath, scriptRunLogPath } from '@/core/store/paths';
-import { hasOpenRun, readLatestRuns } from '@/core/store/runs';
+import type { Queryable } from '@/server/db/database';
+import { scriptPath, scriptRunLogPath } from './paths';
+import { hasOpenRun, readLatestRuns } from '@/server/db/runs';
 import { isPidAlive, resolvePythonPath } from './commands';
 
 const START_POLL_MS = 100;

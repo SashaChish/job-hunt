@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Pool } from 'pg';
 import { afterAll, beforeAll } from 'vitest';
 import { describeError } from '@/core/utils/errors';
-import { createDatabase, type Queryable } from '@/core/store/database';
+import { createDatabase, type Queryable } from '@/server/db/database';
 
 const MIGRATIONS_DIR = join(DASHBOARD_DIR, 'db', 'migrations');
 const DBMATE = join(DASHBOARD_DIR, 'node_modules', '.bin', 'dbmate');

@@ -1,12 +1,12 @@
 ---
 import { toRunStatus } from '@/core/domain/scriptRun';
 import { RECENT_RUNS_SHOWN } from '@/core/constants/limits';
-import { isPidAlive } from '@/core/script/commands';
-import { appDatabase } from '@/core/store/appDatabase';
-import { readLatestRuns } from '@/core/store/runs';
-import { readSchedule } from '@/core/store/schedules';
-import { readRules } from '@/core/store/settings';
-import { currentUserId } from '@/core/store/users';
+import { isPidAlive } from '@/server/crawl/commands';
+import { appDatabase } from '@/server/appDatabase';
+import { readLatestRuns } from '@/server/db/runs';
+import { readSchedule } from '@/server/db/schedules';
+import { readRules } from '@/server/db/settings';
+import { currentUserId } from '@/server/db/users';
 import { RUN_TAB, type SettingsTab } from '@/features/settings/constants';
 import { ruleSectionOf } from '@/features/settings/utils/ruleSections';
 import BaseLayout from '@/layouts/BaseLayout.astro';

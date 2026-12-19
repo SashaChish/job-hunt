@@ -1,12 +1,12 @@
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
-import { refuseCrawl } from '@/core/api/crawlAccess';
-import { jsonResponse, readJsonBody } from '@/core/api/http';
-import { describeUnavailableDatabase } from '@/core/store/database';
-import { appDatabase } from '@/core/store/appDatabase';
-import { importOldFiles } from '@/core/store/importOldFiles';
-import { holdsOldFiles, readOldFiles } from '@/core/store/oldFiles';
-import { currentUserId } from '@/core/store/users';
+import { refuseCrawl } from '@/server/crawl/crawlAccess';
+import { jsonResponse, readJsonBody } from '@/server/http';
+import { describeUnavailableDatabase } from '@/server/db/database';
+import { appDatabase } from '@/server/appDatabase';
+import { importOldFiles } from '@/server/db/importOldFiles';
+import { holdsOldFiles, readOldFiles } from '@/server/db/oldFiles';
+import { currentUserId } from '@/server/db/users';
 import { describeProblem } from '@/core/utils/errors';
 
 const MAX_FOLDER_REQUEST_LENGTH = 2000;
