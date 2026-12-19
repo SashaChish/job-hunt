@@ -1,7 +1,6 @@
 import { useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
 import { Checkbox } from '@/components/Checkbox/Checkbox';
-import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
 import { saveSchedule } from '@/core/api/saveSchedule';
 import type { ScheduleState } from '@/core/schemas/runSchema';
@@ -14,10 +13,10 @@ interface ScheduleControlProps {
   initialSchedule: ScheduleState;
 }
 
-const describeSchedule = ({ isEnabled, time }: ScheduleState): string =>
-  isEnabled ? `On. macOS runs the shortlist every day at ${time}, also when the dashboard is closed.` : 'Off. The shortlist runs only when it is started from here or by hand.';
+const describeSchedule = ({ isEnabled, time, timeZone }: ScheduleState): string =>
+  isEnabled ? `On. The dashboard starts the shortlist every day at ${time}, ${timeZone} time.` : 'Off. The shortlist runs only when it is started from here.';
 
-/** Sets when macOS starts the daily run. Saving again also loads a schedule that macOS lost. */
+/** Sets when the dashboard starts the daily run. */
 export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
   const [schedule, setSchedule] = useState<ScheduleState>(initialSchedule);
   const [isEnabled, setIsEnabled] = useState(initialSchedule.isEnabled);
@@ -28,7 +27,7 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
   const dismissNotice = useAppStore((state) => state.dismissNotice);
 
   const isChanged = isEnabled !== schedule.isEnabled || time !== schedule.time;
-  const canSave = (isChanged || schedule.problem !== null) && !isSaving;
+  const canSave = isChanged && !isSaving;
 
   useUnsavedChangesGuard(isChanged);
 
@@ -79,9 +78,8 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
       </form>
       <p className="section-note">{describeSchedule(schedule)}</p>
       <p className="section-note">
-        If the Mac is asleep at that time, the run starts when it wakes. The schedule cannot be changed while a run is going on.
+        The dashboard must be running at that time. If it was not, the run starts when it is back.
       </p>
-      {schedule.problem !== null && <ErrorNotice text={schedule.problem} />}
       <SaveMessage text={errorMessage} />
     </section>
   );

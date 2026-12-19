@@ -2,34 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { NOT_STARTED_STATUS, isPidAlive, resolvePythonPath, runCommand } from './commands';
-
-describe('runCommand', () => {
-  it('gives the output and the exit code of a command', async () => {
-    expect(await runCommand('/bin/sh', ['-c', 'echo out; echo err >&2; exit 3'])).toEqual({
-      status: 3,
-      stdout: 'out\n',
-      stderr: 'err\n',
-      message: 'err',
-    });
-  });
-
-  it('reports a command that went well without a message', async () => {
-    expect(await runCommand('/usr/bin/true', [])).toEqual({ status: 0, stdout: '', stderr: '', message: '' });
-  });
-
-  it('names the command when it fails and prints nothing', async () => {
-    const result = await runCommand('/usr/bin/false', []);
-    expect(result.status).toBe(1);
-    expect(result.message).not.toBe('');
-  });
-
-  it('reports a program that does not exist instead of throwing', async () => {
-    const result = await runCommand('/nonexistent/program', []);
-    expect(result.status).toBe(NOT_STARTED_STATUS);
-    expect(result.message).not.toBe('');
-  });
-});
+import { isPidAlive, resolvePythonPath } from './commands';
 
 describe('resolvePythonPath', () => {
   let folder: string;

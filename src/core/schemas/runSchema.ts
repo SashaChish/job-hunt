@@ -43,10 +43,8 @@ export const scheduleStateSchema = z.object({
   isEnabled: z.boolean(),
   /** "HH:MM", the local time of the daily run; kept while the schedule is off. */
   time: z.string().regex(TIME_PATTERN),
-  /** False when the schedule is switched on but macOS is not running the job. */
-  isLoaded: z.boolean(),
-  /** Null unless something keeps the schedule from running as set. */
-  problem: z.string().nullable(),
+  /** The IANA zone the time is in, shown next to it: "Europe/Warsaw". */
+  timeZone: z.string().min(1),
 });
 export type ScheduleState = z.infer<typeof scheduleStateSchema>;
 
