@@ -23,7 +23,7 @@ How the dashboard is built: where code and data live, how a page is put together
 - `src/test/`: dayFixture.ts, shared test data, and testDatabase.ts, the database of a test file. Only *.test.ts files import from it.
 - `tools/`: check-code-quality-setup.sh.
 - `src/middleware.ts`: renders each page to its end, and answers a database that cannot be used.
-- `src/components/`: one folder per component. General UI controls: Button, Checkbox, TextField, NumberField, PillInput, StatusSelect, SortHeader, PillLink, ErrorNotice, SaveMessage, Snackbar. UI used by more than one page: MatchCard, JobLinks. The navigation of every page: SideNav.
+- `src/components/`: one folder per component. General UI controls: Button, Checkbox, TextField, NumberField, PillInput, StatusSelect, SortHeader, PillLink, ErrorNotice, SaveMessage, Snackbar. UI used by more than one page: MatchCard, JobLinks (the one link list, used by MatchCard and by the Search and Applications tables). The navigation of every page: SideNav.
     - PillInput edits a list of short entries as pills: click one to edit it, its cross removes it, and the field at the end adds one (Enter, a comma, or a pasted list).
 - `src/features/`: one folder per page: today, applications, history, search, day, settings. Each holds an index.ts and, as far as the page needs them, the folders components, hooks, utils and styles, and the files types.ts and constants.ts.
 - `src/layouts/`: BaseLayout.astro, the head and the page frame, which places the navigation and the snackbar on every page, and tooltip.ts, the one page script.
@@ -33,7 +33,7 @@ How the dashboard is built: where code and data live, how a page is put together
   - `settings/index.astro` and `settings/[tab].astro`: the tabs of the Settings page. index.astro is the Run tab at /settings; [tab].astro is one rule section each.
   - `api/status.ts`: the POST endpoint that saves one status change. `api/settings.ts`, `run.ts`, `run-status.ts` and `schedule.ts`: the endpoints of the Settings page.
   - `api/crawl/start.ts` and `api/crawl/result.ts`: what the script calls. `api/import.ts`: the one import of the old files, to be removed after the changeover.
-- `src/styles/global.css`: styles shared by several components: the page frame, cards, notices, tables and form controls. `src/styles/tokens.css`: the theme.
+- `src/styles/global.css`: styles shared by several components: the page frame, cards, notices, tables and form controls. It sits in two cascade layers, base for the elements and shared for the classes, so the stylesheet of a component or a page always wins over it. CSS Modules and Tailwind were weighed and not adopted: plans/research/styling.md. `src/styles/tokens.css`: the theme.
 
 ## The alias
 
@@ -149,7 +149,7 @@ On the server, an endpoint reads its body with readJsonBody and answers with jso
 
 Unit tests with Vitest, in Node, without a DOM. They cover the utils, the domain rules, the stores, the crawl, the schedule and the script adapters (with a fake spawner). A store test works on a database of its own: `ownTestDatabase()` in src/test/testDatabase.ts makes one per test file on the server named in `TEST_DATABASE_URL`, migrates it and drops it at the end. A test that cannot reach PostgreSQL fails with a message and never skips.
 
-The guard src/styles/tokens.test.ts reads every source file under src except test files, so a new stylesheet is covered without being registered.
+Colour values and undeclared roles in stylesheets are checked by stylelint; src/styles/tokens.test.ts checks the same in .ts, .tsx and the style attributes of .astro files. src/styles/classNames.test.ts checks that a class in a component or page stylesheet starts with the name of its component or page, and that one stylesheet owns each class (global.css classes and the Day print layout are exempt). Both read every file under src, so a new file is covered without being registered.
 
 ## Build and run
 

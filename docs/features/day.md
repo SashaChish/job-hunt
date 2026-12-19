@@ -11,7 +11,7 @@ The map of the whole project is in [architecture.md](../architecture.md).
 - DayScreen wraps itself in BaseLayout, shows the summary line, the links to the older and the newer day, the Print button and the warnings of the day. It reads the neighbouring dates with `adjacentDates` (one query each) and the statuses with `readApplications`, in parallel. A day that could not be read shows its date, the links and one notice with the problem instead of the report.
 - DayMatches shows the roles with a known salary first and those without after them, each as a MatchCard with its status control, in report order (`byReportOrder`).
 - FilteredOutGroups groups the filtered-out roles by reason with `groupRejections`, the most common reason first, in `details` elements. BoardsTable shows what each board gave and the boards that could not be read.
-- `styles/print.css` is the print layout. The navigation, the snackbar and the controls of this page are hidden on paper, a role and a table row are never cut in two, a link prints its address, and paper is always light. The script of DayScreen opens every group before printing and closes the ones it opened afterwards.
+- `styles/print.css` is the print layout. The navigation, the snackbar and the controls of this page are hidden on paper, a role and a table row are never cut in two, a link prints its address, a role card keeps a 2px left border (print.css `body .page .match` outranks the scoped rule of MatchCard), and paper is always light. The script of DayScreen opens every group before printing and closes the ones it opened afterwards.
 
 ## Decisions
 

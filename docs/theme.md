@@ -68,11 +68,11 @@ In the ramp rows, 200 stands for `--brown-200`, light for `--ink-on-light-fill` 
 
 1. A component uses roles only: `color: var(--ink-secondary)`, or `background: var(--seq-2)` with `color: var(--ink-on-seq-2)`. It never references a palette tone such as `--brown-600`.
 2. A component holds no colour of its own: no hex value, no `rgb()` or `hsl()`, no colour name. `transparent`, `none` and `currentColor` are allowed, because they take their colour from what is around them.
-3. `tokens.css` is the only file with a colour value. `src/styles/tokens.test.ts` fails when it finds one anywhere else under `src`, or a role that is declared nowhere.
+3. `tokens.css` is the only file with a colour value. Stylelint (`.stylelintrc.json`: `color-no-hex`, `color-named`, `function-disallowed-list`, `no-unknown-custom-properties` with `tokens.css` as the reference file) fails on a colour value or an undeclared role in any `.css` file and in the `<style>` blocks of `.astro` files. `src/styles/tokens.test.ts` does the same for the `.ts` and `.tsx` files and for the `style` attributes in `.astro` markup.
 4. Large areas stay neutral: a page, a card, a panel, a control. A palette tone goes on small things: a link, a focus ring, a checked control, a chart bar, a cell of the day strip.
 5. Text in a palette tone needs a contrast of 4.5:1 against what it sits on. A mark, such as a bar or a focus ring, needs 3:1. The last two columns of the palette table tell whether a tone meets the floor on a surface.
 6. A state is never shown by colour alone. `--critical` and `--warning` always come with an icon and a label, and each kind of Snackbar has a sign of its own. Text never takes a series colour.
-7. Dark mode is chosen, not flipped. Every role that differs in dark mode has its value in the dark block of `tokens.css`, picked for the dark surface. The dark block is for a screen only (`@media screen and (prefers-color-scheme: dark)`): paper always takes the light values, so a page printed from a Mac in dark mode is dark ink on white. The Day page has a print layout in `src/features/day/styles/print.css`, which holds layout and no colour.
+7. Dark mode is chosen, not flipped. Every role that differs in dark mode has its value in the dark block of `tokens.css`, picked for the dark surface. The dark block is for a screen only (`@media screen and (prefers-color-scheme: dark)`): paper always takes the light values, so a page printed from a Mac in dark mode is dark ink on white. The Day page has a print layout in `src/features/day/styles/print.css`, which holds layout and no colour. It restyles the controls of other components (the navigation, the snackbar, the status control) to hide them on paper; no other page prints that way.
 
 ## Extending the theme
 
@@ -106,6 +106,6 @@ The Snackbar has four kinds: info, success, warning and danger. Each keeps its b
 
 ## Checking a change
 
-- Run `pnpm test:run`. The guard `src/styles/tokens.test.ts` reads every source file under `src` except test files, so a new stylesheet is covered without being registered.
+- Run `pnpm stylelint` and `pnpm test:run`. Stylelint reads every `.css` file and `<style>` block under `src`, and the guard `src/styles/tokens.test.ts` reads every `.ts`, `.tsx` and `.astro` file except test files, so a new file is covered without being registered. In an .astro file the guard reads the `style` attributes.
 - Open the changed pages in a browser, in light and in dark, at desktop and at phone width.
 - For a new tone or a new role, measure the contrast against what it sits on. The validator of the dataviz skill exports `contrast` for the WCAG ratio and `apca`. Go by APCA where the two disagree.
