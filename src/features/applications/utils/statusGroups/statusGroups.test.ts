@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { collectRoles } from '@/core/domain/roles';
 import { makeApplication, makeDay, makeMatch } from '@/test/dayFixture';
-import { toApplicationItems } from './applicationItems';
-import { splitByState, statusGroupId } from './statusGroups';
+import { toApplicationItems } from '@/features/applications/utils/applicationItems';
+import { splitByState, statusGroupId } from './index';
 
 const savedLongAgo = makeMatch({
   title: 'Saved long ago',

@@ -3,8 +3,8 @@ import { collectRoles } from '@/core/domain/roles';
 import { makeDay, makeMatch } from '@/test/dayFixture';
 import { ALL, INITIAL_FILTERS, INITIAL_SORT } from '@/features/search/constants';
 import type { Sort } from '@/features/search/types';
-import { filterRoles, matchesStatusFilter, nextSort, sortRoles } from './roleFilters';
-import { toListedRoleRows } from './searchRows';
+import { filterRoles, matchesStatusFilter, nextSort, sortRoles } from './index';
+import { toListedRoleRows } from '@/features/search/utils/searchRows';
 
 const noSalary = makeMatch({
   title: 'No salary',

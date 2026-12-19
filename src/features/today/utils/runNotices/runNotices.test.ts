@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeDay } from '@/test/dayFixture';
-import { runNotices } from './runNotices';
+import { runNotices } from './index';
 
 const TODAY = '2026-12-15';
 const inOrder = {

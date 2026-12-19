@@ -9,7 +9,7 @@ import {
   runButtonLabel,
   runEndedNotice,
   toRunHistory,
-} from './runText';
+} from './index';
 
 const NOW = '2026-12-16T14:00:00+01:00';
 const now = new Date(NOW);
