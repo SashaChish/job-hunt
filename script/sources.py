@@ -1153,7 +1153,7 @@ def greenhouse_role(token, company, job, config):
     )
     return career_role(
         "Greenhouse", "gh", company, job["title"], location_text, None, iso_date(job.get("first_published")),
-        job["absolute_url"], job["id"], [], iso_date(job.get("application_deadline")), "", job["id"], config,
+        job["absolute_url"], job["id"], [], iso_date(job.get("application_deadline")), "", (token, job["id"]), config,
     )
 
 
