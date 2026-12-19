@@ -6,7 +6,7 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "dashboard": "astro dev",
+    "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "astro check",

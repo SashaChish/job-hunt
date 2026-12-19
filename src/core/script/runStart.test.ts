@@ -16,7 +16,16 @@ describe('startRun', () => {
   let folder: string;
   let logPath: string;
 
-  const contextWith = (spawner: RunSpawner, waitMs = 5000): StartRunContext => ({ spawner, db: database.pool, userId: OWNER_ID, logPath, pythonPath: PYTHON, now: new Date(), waitMs });
+  const contextWith = (spawner: RunSpawner, waitMs = 5000, token: string | undefined = 's3cret'): StartRunContext => ({
+    spawner,
+    db: database.pool,
+    userId: OWNER_ID,
+    crawl: { server: 'http://localhost:4321', token },
+    logPath,
+    pythonPath: PYTHON,
+    now: new Date(),
+    waitMs,
+  });
   /** The record the script makes when it starts: open, under its pid, started now by the clock of the dashboard. */
   const openRun = (pid: number): Promise<unknown> => {
     const now = new Date();
@@ -60,7 +69,13 @@ describe('startRun', () => {
     const result = await startRun(contextWith(spawner));
 
     expect(result).toMatchObject({ kind: 'started', status: { state: 'running', runs: [expect.objectContaining({ pid: process.pid, ended_at: '' })] } });
-    expect(request).toEqual({ command: PYTHON, args: [join(DASHBOARD_DIR, 'script', 'find_jobs.py')], cwd: DASHBOARD_DIR, logPath });
+    expect(request).toEqual({
+      command: PYTHON,
+      args: [join(DASHBOARD_DIR, 'script', 'find_jobs.py')],
+      cwd: DASHBOARD_DIR,
+      environment: { CRAWL_SERVER: 'http://localhost:4321', CRAWL_TOKEN: 's3cret' },
+      logPath,
+    });
   });
 
   it('reports a script that ends before it records a run, with the last line it printed since the start', async () => {
@@ -78,6 +93,20 @@ describe('startRun', () => {
 
   it('says so when the script could not be started and printed nothing', async () => {
     expect(await startRun(contextWith(() => runThat(undefined, true)))).toEqual({ kind: 'failed', message: 'The script ended at once: it printed nothing.' });
+  });
+
+  it('starts nothing when the dashboard has no crawl token, and says why', async () => {
+    let startCount = 0;
+
+    const result = await startRun(
+      contextWith(() => {
+        startCount += 1;
+        return runThat(4242, false);
+      }, 5000, ''),
+    );
+
+    expect(result).toEqual({ kind: 'failed', message: 'The dashboard has no crawl token, so the shortlist could not report back. Set CRAWL_TOKEN in .env.' });
+    expect(startCount).toBe(0);
   });
 
   it('stops waiting when the script takes too long to record its run', async () => {

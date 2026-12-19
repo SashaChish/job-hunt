@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { CRAWL_SERVER_VARIABLE, CRAWL_TOKEN_VARIABLE } from '@/core/constants/crawl';
 import { MAX_RUN_LOG_CHARS, RECENT_RUNS_SHOWN, RUN_START_WAIT_MS } from '@/core/constants/limits';
 import { toRunStatus } from '@/core/domain/scriptRun';
 import type { RunStatus } from '@/core/schemas/runSchema';
@@ -17,6 +18,8 @@ export interface SpawnRequest {
   readonly cwd: string;
   /** The file the process writes everything it prints to. */
   readonly logPath: string;
+  /** What the process needs in its environment on top of the server's. */
+  readonly environment: Readonly<Record<string, string>>;
 }
 
 export interface SpawnedRun {
@@ -28,6 +31,12 @@ export interface SpawnedRun {
 
 export type RunSpawner = (request: SpawnRequest) => SpawnedRun;
 
+/** How the script reaches the dashboard again: its address, and the token the crawl endpoints ask for. */
+export interface CrawlAccess {
+  readonly server: string;
+  readonly token: string | undefined;
+}
+
 export type StartRunResult =
   | { readonly kind: 'started'; readonly status: RunStatus }
   | { readonly kind: 'conflict' }
@@ -38,6 +47,7 @@ export interface StartRunContext {
   readonly spawner: RunSpawner;
   readonly db: Queryable;
   readonly userId: string;
+  readonly crawl: CrawlAccess;
   /** The file the process writes everything it prints to. */
   readonly logPath: string;
   readonly pythonPath: string;
@@ -52,9 +62,9 @@ type StartOutcome = 'recorded' | 'ended' | 'unconfirmed';
  * Starts the process on its own, so that it outlives a reload of the dev server: its output goes to the log file, and
  * nothing is kept in memory that a later request would need.
  */
-const spawnDetached: RunSpawner = ({ command, args, cwd, logPath }) => {
+const spawnDetached: RunSpawner = ({ command, args, cwd, environment, logPath }) => {
   const log = openSync(logPath, 'a');
-  const child = spawn(command, [...args], { cwd, detached: true, stdio: ['ignore', log, log] });
+  const child = spawn(command, [...args], { cwd, detached: true, env: { ...process.env, ...environment }, stdio: ['ignore', log, log] });
   child.unref();
   closeSync(log);
   let hasEnded = false;
@@ -77,10 +87,11 @@ const spawnDetached: RunSpawner = ({ command, args, cwd, logPath }) => {
   };
 };
 
-export const defaultStartRunContext = (db: Queryable, userId: string): StartRunContext => ({
+export const defaultStartRunContext = (db: Queryable, userId: string, crawl: CrawlAccess): StartRunContext => ({
   spawner: spawnDetached,
   db,
   userId,
+  crawl,
   logPath: scriptRunLogPath,
   pythonPath: resolvePythonPath(),
   now: new Date(),
@@ -122,10 +133,14 @@ const lastPrintedLine = (logPath: string, offset: number): string => {
 /** Starts one run of find_jobs.py and waits until it has recorded itself, so the page is never told of a run that never began. */
 export const startRun = async (context: StartRunContext): Promise<StartRunResult> => {
   if ((await statusNow(context)).state === 'running') return { kind: 'conflict' };
+  if (context.crawl.token === undefined || context.crawl.token === '') {
+    return { kind: 'failed', message: `The dashboard has no crawl token, so the shortlist could not report back. Set ${CRAWL_TOKEN_VARIABLE} in .env.` };
+  }
 
   mkdirSync(dirname(context.logPath), { recursive: true });
   const logOffset = fileSize(context.logPath);
-  const run = context.spawner({ command: context.pythonPath, args: [scriptPath], cwd: DASHBOARD_DIR, logPath: context.logPath });
+  const environment = { [CRAWL_SERVER_VARIABLE]: context.crawl.server, [CRAWL_TOKEN_VARIABLE]: context.crawl.token };
+  const run = context.spawner({ command: context.pythonPath, args: [scriptPath], cwd: DASHBOARD_DIR, environment, logPath: context.logPath });
   if ((await waitForRecord(run, context)) === 'ended') {
     return { kind: 'failed', message: `The script ended at once: ${lastPrintedLine(context.logPath, logOffset)}.` };
   }

@@ -3,6 +3,8 @@ export const MAX_ROLE_KEY_LENGTH = 300;
 export const MAX_STATUS_REQUEST_LENGTH = 2000;
 export const MAX_SETTINGS_REQUEST_LENGTH = 20000;
 export const MAX_SCHEDULE_REQUEST_LENGTH = 200;
+/** A first run reports every open match and thousands of judged postings. */
+export const MAX_CRAWL_REQUEST_LENGTH = 20_000_000;
 
 export const MIN_REJECTED_SEARCH_LENGTH = 2;
 export const REJECTED_SEARCH_LIMIT = 50;

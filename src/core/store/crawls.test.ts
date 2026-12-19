@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'vitest';
+import type { RunContext } from '@/core/domain/scriptRun';
+import { makeDay, makeMatch } from '@/core/schemas/dayFixture';
+import type { CrawlResultRequest, CrawlStartRequest } from '@/core/schemas/crawlSchema';
+import { loadDays } from './days';
+import { emptyTables, ownTestDatabase } from './testDatabase';
+import { OWNER_ID } from './users';
+import { finishCrawl, startCrawl } from './crawls';
+
+const database = ownTestDatabase();
+
+const STARTED_AT = new Date('2026-12-19T10:00:00Z');
+const ENDED_AT = new Date('2026-12-19T10:12:00Z');
+const alive = () => true;
+const dead = () => false;
+
+const start = (overrides: Partial<CrawlStartRequest> = {}, context: RunContext = { now: STARTED_AT, isAlive: dead }) =>
+  startCrawl(database.pool, OWNER_ID, { pid: 4242, day: '2026-12-19', ...overrides }, context);
+
+const storeSetting = async (key: string, value: unknown): Promise<void> => {
+  await database.pool.query('insert into settings (user_id, key, value) values ($1, $2, $3::jsonb) on conflict (user_id, key) do update set value = excluded.value', [OWNER_ID, key, JSON.stringify(value)]);
+};
+
+const match = makeMatch().identity;
+const DROP = makeDay().rejected[0];
+if (DROP === undefined) throw new Error('The fixture holds a filtered-out role.');
+
+const report: Exclude<CrawlResultRequest['report'], undefined> = {
+  checked: 12,
+  otherTitles: 3,
+  boards: [{ name: 'No Fluff Jobs', listings: 19, fresh: 4, notes: ['a page was unreadable'] }],
+  unread: [{ board: 'theprotocol.it', reason: 'HTTPError: 403' }],
+  matches: [makeMatch()],
+  rejected: [DROP],
+  postings: { listed: ['nfj:1', 'nfj:3'], dismissed: { 'nfj:2': 'level is Mid', 'nfj:4': 'onsite' } },
+  reportedRoles: [match, { company: 'other', tokens: ['frontend'], levels: [] }],
+};
+
+const outcomeOf = async (runId: number): Promise<{ outcome: string; detail: string; ended: Date | null; checked: number }> => {
+  const { rows } = await database.pool.query<{ outcome: string; detail: string; ended: Date | null; checked: number }>(
+    'select outcome, detail, ended_at as ended, checked from runs where id = $1::int',
+    [runId],
+  );
+  return rows[0];
+};
+
+const count = async (table: string): Promise<number> => (await database.pool.query<{ n: number }>(`select count(*)::int as n from ${table}`)).rows[0].n;
+
+describe('startCrawl', () => {
+  it('opens a run and gives the rules, the memory and the last exchange rates', async () => {
+    await emptyTables(database.pool);
+    await storeSetting('salary_min_monthly', 15000);
+    await storeSetting('exchange_rates', { USD: 4.01, EUR: 4.3 });
+    await database.pool.query('insert into postings (user_id, posting_id, verdict, reason) values ($1, $2, $3, $4)', [OWNER_ID, 'nfj:1', 'listed', '']);
+    await database.pool.query('insert into postings (user_id, posting_id, verdict, reason) values ($1, $2, $3, $4)', [OWNER_ID, 'nfj:2', 'dismissed', 'level is Mid']);
+    await database.pool.query("insert into reported_roles (user_id, company, title_words, levels, reported_on) values ($1, $2, $3, $4, $5::date)", [OWNER_ID, 'netguru', 'frontend react', 'senior', '2026-12-10']);
+
+    const started = await start();
+
+    expect(started).toEqual({
+      kind: 'started',
+      crawl: {
+        runId: expect.any(Number),
+        rules: { salary_min_monthly: 15000 },
+        memory: {
+          postings: ['nfj:1'],
+          dismissed: { 'nfj:2': 'level is Mid' },
+          identities: [{ company: 'netguru', tokens: ['frontend', 'react'], levels: ['senior'], date: '2026-12-10' }],
+        },
+        exchangeRates: { USD: 4.01, EUR: 4.3 },
+        isFirstRun: false,
+      },
+    });
+    const { rows } = await database.pool.query<{ outcome: string; pid: number; day: string; started_at: Date; is_first_run: boolean }>(
+      "select outcome, pid, to_char(day, 'YYYY-MM-DD') as day, started_at, is_first_run from runs",
+    );
+    expect(rows).toEqual([{ outcome: 'running', pid: 4242, day: '2026-12-19', started_at: STARTED_AT, is_first_run: false }]);
+  });
+
+  it('is a first run when nothing was judged before', async () => {
+    await emptyTables(database.pool);
+
+    const started = await start();
+
+    expect(started.kind === 'started' && started.crawl.isFirstRun).toBe(true);
+    expect((await database.pool.query('select is_first_run from runs')).rows).toEqual([{ is_first_run: true }]);
+  });
+
+  it('refuses while a run is going on', async () => {
+    await emptyTables(database.pool);
+    await start({ pid: 1111 }, { now: STARTED_AT, isAlive: alive });
+
+    expect(await start({ pid: 2222 }, { now: STARTED_AT, isAlive: alive })).toEqual({ kind: 'conflict' });
+    expect(await count('runs')).toBe(1);
+  });
+
+  it('closes the record of a run whose process is gone, then opens a new one', async () => {
+    await emptyTables(database.pool);
+    const first = await start({ pid: 1111 });
+    if (first.kind !== 'started') throw new Error('The first crawl did not start.');
+
+    const second = await start({ pid: 2222 }, { now: ENDED_AT, isAlive: dead });
+
+    expect(second.kind).toBe('started');
+    expect(await outcomeOf(first.crawl.runId)).toEqual({ outcome: 'interrupted', detail: 'the process was killed or the Mac was restarted', ended: ENDED_AT, checked: 0 });
+    expect(await count('runs')).toBe(2);
+  });
+});
+
+describe('finishCrawl', () => {
+  it("stores how a run ended and what it found, and the day reads as the script's report", async () => {
+    await emptyTables(database.pool);
+    const started = await start();
+    if (started.kind !== 'started') throw new Error('The crawl did not start.');
+
+    const finished = await finishCrawl(database.pool, OWNER_ID, { runId: started.crawl.runId, outcome: 'ok', detail: '2 new matches', report, exchangeRates: { USD: 4.02 } }, ENDED_AT);
+
+    expect(finished).toBe('stored');
+    expect(await outcomeOf(started.crawl.runId)).toEqual({ outcome: 'ok', detail: '2 new matches', ended: ENDED_AT, checked: 12 });
+    const day = (await loadDays(database.pool, OWNER_ID))[0]?.day;
+    expect(day).toMatchObject({ date: '2026-12-19', matches: [makeMatch()], rejected: [DROP], checked: 12, other_titles: 3, first_run: true });
+    expect(day?.boards).toEqual([{ name: 'No Fluff Jobs', listings: 19, fresh: 4, notes: ['a page was unreadable'] }]);
+    expect(day?.unread).toEqual(['theprotocol.it: HTTPError: 403']);
+    const postings = await database.pool.query('select posting_id, verdict, reason from postings order by posting_id');
+    expect(postings.rows).toEqual([
+      { posting_id: 'nfj:1', verdict: 'listed', reason: '' },
+      { posting_id: 'nfj:2', verdict: 'dismissed', reason: 'level is Mid' },
+      { posting_id: 'nfj:3', verdict: 'listed', reason: '' },
+      { posting_id: 'nfj:4', verdict: 'dismissed', reason: 'onsite' },
+    ]);
+    const reported = await database.pool.query("select company, title_words, levels, to_char(reported_on, 'YYYY-MM-DD') as reported_on from reported_roles order by company");
+    expect(reported.rows).toEqual([
+      { company: 'netguru', title_words: 'frontend react', levels: 'senior', reported_on: '2026-12-19' },
+      { company: 'other', title_words: 'frontend', levels: '', reported_on: '2026-12-19' },
+    ]);
+    expect((await database.pool.query("select value from settings where key = 'exchange_rates'")).rows).toEqual([{ value: { USD: 4.02 } }]);
+  });
+
+  it('closes a run that stopped before it found anything, and stores nothing else', async () => {
+    await emptyTables(database.pool);
+    const started = await start();
+    if (started.kind !== 'started') throw new Error('The crawl did not start.');
+
+    const finished = await finishCrawl(database.pool, OWNER_ID, { runId: started.crawl.runId, outcome: 'failed', detail: 'every board is switched off' }, ENDED_AT);
+
+    expect(finished).toBe('stored');
+    expect(await outcomeOf(started.crawl.runId)).toEqual({ outcome: 'failed', detail: 'every board is switched off', ended: ENDED_AT, checked: 0 });
+    expect(await loadDays(database.pool, OWNER_ID)).toEqual([]);
+    expect(await count('matches')).toBe(0);
+    expect(await count('postings')).toBe(0);
+  });
+
+  it('leaves an unknown run and a run that was closed already as they are', async () => {
+    await emptyTables(database.pool);
+    const started = await start();
+    if (started.kind !== 'started') throw new Error('The crawl did not start.');
+    await finishCrawl(database.pool, OWNER_ID, { runId: started.crawl.runId, outcome: 'ok', detail: '', report }, ENDED_AT);
+
+    expect(await finishCrawl(database.pool, OWNER_ID, { runId: started.crawl.runId + 1000, outcome: 'failed', detail: '' }, ENDED_AT)).toBe('unknown');
+    expect(await finishCrawl(database.pool, OWNER_ID, { runId: started.crawl.runId, outcome: 'ok', detail: '', report }, ENDED_AT)).toBe('closed');
+    expect(await count('matches')).toBe(report.matches.length);
+    expect(await count('postings')).toBe(4);
+  });
+});

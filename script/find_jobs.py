@@ -1,135 +1,39 @@
 #!/usr/bin/env python3
-"""Write a daily shortlist of new frontend vacancies from the configured job boards.
+"""Find today's new frontend vacancies from the configured job boards.
 
 Listing rules run on every new posting; each role that passes is then checked
-against its own job page (required skills, years, language). Postings already
-judged are skipped via state/seen.json; each day's result goes to YYYY-MM-DD.pdf and YYYY-MM-DD.json (what the
-dashboard shows). The report they are written from is kept in seen.json for the current day only, so a later run
-the same day updates that one PDF and that one JSON. One run at a time; how each went is recorded in state/runs.json.
+against its own job page (required skills, years, language). The dashboard is the memory of the shortlist: a run takes
+its rules and the postings already judged from it when it starts, and reports what it found when it ends. The
+dashboard starts the script with CRAWL_SERVER and CRAWL_TOKEN in its environment; without them nothing runs.
 """
-import argparse
 import datetime
-import fcntl
 import http.client
-import json
 import os
 import sys
 import time
 import urllib.error
-from pathlib import Path
 
+import crawl_api
 import matching
-import report
 import sources
 
-# Folder layout: script/ holds this code, settings/ the config, state/ the memory, search-result/ a PDF and a JSON per day.
-BASE_DIR = Path(__file__).resolve().parent.parent
+# How long a reported role counts as reported before.
 ROLE_MEMORY_DAYS = 90
 DETAIL_REQUEST_PAUSE_SECONDS = 1
-RUNS_KEPT = 30
-LOCK_NAME = "find_jobs.lock"
-RUNS_NAME = "runs.json"
+SERVER_VARIABLE = "CRAWL_SERVER"
+TOKEN_VARIABLE = "CRAWL_TOKEN"
 
 
 class RunFailed(Exception):
-    """A run that stops before anything is written; the message is the reason, for stderr and the run record."""
+    """A run that stops before anything is reported; the message is the reason, for stderr and the run record."""
 
 
 # What a board can fail with: a connection problem, or a page in a shape the readers do not expect.
 NETWORK_ERRORS = (
     urllib.error.URLError, TimeoutError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError, IndexError, OSError,
 )
-# What a run stops for: a rule that keeps it from writing anything, or any of the board errors above.
+# What a run stops for: a rule that keeps it from reporting anything, or any of the board errors above.
 RUN_ERRORS = (RunFailed, *NETWORK_ERRORS)
-TABLE_HEADING = ["| Board | Salary | Role | Company | Mode | CV match | Notes | Link |", "|---|---|---|---|---|---|---|---|"]
-DROP_HEADING = ["| Board | Role | Company | Salary | Why not |", "|---|---|---|---|---|"]
-
-
-def load_seen(seen_path, today):
-    """Return remembered posting ids, the roles reported in the last ROLE_MEMORY_DAYS and the postings judged not worth listing."""
-    if not seen_path.exists():
-        return [], [], {}, dict(EMPTY_DAY, date=today.isoformat())
-    stored = json.loads(seen_path.read_text(encoding="utf-8"))
-    memory_cutoff = today - datetime.timedelta(days=ROLE_MEMORY_DAYS)
-    identities = stored.get("identities") or [stored_identity(role_key, date) for role_key, date in stored.get("roles", {}).items()]
-    return (
-        stored["postings"],
-        [stored_role for stored_role in identities if datetime.date.fromisoformat(stored_role["date"]) > memory_cutoff],
-        stored.get("dismissed", {}),
-        day_report(stored, today),
-    )
-
-
-def stored_identity(role_key, date):
-    """The identity of a role that an older run remembered under a "board:Company|title" key."""
-    _, company_and_title = role_key.split(":", 1)
-    company, title = company_and_title.split("|", 1)
-    return dict(matching.identity_to_json(matching.role_identity(company, title)), date=date)
-
-
-def save_json(path, data):
-    """Write through a temporary file, so an interrupted run cannot leave a half-written file behind."""
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    temporary.replace(path)
-
-
-def now_text():
-    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-
-
-def acquire_lock(state_dir):
-    """The run lock as an open file, or None when another run holds it. The lock ends when the file is closed."""
-    handle = os.open(state_dir / LOCK_NAME, os.O_CREAT | os.O_RDWR, 0o644)
-    try:
-        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        os.close(handle)
-        return None
-    return handle
-
-
-def load_runs(state_dir):
-    """The recorded runs, oldest first. A file that cannot be read is started again: the record must never keep the search from running."""
-    path = state_dir / RUNS_NAME
-    if not path.exists():
-        return []
-    try:
-        runs = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        runs = None
-    if not isinstance(runs, list):
-        print(f"Warning: {RUNS_NAME} could not be read and is started again", file=sys.stderr)
-        return []
-    return [run for run in runs if isinstance(run, dict)]
-
-
-def save_runs(state_dir, runs):
-    """Write the records. A failure here is reported but does not fail the search."""
-    try:
-        save_json(state_dir / RUNS_NAME, runs)
-    except OSError as error:
-        print(f"Warning: {RUNS_NAME} could not be written: {error}", file=sys.stderr)
-
-
-def open_run(state_dir, runs):
-    """Start this run's record and return the records with it, newest last.
-
-    Holding the lock proves no other run exists, so a record still "running" belongs to a process that is gone
-    and is closed as interrupted. Its ended_at stays empty because nobody saw it end.
-    """
-    for run in runs:
-        if run.get("outcome") == "running":
-            run.update(outcome="interrupted", detail="the process was killed or the Mac was restarted")
-    record = {"started_at": now_text(), "pid": os.getpid(), "ended_at": "", "outcome": "running", "detail": ""}
-    runs = runs[-(RUNS_KEPT - 1):] + [record]
-    save_runs(state_dir, runs)
-    return runs, record
-
-
-def close_run(state_dir, runs, record, outcome, detail):
-    record.update(outcome=outcome, detail=detail, ended_at=now_text())
-    save_runs(state_dir, runs)
 
 
 def enabled_sources(config):
@@ -137,20 +41,17 @@ def enabled_sources(config):
     disabled = config.get("disabled_boards", [])
     unknown = [name for name in disabled if name not in sources.SOURCES]
     if unknown:
-        raise RunFailed("settings/config.json switches off board(s) the script does not know: " + ", ".join(unknown))
+        raise RunFailed("the search rules switch off board(s) the script does not know: " + ", ".join(unknown))
     return {name: source for name, source in sources.SOURCES.items() if name not in disabled}
 
 
-def load_exchange_rates(state_dir, config):
-    """Today's central-bank rates (PLN per currency), or the last saved ones if the bank's feed is unreachable."""
-    saved_path = state_dir / "exchange_rates.json"
+def load_exchange_rates(config, cached):
+    """Today's central-bank rates (PLN per currency), and whether they are today's. Otherwise the last ones the dashboard kept."""
     try:
         table = sources.fetch_json(config["exchange_rates_url"])[0]
-        rates = {rate["code"]: rate["mid"] for rate in table["rates"]}
+        return {rate["code"]: rate["mid"] for rate in table["rates"]}, True
     except NETWORK_ERRORS:
-        return json.loads(saved_path.read_text(encoding="utf-8")) if saved_path.exists() else {}
-    save_json(saved_path, rates)
-    return rates
+        return dict(cached), False
 
 
 def representative_copy(copies, config):
@@ -335,62 +236,8 @@ def format_board(role):
     return ", ".join([role["source"]] + [copy["source"] for copy in role["other_copies"]])
 
 
-def format_link(role):
-    if not role["other_copies"]:
-        return f"[open]({role['url']})"
-    return " · ".join(f"[{copy['source']}]({copy['url']})" for copy in [role] + role["other_copies"])
-
-
-def render_table(roles):
-    lines = list(TABLE_HEADING)
-    for role in roles:
-        lines.append(
-            "| {board} | {salary} | {title} | {company} | {mode} | {match} | {notes} | {link} |".format(
-                board=format_board(role),
-                salary=format_salary(role),
-                title=role["title"].replace("|", "/"),
-                company=role["company"].replace("|", "/"),
-                mode=format_work_mode(role),
-                match=format_match(role),
-                notes=format_notes(role),
-                link=format_link(role),
-            )
-        )
-    return lines
-
-
-def render_drops(rejected):
-    lines = [f"## Filtered out today ({len(rejected)})", ""] + DROP_HEADING
-    for role, reason in rejected:
-        lines.append(
-            "| {board} | {title} | {company} | {salary} | {reason} |".format(
-                board=role["source"],
-                title=role["title"].replace("|", "/"),
-                company=role["company"].replace("|", "/"),
-                salary=format_salary(role),
-                reason=reason,
-            )
-        )
-    return lines
-
-
 def render_boards(boards):
     return "Boards read today: " + "; ".join(f"{board['name']}: {board['listings']} listings, {board['fresh']} new" for board in boards)
-
-
-def render_boards_table(day):
-    """One row per board: how many listings it returned, how many were new, and anything wrong with it."""
-    lines = ["| Board | Listings read | New today | Note |", "|---|---|---|---|"]
-    notes = {name.strip(): reason.strip() for name, _, reason in (line.partition(": ") for line in day["unread"])}
-    for board in day["boards"]:
-        if board["name"] in notes:
-            continue
-        lines.append(
-            f"| {board['name']} | {board['listings']} | {board['fresh']} | {'; '.join(board['notes']) or 'ok'} |".replace(" | ok |", " |  |")
-        )
-    for name, reason in notes.items():
-        lines.append(f"| {name} | could not be read |  | {reason} |")
-    return lines
 
 
 def board_warnings(boards):
@@ -426,21 +273,6 @@ def match_to_json(role):
     }
 
 
-def match_from_json(stored):
-    """A stored role in the shape the report and the summary read."""
-    copies = [{"source": source, "url": url} for source, url in stored["links"]]
-    role = {key: value for key, value in stored.items() if key not in ("links", "identity", "posted_on")}
-    role.update(
-        url=copies[0]["url"],
-        other_copies=copies[1:],
-        identity=matching.identity_from_json(stored["identity"]),
-        posted_on=datetime.date.fromisoformat(stored["posted_on"]) if stored.get("posted_on") else None,
-        closes_on=None,
-        seniorities=stored.get("seniorities") or ["Senior"],
-    )
-    return role
-
-
 def drop_to_json(role, reason):
     return {
         "source": role["source"],
@@ -452,160 +284,51 @@ def drop_to_json(role, reason):
     }
 
 
-EMPTY_DAY = {"first_run": False, "matches": [], "rejected": [], "other_titles": 0, "checked": 0, "boards": [], "warnings": [], "unread": [], "updated": ""}
+def run(start):
+    """Search the enabled boards. Returns the headline, what the run found, and today's exchange rates when it got them.
 
-
-def day_report(stored, today):
-    """The report of the day being run: kept in seen.json and started again on a new day.
-
-    It holds the matches and filtered-out roles found today and the latest board counts, so a later run the same
-    day can update the one PDF instead of adding a second report.
+    Raises RunFailed when a rule keeps the run from reporting anything.
     """
-    report = stored.get("report") or {}
-    return report if report.get("date") == today.isoformat() else dict(EMPTY_DAY, date=today.isoformat())
-
-
-def update_day(day, roles, rejected, other_titles, checked_posting_count, boards, warnings, unread_boards, is_first_run, now):
-    """Add this run's findings to the day's report and say whether the PDF needs writing.
-
-    A role found again is not added twice; the board counts, warnings and unread boards describe the latest run.
-    """
-    stored = [match_from_json(entry) for entry in day["matches"]]
-    new_roles = [role for role in roles if not any(matching.same_role(role["identity"], seen["identity"]) for seen in stored)]
-    known = {(entry["source"], entry["title"], entry["company"], entry["reason"]) for entry in day["rejected"]}
-    new_drops = [drop_to_json(role, reason) for role, reason in rejected if (role["source"], role["title"], role["company"], reason) not in known]
-    read = {board["name"] for board in boards}
-    order = list(sources.SOURCES)
-    earlier = {board["name"]: board for board in day["boards"]}
-    # "New" adds up over the day's runs; the listing count is the latest one.
-    boards = [dict(board, fresh=board["fresh"] + earlier.get(board["name"], {}).get("fresh", 0)) for board in boards]
-    day["matches"].extend(match_to_json(role) for role in new_roles)
-    day["rejected"].extend(new_drops)
-    day["first_run"] = day["first_run"] or is_first_run
-    day["other_titles"] += other_titles
-    day["checked"] += checked_posting_count
-    day["boards"] = sorted([board for board in day["boards"] if board["name"] not in read] + boards, key=lambda board: order.index(board["name"]))
-    day["warnings"] = warnings
-    day["unread"] = unread_boards
-    return new_roles, new_drops
-
-
-def render_result(day, config, now):
-    """One report for the whole day: every match found today, the roles filtered out today, the latest board counts."""
-    roles = sorted(
-        (match_from_json(entry) for entry in day["matches"]),
-        key=lambda role: (role["is_polish"], -match_ratio(role), -(role["salary_from"] or 0), role["source"]),
-    )
-    stated, unstated = split_by_salary_disclosure(roles)
-    rejected = [(entry, entry["reason"]) for entry in sorted(day["rejected"], key=lambda entry: (entry["source"], entry["title"]))]
-    lines = [f"# Daily shortlist — {now.date().isoformat()}" + (" (first run: all currently open matches)" if day["first_run"] else ""), ""]
-    if not stated and not unstated and not rejected:
-        lines += [f"No new vacancies matched today ({day['checked']} new postings checked)."]
-    if stated:
-        lines += render_table(stated) + [""]
-    if unstated:
-        floor = matching.format_amount(config["salary_min_monthly"])
-        lines += [f"## Salary not stated (not checked against the {floor} PLN floor)", ""] + render_table(unstated) + [""]
-    if rejected:
-        lines += render_drops(rejected) + [""]
-    if day["other_titles"]:
-        lines += [f"Another {day['other_titles']} roles with other titles were ignored.", ""]
-    if day["boards"] or day["unread"]:
-        lines += ["## Boards read today", ""] + render_boards_table(day) + [""]
-    if day["updated"]:
-        lines += [f"Last updated {now.date().isoformat()} at {day['updated']}."]
-    return "\n".join(lines).rstrip() + "\n"
-
-
-def write_pdf(text, pdf_path):
-    """The day's report as a PDF; a failure here is reported but does not fail the search."""
-    if report.write_pdf(text, pdf_path):
-        print(f"PDF written to {pdf_path}")
-    else:
-        print(f"PDF could not be written ({pdf_path}): Chrome is missing or could not print it")
-
-
-def write_day_file(day, results_dir):
-    """The day's report as JSON beside its PDF; the dashboard reads these files."""
-    save_json(results_dir / f"{day['date']}.json", day)
-
-
-def rewrite_today_pdf(base_dir):
-    """Write today's PDF and day file again from the report kept in seen.json."""
-    today = datetime.date.today()
-    seen_path = base_dir / "state" / "seen.json"
-    if not seen_path.exists():
-        print("Nothing has been searched yet, so there is no report to print.")
-        return 1
-    day = day_report(json.loads(seen_path.read_text(encoding="utf-8")), today)
-    config = json.loads((base_dir / "settings" / "config.json").read_text(encoding="utf-8"))
-    results_dir = base_dir / "search-result"
-    results_dir.mkdir(exist_ok=True)
-    write_day_file(day, results_dir)
-    write_pdf(render_result(day, config, datetime.datetime.now()), results_dir / f"{today.isoformat()}.pdf")
-    return 0
-
-
-def run(base_dir):
-    """Search the enabled boards and write the day's files. Returns the headline; raises RunFailed when nothing can be written."""
-    config = json.loads((base_dir / "settings" / "config.json").read_text(encoding="utf-8"))
-    missing = [name for name in sources.SETTINGS_KEYS if name not in config]
+    rules = start["rules"]
+    missing = [name for name in sources.SETTINGS_KEYS if name not in rules]
     if missing:
-        raise RunFailed("settings/config.json lacks the setting(s) " + ", ".join(missing))
-    if not enabled_sources(config):
-        raise RunFailed("every board is switched off in disabled_boards in settings/config.json")
+        raise RunFailed("the search rules lack the setting(s) " + ", ".join(missing))
+    if not enabled_sources(rules):
+        raise RunFailed("every board is switched off in disabled_boards")
     today = datetime.date.today()
-    state_dir = base_dir / "state"
-    state_dir.mkdir(exist_ok=True)
-    seen_path = state_dir / "seen.json"
-    is_first_run = not seen_path.exists()
-    posting_ids, identities, dismissed, day = load_seen(seen_path, today)
+    judged = start["memory"]
+    # A role reported in the last ROLE_MEMORY_DAYS counts as reported before; an older one may be listed again.
+    memory_cutoff = today - datetime.timedelta(days=ROLE_MEMORY_DAYS)
     # A copy, so the number judged this run can be counted as the growth of the memory.
-    memory = {"postings": set(posting_ids), "identities": identities, "dismissed": dict(dismissed)}
-    settings = dict(config, exchange_rates=load_exchange_rates(state_dir, config))
+    memory = {
+        "postings": set(judged["postings"]),
+        "identities": [role for role in judged["identities"] if datetime.date.fromisoformat(role["date"]) > memory_cutoff],
+        "dismissed": dict(judged["dismissed"]),
+    }
+    known_postings, known_dismissed = set(memory["postings"]), set(memory["dismissed"])
+    rates, has_todays_rates = load_exchange_rates(rules, start["exchangeRates"])
+    settings = dict(rules, exchange_rates=rates)
 
-    roles, rejected, other_titles, unread_boards, boards = collect_new_roles(settings, memory, is_first_run, today)
-    if len(unread_boards) == len(enabled_sources(config)):
+    roles, rejected, other_titles, unread_boards, boards = collect_new_roles(settings, memory, start["isFirstRun"], today)
+    if len(unread_boards) == len(enabled_sources(settings)):
         raise RunFailed("; ".join(unread_boards))
-    warnings = board_warnings(boards)
-    checked_posting_count = len(memory["postings"]) - len(posting_ids) + len(memory["dismissed"]) - len(dismissed)
-
-    memory["identities"].extend(
-        dict(matching.identity_to_json(role["identity"]), date=today.isoformat()) for role in roles
-    )
-    now = datetime.datetime.now()
-    new_roles, new_drops = update_day(
-        day, roles, rejected, other_titles, checked_posting_count, boards, warnings, unread_boards, is_first_run, now
-    )
-    results_dir = base_dir / "search-result"
-    results_dir.mkdir(exist_ok=True)
-    pdf_path = results_dir / f"{today.isoformat()}.pdf"
-    written = bool(new_roles or new_drops or unread_boards or not pdf_path.exists())
-    if written:
-        day["updated"] = now.strftime("%H:%M")
-    save_json(
-        seen_path,
-        {"postings": sorted(memory["postings"]), "identities": identities, "dismissed": memory["dismissed"], "report": day},
-    )
-    write_day_file(day, results_dir)
-    if written:
-        write_pdf(render_result(day, config, now), pdf_path)
+    checked_posting_count = len(memory["postings"]) - len(known_postings) + len(memory["dismissed"]) - len(known_dismissed)
+    # Every role this run lists counts as reported, so that a later run does not list it again.
+    memory["identities"].extend(dict(matching.identity_to_json(role["identity"]), date=today.isoformat()) for role in roles)
 
     for line in unread_boards:
         print("Could not read: " + line)
-    for line in warnings:
+    for line in board_warnings(boards):
         print("Warning: " + line)
     print(render_boards(boards))
     if rejected:
         print(f"Filtered out today ({len(rejected)} frontend-titled roles; {other_titles} roles with other titles ignored):")
         for role, reason in rejected:
             print(f"- [{role['source']}] {role['title']} — {role['company']} — {reason}")
-    if not new_roles:
+    if not roles:
         headline = f"No new matches. {checked_posting_count} new postings checked."
-        state = "today's PDF left unchanged" if not written else "today's PDF updated"
-        print(f"{headline} {state}")
     else:
-        stated, unstated = split_by_salary_disclosure(new_roles)
+        stated, unstated = split_by_salary_disclosure(roles)
         headline = f"{len(stated)} new match{'es' if len(stated) != 1 else ''} and {len(unstated)} with no stated salary"
         print(headline)
         print("\n".join(summary_lines(role) for role in stated))
@@ -614,47 +337,61 @@ def run(base_dir):
             print("\n".join(summary_lines(role) for role in unstated))
     if unread_boards:
         headline += " Could not read: " + ", ".join(line.partition(":")[0] for line in unread_boards) + "."
-    return headline
+    report = {
+        "checked": checked_posting_count,
+        "otherTitles": other_titles,
+        "boards": boards,
+        "unread": [{"board": line.partition(": ")[0], "reason": line.partition(": ")[2]} for line in unread_boards],
+        "matches": [match_to_json(role) for role in roles],
+        "rejected": [drop_to_json(role, reason) for role, reason in rejected],
+        "postings": {
+            "listed": sorted(memory["postings"] - known_postings),
+            "dismissed": {posting_id: reason for posting_id, reason in memory["dismissed"].items() if posting_id not in known_dismissed},
+        },
+        "reportedRoles": [matching.identity_to_json(role["identity"]) for role in roles],
+    }
+    return headline, report, rates if has_todays_rates else None
 
 
-def run_recorded(base_dir):
-    """run() under the run lock, with a record of how it went in state/runs.json. Returns the exit code."""
-    state_dir = base_dir / "state"
-    state_dir.mkdir(exist_ok=True)
-    lock = acquire_lock(state_dir)
-    if lock is None:
-        print("Shortlist skipped, nothing was changed: another run is still in progress.", file=sys.stderr)
+def run_recorded():
+    """One run, recorded by the dashboard when it starts and when it ends. Returns the exit code."""
+    try:
+        start = crawl_api.start(os.getpid(), datetime.date.today().isoformat())
+    except crawl_api.CrawlRejected as error:
+        print(f"Shortlist failed, nothing was changed: {error}", file=sys.stderr)
         return 1
     try:
-        runs, record = open_run(state_dir, load_runs(state_dir))
-        try:
-            headline = run(base_dir)
-        except RUN_ERRORS as error:
-            reason = str(error) if isinstance(error, RunFailed) else f"{type(error).__name__}: {error}"
-            close_run(state_dir, runs, record, "failed", reason)
-            print(f"Shortlist failed, nothing was changed: {reason}", file=sys.stderr)
-            return 1
-        except KeyboardInterrupt:
-            close_run(state_dir, runs, record, "interrupted", "stopped from the keyboard")
-            return 130
-        except Exception as error:
-            close_run(state_dir, runs, record, "failed", f"{type(error).__name__}: {error}")
-            raise
-        close_run(state_dir, runs, record, "ok", headline)
-        return 0
-    finally:
-        os.close(lock)
+        headline, report, rates = run(start)
+    except RUN_ERRORS as error:
+        reason = str(error) if isinstance(error, RunFailed) else f"{type(error).__name__}: {error}"
+        crawl_api.finish(start["runId"], "failed", reason)
+        print(f"Shortlist failed, nothing was changed: {reason}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        crawl_api.finish(start["runId"], "interrupted", "stopped from the keyboard")
+        return 130
+    except Exception as error:
+        crawl_api.finish(start["runId"], "failed", f"{type(error).__name__}: {error}")
+        raise
+    try:
+        crawl_api.finish(start["runId"], "ok", headline, dict(report, exchangeRates=rates) if rates else report)
+    except crawl_api.CrawlRejected as error:
+        print(f"The shortlist ran, but the dashboard did not take its report: {error}", file=sys.stderr)
+        return 1
+    return 0
 
 
 def main():
     sys.stdout.reconfigure(line_buffering=True)
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-dir", type=Path, default=BASE_DIR, help="folder that holds settings, state and search-result")
-    parser.add_argument("--pdf-only", action="store_true", help="only write today's PDF and JSON again from the report kept in seen.json; do not search")
-    args = parser.parse_args()
-    if args.pdf_only:
-        return rewrite_today_pdf(args.base_dir)
-    return run_recorded(args.base_dir)
+    server, token = os.environ.get(SERVER_VARIABLE), os.environ.get(TOKEN_VARIABLE)
+    if not server or not token:
+        print(
+            f"Nothing was searched: the dashboard starts the shortlist and passes {SERVER_VARIABLE} and {TOKEN_VARIABLE} to it.",
+            file=sys.stderr,
+        )
+        return 1
+    crawl_api.configure(server, token)
+    return run_recorded()
 
 
 if __name__ == "__main__":
