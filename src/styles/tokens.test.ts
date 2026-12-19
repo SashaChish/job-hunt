@@ -5,10 +5,13 @@ import { describe, expect, it } from 'vitest';
 
 const SRC_DIR = fileURLToPath(new URL('..', import.meta.url));
 const TOKEN_FILE = join(SRC_DIR, 'styles', 'tokens.css');
-const SOURCE_FILE = /\.(?:astro|css|ts|tsx)$/;
+/* Stylesheets are checked by stylelint (.stylelintrc.json), which reads .css files and the <style> blocks of .astro files. */
+const SOURCE_FILE = /\.(?:astro|ts|tsx)$/;
 /* A test may hold a colour in a fixture. */
 const TEST_FILE = /\.test\.ts$/;
-const STYLE_BLOCK = /<style[^>]*>([\s\S]*?)<\/style>/g;
+const STYLE_BLOCK = /<style[^>]*>[\s\S]*?<\/style>/g;
+/* A style attribute in markup: style="..." or style={...}, the braces holding one level of nested ones. */
+const STYLE_ATTRIBUTE = /\bstyle=(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})/g;
 const HEX_COLOUR = /(#[\da-f]{3,8})\b/gi;
 const COLOUR_FUNCTION = /\b((?:rgba?|hsla?|hwb|oklch|oklab|lch|lab|color)\()/gi;
 /* In a script a colour sits in a string, after a quote or after the colon of a style property. */
@@ -50,22 +53,23 @@ const findMatches = (text: string, patterns: readonly RegExp[]): Finding[] =>
     .flatMap((pattern) => [...text.matchAll(pattern)].map(toFinding))
     .toSorted((first, second) => first.index - second.index);
 
-const styleBlocksOf = (source: string): Finding[] =>
-  [...source.matchAll(STYLE_BLOCK)].map((block) => {
-    const css = block[1] ?? '';
-    return { index: (block.index ?? 0) + block[0].indexOf(css), value: css };
-  });
+const styleAttributesOf = (source: string): Finding[] => {
+  const markup = source.replace(STYLE_BLOCK, (block) => ' '.repeat(block.length));
+  return [...markup.matchAll(STYLE_ATTRIBUTE)].map((attribute) => ({
+    index: attribute.index ?? 0,
+    value: attribute[0],
+  }));
+};
 
 const colourValuesOf = ({ path, source }: SourceFile): Finding[] => {
   if (path.endsWith('.astro')) {
-    return styleBlocksOf(source).flatMap((block) =>
-      findMatches(block.value, [HEX_COLOUR, COLOUR_FUNCTION]).map(({ index, value }) => ({
-        index: index + block.index,
+    return styleAttributesOf(source).flatMap((attribute) =>
+      findMatches(attribute.value, [HEX_COLOUR, COLOUR_FUNCTION]).map(({ index, value }) => ({
+        index: index + attribute.index,
         value,
       })),
     );
   }
-  if (path.endsWith('.css')) return findMatches(source, [HEX_COLOUR, COLOUR_FUNCTION]);
   return findMatches(source, [HEX_COLOUR, SCRIPT_COLOUR_FUNCTION]);
 };
 
@@ -87,27 +91,26 @@ const undefinedRolesOf = (file: SourceFile, declared: ReadonlySet<string>): stri
 };
 
 describe('colourValuesOf', () => {
-  it('finds a hex colour and a colour function in a stylesheet, each with its line', () => {
+  it('finds a colour in a style attribute of an astro file, and not in a link or a style block', () => {
     const file = {
-      path: join(SRC_DIR, 'a.css'),
-      source: '.a {\n  color: #fff;\n  box-shadow: 0 0 0 rgb(0 0 0);\n}\n',
+      path: join(SRC_DIR, 'a.astro'),
+      source:
+        '<a href="#abc">Report</a>\n<span style="color: #ffffff" />\n<i style={`background:rgb(0 0 0)`} />\n<style>\n  .a {\n    color: #000000;\n  }\n</style>\n',
     };
 
     expect(colourValuesOf(file).map((found) => toLine(file, found))).toEqual([
-      'a.css:2: #fff',
-      'a.css:3: rgb(',
+      'a.astro:2: #ffffff',
+      'a.astro:3: rgb(',
     ]);
   });
 
-  it('looks only inside the style block of an astro file', () => {
+  it('accepts a style attribute that sets a custom property only', () => {
     const file = {
       path: join(SRC_DIR, 'a.astro'),
-      source: '<a href="#abc">Report</a>\n<style>\n  .a {\n    color: #ffffff;\n  }\n</style>\n',
+      source: '<span style={`--share:${value / maximum}`} />\n',
     };
 
-    expect(colourValuesOf(file).map((found) => toLine(file, found))).toEqual([
-      'a.astro:4: #ffffff',
-    ]);
+    expect(colourValuesOf(file)).toEqual([]);
   });
 
   it('finds a colour in the strings of a script, and not in a call of a function named color', () => {
@@ -127,12 +130,12 @@ describe('colourValuesOf', () => {
 describe('undefinedRolesOf', () => {
   it('names a role that neither tokens.css nor the file declares', () => {
     const file = {
-      path: join(SRC_DIR, 'a.css'),
-      source: '.a {\n  color: var(--ink-on-fiil);\n  background: var(--page);\n}\n',
+      path: join(SRC_DIR, 'a.tsx'),
+      source: "const style = { color: 'var(--ink-on-fiil)', background: 'var(--page)' };\n",
     };
 
     expect(undefinedRolesOf(file, new Set(['--page']))).toEqual([
-      'a.css:2: var(--ink-on-fiil) is declared neither in tokens.css nor in this file',
+      'a.tsx:1: var(--ink-on-fiil) is declared neither in tokens.css nor in this file',
     ]);
   });
 

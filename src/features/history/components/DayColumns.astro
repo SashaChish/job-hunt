@@ -208,7 +208,7 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
     position: absolute;
     right: 0;
     left: 0;
-    bottom: var(--pos);
+    bottom: var(--pos, 0%);
     height: 1px;
     background: var(--grid);
     pointer-events: none;
@@ -216,7 +216,7 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
 
   .tick {
     position: absolute;
-    bottom: var(--pos);
+    bottom: var(--pos, 0%);
     left: -36px;
     width: 28px;
     color: var(--ink-secondary);
@@ -260,7 +260,7 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
   .bar {
     display: block;
     width: min(14px, 100%);
-    height: calc(var(--share) * var(--max-bar));
+    height: calc(var(--share, 0) * var(--max-bar));
     border-radius: 4px 4px 0 0;
   }
 
@@ -276,7 +276,7 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
   /* Only the tallest bar carries its value */
   .cap-label {
     position: absolute;
-    bottom: calc(var(--top) * var(--max-bar) + 3px);
+    bottom: calc(var(--top, 0) * var(--max-bar) + 3px);
     left: 50%;
     color: var(--ink-secondary);
     font-size: 11px;

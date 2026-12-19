@@ -7,13 +7,38 @@
     "color-function-alias-notation": null,
     "declaration-block-single-line-max-declarations": 3,
     "no-descending-specificity": null,
-    "media-feature-range-notation": "prefix"
+    "media-feature-range-notation": "prefix",
+    "color-no-hex": true,
+    "color-named": "never",
+    "function-disallowed-list": [
+      "rgb",
+      "rgba",
+      "hsl",
+      "hsla",
+      "hwb",
+      "lab",
+      "lch",
+      "oklab",
+      "oklch",
+      "color",
+      "color-mix"
+    ],
+    "no-unknown-custom-properties": true
   },
   "overrides": [
     {
       "files": ["**/*.astro"],
       "customSyntax": "postcss-html"
+    },
+    {
+      "files": ["src/styles/tokens.css"],
+      "rules": {
+        "color-no-hex": null,
+        "color-named": null,
+        "function-disallowed-list": null
+      }
     }
   ],
-  "ignoreFiles": ["dist/**", ".astro/**", "node_modules/**", "public/**"]
+  "ignoreFiles": ["dist/**", ".astro/**", "node_modules/**", "public/**"],
+  "referenceFiles": ["src/styles/tokens.css"]
 }
