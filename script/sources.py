@@ -4,6 +4,7 @@ import gzip
 import http.client
 import json
 import re
+import socket
 import sys
 import time
 import unicodedata
@@ -22,7 +23,9 @@ REQUEST_RETRIES = 3
 RETRY_PAUSE_SECONDS = 5
 DETAIL_REQUEST_PAUSE_SECONDS = 1
 USER_AGENT = "job-shortlist/1.0"
-CONNECTION_ERRORS = (urllib.error.URLError, TimeoutError, http.client.HTTPException, ConnectionError)
+# socket.timeout is TimeoutError only from Python 3.10 on.
+CONNECTION_ERRORS = (urllib.error.URLError, TimeoutError, socket.timeout, http.client.HTTPException, ConnectionError)
+TOO_MANY_REQUESTS = 429
 ROW_ERRORS = (KeyError, TypeError, ValueError, AttributeError, IndexError)
 CONTRACT_LABELS = {
     "b2b": "B2B",
@@ -65,8 +68,9 @@ def fetch_text(url):
         try:
             return fetch_text_once(url)
         except CONNECTION_ERRORS as error:
-            # A "not found" or "forbidden" answer is final; retrying it only delays the report.
-            if retry == REQUEST_RETRIES or (isinstance(error, urllib.error.HTTPError) and error.code < 500):
+            # A "not found" or "forbidden" answer is final, retrying it only delays the report; "too many requests" is not.
+            is_final_answer = isinstance(error, urllib.error.HTTPError) and error.code < 500 and error.code != TOO_MANY_REQUESTS
+            if retry == REQUEST_RETRIES or is_final_answer:
                 raise
             print(
                 f"Connection problem ({type(error).__name__}), retry {retry + 1} of {REQUEST_RETRIES}: {url}",
@@ -1263,7 +1267,7 @@ def career_listings(kind, source, to_role, config):
             roles.extend(board_roles)
             notes.extend(f"{company}: {problem}" for problem in problems)
             read += 1
-        except (urllib.error.URLError, ValueError, KeyError, TypeError) as error:
+        except CONNECTION_ERRORS + ROW_ERRORS as error:
             notes.append(f"{company}: page could not be read ({type(error).__name__})")
         time.sleep(CAREER_PAUSE_SECONDS)
     if source_config["companies"] and not read:
@@ -1309,6 +1313,7 @@ SETTINGS_KEYS = (
     "salary_min_monthly", "hybrid_cities", "seniorities",
 )
 
+# "opens_job_page" is False for a board whose listing already holds the whole ad: the run then waits between no job pages.
 SOURCES = {
     "No Fluff Jobs": {"listings": nofluffjobs_listings, "enrich": nofluffjobs_enrich},
     "JustJoin.it": {"listings": justjoin_listings, "enrich": justjoin_enrich},
@@ -1319,6 +1324,6 @@ SOURCES = {
     "theprotocol.it": {"listings": protocol_listings, "enrich": protocol_enrich},
     "Luxoft": {"listings": luxoft_listings, "enrich": luxoft_enrich},
     "Greenhouse": {"listings": greenhouse_listings, "enrich": greenhouse_enrich},
-    "Lever": {"listings": lever_listings, "enrich": lever_enrich},
-    "Ashby": {"listings": ashby_listings, "enrich": ashby_enrich},
+    "Lever": {"listings": lever_listings, "enrich": lever_enrich, "opens_job_page": False},
+    "Ashby": {"listings": ashby_listings, "enrich": ashby_enrich, "opens_job_page": False},
 }

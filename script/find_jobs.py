@@ -20,6 +20,8 @@ import sources
 # How long a reported role counts as reported before.
 ROLE_MEMORY_DAYS = 90
 DETAIL_REQUEST_PAUSE_SECONDS = 1
+# Under the hour after which the dashboard counts an open run as dead (MAX_OPEN_RUN_MS in src/core/constants/limits.ts).
+RUN_DEADLINE_SECONDS = 50 * 60
 SERVER_VARIABLE = "CRAWL_SERVER"
 TOKEN_VARIABLE = "CRAWL_TOKEN"
 
@@ -64,10 +66,19 @@ def representative_copy(copies, config):
     return min(copies, key=distance_from_preferred)
 
 
-def assess_role(source, role, config, today):
-    """Check a role against its job page: (role, None) to list it, (None, reason) when it cannot be listed."""
+def past_deadline(deadline):
+    return time.monotonic() >= deadline
+
+
+def assess_role(source, role, config, today, unreadable_pages):
+    """Check a role against its job page: (role, None) to list it, (None, reason) when it cannot be listed.
+    A page in a shape the reader does not expect lists the role too, and adds its error name to unreadable_pages."""
     try:
         details = source["enrich"](role, config)
+    except sources.ROW_ERRORS as error:
+        role["notes"].append(f"job page not readable ({type(error).__name__})")
+        unreadable_pages.append(type(error).__name__)
+        return role, None
     except NETWORK_ERRORS as error:
         role["notes"].append(f"details unavailable ({type(error).__name__})")
         return role, None
@@ -98,7 +109,7 @@ def assess_role(source, role, config, today):
     return role, None
 
 
-def assess_source(source_name, source, config, memory, is_first_run, today):
+def assess_source(source_name, source, config, memory, is_first_run, today, deadline):
     """Return (matching roles, rejected roles with their reason, ids of judged postings, a short report on the board)."""
     listings, notes = source["listings"](config, is_first_run)
     groups = {}
@@ -108,6 +119,7 @@ def assess_source(source_name, source, config, memory, is_first_run, today):
     board = {"name": source_name, "listings": len(listings), "fresh": sum(len(copies) for copies in groups.values()), "notes": notes}
 
     matches, rejected, listed_ids, rejected_ids = [], [], [], {}
+    unreadable_pages, left_for_next_run = [], 0
     for copies in groups.values():
         role = representative_copy(copies, config)
         failure = matching.role_failure(copies, config, today)
@@ -129,14 +141,23 @@ def assess_source(source_name, source, config, memory, is_first_run, today):
             rejected.append((role, failure))
             rejected_ids.update({copy_id: failure for copy_id in role["ids"]})
             continue
-        time.sleep(DETAIL_REQUEST_PAUSE_SECONDS)
-        assessment, reason = assess_role(source, role, config, today)
+        if past_deadline(deadline):
+            left_for_next_run += 1
+            continue
+        if source.get("opens_job_page", True):
+            time.sleep(DETAIL_REQUEST_PAUSE_SECONDS)
+        assessment, reason = assess_role(source, role, config, today, unreadable_pages)
         if assessment is None:
             rejected.append((role, reason))
             rejected_ids.update({copy_id: reason for copy_id in role["ids"]})
             continue
         matches.append(assessment)
         listed_ids.extend(role["ids"])
+    if unreadable_pages:
+        errors = ", ".join(sorted(set(unreadable_pages)))
+        board["notes"].append(f"{len(unreadable_pages)} job pages could not be read: {errors}")
+    if left_for_next_run:
+        board["notes"].append(f"stopped at the run deadline; {left_for_next_run} roles left for the next run")
     return matches, rejected, listed_ids, rejected_ids, board
 
 
@@ -153,13 +174,16 @@ def match_ratio(role):
     return len(role["matched"]) / counted if counted else 0
 
 
-def collect_new_roles(config, memory, is_first_run, today):
+def collect_new_roles(config, memory, is_first_run, today, deadline):
     """Run every enabled board; a board that cannot be read is reported without stopping the others."""
     roles, rejected, other_titles, unread_boards, boards = [], [], 0, [], []
     for source_name, source in enabled_sources(config).items():
+        if past_deadline(deadline):
+            unread_boards.append(f"{source_name}: not started, the run deadline had passed")
+            continue
         try:
             board_roles, board_rejected, listed_ids, rejected_ids, board = assess_source(
-                source_name, source, config, memory, is_first_run, today
+                source_name, source, config, memory, is_first_run, today, deadline
             )
         except NETWORK_ERRORS as error:
             unread_boards.append(f"{source_name}: {type(error).__name__}: {error}")
@@ -296,6 +320,7 @@ def run(start):
     if not enabled_sources(rules):
         raise RunFailed("every board is switched off in disabled_boards")
     today = datetime.date.today()
+    deadline = time.monotonic() + RUN_DEADLINE_SECONDS
     judged = start["memory"]
     # A role reported in the last ROLE_MEMORY_DAYS counts as reported before; an older one may be listed again.
     memory_cutoff = today - datetime.timedelta(days=ROLE_MEMORY_DAYS)
@@ -309,7 +334,7 @@ def run(start):
     rates, has_todays_rates = load_exchange_rates(rules, start["exchangeRates"])
     settings = dict(rules, exchange_rates=rates)
 
-    roles, rejected, other_titles, unread_boards, boards = collect_new_roles(settings, memory, start["isFirstRun"], today)
+    roles, rejected, other_titles, unread_boards, boards = collect_new_roles(settings, memory, start["isFirstRun"], today, deadline)
     if len(unread_boards) == len(enabled_sources(settings)):
         raise RunFailed("; ".join(unread_boards))
     checked_posting_count = len(memory["postings"]) - len(known_postings) + len(memory["dismissed"]) - len(known_dismissed)
@@ -353,6 +378,14 @@ def run(start):
     return headline, report, rates if has_todays_rates else None
 
 
+def report_end(run_id, outcome, detail):
+    """Tells the dashboard how a run ended. When it cannot be told, the reason is printed and the exit code is the run's own."""
+    try:
+        crawl_api.finish(run_id, outcome, detail)
+    except crawl_api.CrawlRejected as error:
+        print(f"The dashboard did not take the end of the run: {error}", file=sys.stderr)
+
+
 def run_recorded():
     """One run, recorded by the dashboard when it starts and when it ends. Returns the exit code."""
     try:
@@ -364,14 +397,14 @@ def run_recorded():
         headline, report, rates = run(start)
     except RUN_ERRORS as error:
         reason = str(error) if isinstance(error, RunFailed) else f"{type(error).__name__}: {error}"
-        crawl_api.finish(start["runId"], "failed", reason)
+        report_end(start["runId"], "failed", reason)
         print(f"Shortlist failed, nothing was changed: {reason}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
-        crawl_api.finish(start["runId"], "interrupted", "stopped from the keyboard")
+        report_end(start["runId"], "interrupted", "stopped from the keyboard")
         return 130
     except Exception as error:
-        crawl_api.finish(start["runId"], "failed", f"{type(error).__name__}: {error}")
+        report_end(start["runId"], "failed", f"{type(error).__name__}: {error}")
         raise
     try:
         crawl_api.finish(start["runId"], "ok", headline, report, rates)
