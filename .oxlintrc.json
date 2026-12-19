@@ -121,6 +121,92 @@
       "globals": {
         "Fragment": "readonly"
       }
-    }
+    },
+    {
+      "files": ["src/core/**", "src/components/**", "src/layouts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "pg",
+                "message": "The database is server-only: use it from src/server/db."
+              },
+              { "name": "astro:env/server", "message": "Secrets are read in src/server only." }
+            ],
+            "patterns": [
+              {
+                "regex": "^node:",
+                "message": "Node modules do not run in the browser: use them from src/server."
+              },
+              {
+                "regex": "^@/server(/|$)",
+                "message": "Server-only code: import it from an .astro file, a route, the middleware or src/server."
+              },
+              { "regex": "^@/test(/|$)", "message": "Test helpers are for *.test.ts files only." },
+              { "regex": "^@/features(/|$)", "message": "Shared code does not depend on a page." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/**/*.ts", "src/features/**/*.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "pg",
+                "message": "The database is server-only: read it in the screen (.astro)."
+              },
+              { "name": "astro:env/server", "message": "Secrets are read in src/server only." }
+            ],
+            "patterns": [
+              { "regex": "^node:", "message": "Node modules do not run in the browser." },
+              {
+                "regex": "^@/server(/|$)",
+                "message": "Server-only code: read it in the screen (.astro) and pass plain data."
+              },
+              { "regex": "^@/test(/|$)", "message": "Test helpers are for *.test.ts files only." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/server/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              { "regex": "^@/features(/|$)", "message": "The server does not depend on a page." },
+              { "regex": "^@/test(/|$)", "message": "Test helpers are for *.test.ts files only." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/pages/**", "src/middleware.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^@/features/[^/]+/",
+                "message": "A route imports the screen from @/features/<page>, never a file inside it."
+              },
+              { "regex": "^@/test(/|$)", "message": "Test helpers are for *.test.ts files only." }
+            ]
+          }
+        ]
+      }
+    },
+    { "files": ["**/*.test.ts"], "rules": { "no-restricted-imports": "off" } }
   ]
 }
