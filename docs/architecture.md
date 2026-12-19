@@ -20,7 +20,7 @@ How the dashboard is built: where code and data live, how a page is put together
   - `utils/`: formatting, search, chart axes, errors, and the preference of the side panel (navPreference.ts).
 - `src/middleware.ts`: renders each page to its end, and answers a database that cannot be used.
 - `src/components/`: one folder per component. General UI controls: Button, Checkbox, TextField, NumberField, PillInput, StatusSelect, SortHeader, PillLink, ErrorNotice, SaveMessage, Snackbar. UI used by more than one page: MatchCard, JobLinks. The navigation of every page: SideNav.
-  - PillInput edits a list of short entries as pills: click one to edit it, its cross removes it, and the field at the end adds one (Enter, a comma, or a pasted list).
+    - PillInput edits a list of short entries as pills: click one to edit it, its cross removes it, and the field at the end adds one (Enter, a comma, or a pasted list).
 - `src/features/`: one folder per page: today, applications, history, search, day, settings. Each holds an index.ts and, as far as the page needs them, the folders components, hooks, utils, types, constants and styles.
 - `src/layouts/`: BaseLayout.astro, the head and the page frame, which places the navigation and the snackbar on every page, and tooltip.ts, the one page script.
 - `src/pages/`: the routes.
@@ -41,14 +41,14 @@ Where a new part goes is a rule, in `.claude/rules/placement.md`, which Claude C
 
 A page file in src/pages is a route and nothing more: it renders the screen of its feature. The screen is an .astro file that wraps itself in BaseLayout, reads the data it needs from the database, and renders the page as HTML. The interactive parts are React islands with `client:load`.
 
-| Island                      | Placed by                            | What it does                                       |
-| --------------------------- | ------------------------------------ | -------------------------------------------------- |
-| SideNav, Snackbar           | BaseLayout.astro                     | the navigation of every page, and the one snackbar |
-| StatusControl               | MatchCard.astro                      | the status and the note of one role                |
-| ApplicationsBoard           | ApplicationsScreen.astro             | the roles with a status, grouped by status         |
-| SearchBoard                 | SearchScreen.astro                   | the filters, the sorting and the rows              |
-| RunControl, ScheduleControl | SettingsScreen.astro, on the Run tab | starting a run, and the daily schedule             |
-| RuleSectionCard             | SettingsScreen.astro, on a rule tab  | the form of one section                            |
+| Island | Placed by | What it does |
+|---|---|---|
+| SideNav, Snackbar | BaseLayout.astro | the navigation of every page, and the one snackbar |
+| StatusControl | MatchCard.astro | the status and the note of one role |
+| ApplicationsBoard | ApplicationsScreen.astro | the roles with a status, grouped by status |
+| SearchBoard | SearchScreen.astro | the filters, the sorting and the rows |
+| RunControl, ScheduleControl | SettingsScreen.astro, on the Run tab | starting a run, and the daily schedule |
+| RuleSectionCard | SettingsScreen.astro, on a rule tab | the form of one section |
 
 - Every page is rendered on request and reads the database on every request, so a new day shows up without a build or a restart.
 - A screen takes the pool from appDatabase() and the person from currentUserId(), and passes both to the store functions. A test calls the same store functions with a database of its own.
@@ -68,17 +68,17 @@ The store that several pages share is one zustand store with slices: `useAppStor
 
 One PostgreSQL database holds everything that must survive a deploy. The first migration, `db/migrations/20261219004300_init.sql`, makes the tables:
 
-| Table                      | What it holds                                                                                       |
-| -------------------------- | --------------------------------------------------------------------------------------------------- |
-| `users`                    | an account. One row, the owner, until accounts exist                                                |
-| `settings`                 | the search rules, one row per top-level key, and the last exchange rates                            |
-| `schedules`                | whether the daily crawl is on, its time and time zone, and when a scheduled crawl last started      |
-| `runs`                     | one crawl, or one day report brought in by the import: its day, start, end, pid, outcome and counts |
-| `run_boards`, `run_unread` | what each board gave in one run, and which boards could not be read                                 |
-| `matches`, `rejections`    | the roles a run listed and filtered out, each one JSON entry                                        |
-| `postings`                 | the memory of the postings already judged, with the verdict and the reason                          |
-| `reported_roles`           | the roles reported before, and the day each was reported on                                         |
-| `applications`             | the status and the note of each role                                                                |
+| Table | What it holds |
+|---|---|
+| `users` | an account. One row, the owner, until accounts exist |
+| `settings` | the search rules, one row per top-level key, and the last exchange rates |
+| `schedules` | whether the daily crawl is on, its time and time zone, and when a scheduled crawl last started |
+| `runs` | one crawl, or one day report brought in by the import: its day, start, end, pid, outcome and counts |
+| `run_boards`, `run_unread` | what each board gave in one run, and which boards could not be read |
+| `matches`, `rejections` | the roles a run listed and filtered out, each one JSON entry |
+| `postings` | the memory of the postings already judged, with the verdict and the reason |
+| `reported_roles` | the roles reported before, and the day each was reported on |
+| `applications` | the status and the note of each role |
 
 Every table that belongs to a person is keyed by `user_id`. Until accounts exist, `currentUserId()` in src/core/store/users.ts gives the one person.
 
@@ -108,16 +108,16 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 
 ## Endpoints
 
-| Method and path        | Body                                                              | Answers                                               | Refuses                                                                                                                                |
-| ---------------------- | ----------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| POST /api/status       | key, status (null clears it) and an optional note                 | the stored entry, or null                             | 400 for a body over 2000 characters, a key with unexpected characters, a status outside the list, or a role that is not in the history |
-| POST /api/settings     | section and values                                                | the stored values                                     | 400 for a body over 20,000 characters, an unknown section, and values outside the schema, with the first problem as the message        |
-| POST /api/run          | none that is read                                                 | the run status                                        | 409 while a run is active; 500 with the reason when the script ended at once or the dashboard has no crawl token                       |
-| GET /api/run-status    | none                                                              | the latest crawls and the state of the newest one     | nothing; it changes nothing                                                                                                            |
-| POST /api/schedule     | isEnabled and time as HH:MM                                       | the schedule, with its time zone                      | 400 for a body over 200 characters or a time that is not HH:MM                                                                         |
-| POST /api/crawl/start  | the pid and the day of the run                                    | the run id, the rules, the memory, the exchange rates | 401 without the crawl token, 503 when the dashboard has none, 409 while a crawl is going on                                            |
-| POST /api/crawl/result | the run id, how it ended, and the report of a run that ended well | that it is stored                                     | 401 without the token; 404 for a run that does not exist; 409 for a run that is closed already; 400 for an ok without a report         |
-| POST /api/import       | the folder that holds the old files                               | what was brought over                                 | 401 without the token; 409 when the tables hold rows, because the import is done once                                                  |
+| Method and path | Body | Answers | Refuses |
+|---|---|---|---|
+| POST /api/status | key, status (null clears it) and an optional note | the stored entry, or null | 400 for a body over 2000 characters, a key with unexpected characters, a status outside the list, or a role that is not in the history |
+| POST /api/settings | section and values | the stored values | 400 for a body over 20,000 characters, an unknown section, and values outside the schema, with the first problem as the message |
+| POST /api/run | none that is read | the run status | 409 while a run is active; 500 with the reason when the script ended at once or the dashboard has no crawl token |
+| GET /api/run-status | none | the latest crawls and the state of the newest one | nothing; it changes nothing |
+| POST /api/schedule | isEnabled and time as HH:MM | the schedule, with its time zone | 400 for a body over 200 characters or a time that is not HH:MM |
+| POST /api/crawl/start | the pid and the day of the run | the run id, the rules, the memory, the exchange rates | 401 without the crawl token, 503 when the dashboard has none, 409 while a crawl is going on |
+| POST /api/crawl/result | the run id, how it ended, and the report of a run that ended well | that it is stored | 401 without the token; 404 for a run that does not exist; 409 for a run that is closed already; 400 for an ok without a report |
+| POST /api/import | the folder that holds the old files | what was brought over | 401 without the token; 409 when the tables hold rows, because the import is done once |
 
 A request from another site cannot change anything: Astro's same-origin check refuses a form, and a JSON request needs a preflight that no endpoint answers. State changes are POST only, and no endpoint sets CORS headers. The crawl endpoints and the import are open only to the shared secret in `CRAWL_TOKEN`.
 
@@ -139,7 +139,7 @@ The guard src/styles/tokens.test.ts reads every source file under src except tes
 - find_jobs.py is started with the first python3 on the PATH of the server, else /usr/bin/python3 (resolvePythonPath in src/core/script/commands.ts).
 - Node 22.23.4 or higher is required. The packages and their versions are in package.json.
 - Code quality is the setup of the Applyft start repos (FO, GZ), from the rollout plan prettier-husky-tooling-rollout.md, with three differences: pnpm, Astro, and stylelint on plain CSS instead of styled-components.
-  - Prettier formats (.prettierrc, prettier-plugin-astro for .astro files). oxlint lints (.oxlintrc.json): the rules of the former ESLint config (eslint recommended, typescript-eslint recommended, react-hooks recommended-latest with the React Compiler rules, react-refresh) plus the import rules of the start repos, with import/no-cycle an error. stylelint checks the CSS files and the style blocks of .astro files (postcss-html); a colour is written as long hex in the legacy rgba() notation, as tokens.css and docs/theme.md have it.
+  - Prettier formats (.prettierrc, prettier-plugin-astro for .astro files). Markdown is left as written: .prettierignore excludes *.md, and the pre-commit hook does not pass it. oxlint lints (.oxlintrc.json): the rules of the former ESLint config (eslint recommended, typescript-eslint recommended, react-hooks recommended-latest with the React Compiler rules, react-refresh) plus the import rules of the start repos, with import/no-cycle an error. stylelint checks the CSS files and the style blocks of .astro files (postcss-html); a colour is written as long hex in the legacy rgba() notation, as tokens.css and docs/theme.md have it.
   - oxlint reads the frontmatter and the script tags of an .astro file, not its template. The rules of eslint-plugin-astro (deprecated Astro APIs, client:only without a value, set:html with children, exports from a component, define:vars) are not ported: pnpm typecheck compiles every .astro file and fails on an API that was removed.
   - Husky runs two hooks. pre-commit runs lint-staged on the staged files: oxlint --fix, stylelint --fix, then Prettier last, because the fixers rewrite code. commit-msg runs commitlint with the conventional types plus add and update. Both source .husky/node-path.sh, which puts a node installed with nvm, fnm, volta or asdf on the PATH for a Git client that does not load the shell profile.
   - pnpm check:code-quality-setup (scripts/check-code-quality-setup.sh) checks a machine: the Node version, the hook wiring, both hooks under a bare PATH, the tool versions, format, lint and stylelint, and a live run of the pre-commit hook on a throwaway file.

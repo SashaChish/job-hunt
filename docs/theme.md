@@ -8,20 +8,20 @@ The theme covers the pages of the dashboard. The PDF report that `script/report.
 
 The palette comes from a brown brand palette with 3D lettering, a pin on Pinterest: https://www.pinterest.com/pin/1121044532276257931/. Its tones were sampled from the image. They are one warm hue, from an espresso backdrop to a cream highlight. The number rises as the tone darkens.
 
-| Tone          | Value     | Reads as                          | On white | On the dark surface |
-| ------------- | --------- | --------------------------------- | -------- | ------------------- |
-| `--brown-50`  | `#f9f3ee` | cream                             | 1.10     | 15.98               |
-| `--brown-100` | `#f1e4dc` | cream                             | 1.24     | 14.12               |
-| `--brown-200` | `#e8c0ab` | sand                              | 1.67     | 10.51               |
-| `--brown-300` | `#dd9b7a` | peach                             | 2.32     | 7.57                |
-| `--brown-400` | `#d67649` | apricot                           | 3.21     | 5.48                |
-| `--brown-450` | `#d35b24` | ember                             | 3.97     | 4.43                |
-| `--brown-500` | `#c15421` | burnt orange                      | 4.61     | 3.82                |
-| `--brown-600` | `#a24419` | rust                              | 6.22     | 2.83                |
-| `--brown-700` | `#783415` | dark rust                         | 9.13     | 1.93                |
-| `--brown-800` | `#592711` | umber                             | 12.19    | 1.44                |
-| `--brown-900` | `#3f1c0d` | cocoa                             | 15.18    | 1.16                |
-| `--brown-950` | `#211009` | espresso, the backdrop of the pin | 18.38    | 1.05                |
+| Tone | Value | Reads as | On white | On the dark surface |
+|---|---|---|---|---|
+| `--brown-50` | `#f9f3ee` | cream | 1.10 | 15.98 |
+| `--brown-100` | `#f1e4dc` | cream | 1.24 | 14.12 |
+| `--brown-200` | `#e8c0ab` | sand | 1.67 | 10.51 |
+| `--brown-300` | `#dd9b7a` | peach | 2.32 | 7.57 |
+| `--brown-400` | `#d67649` | apricot | 3.21 | 5.48 |
+| `--brown-450` | `#d35b24` | ember | 3.97 | 4.43 |
+| `--brown-500` | `#c15421` | burnt orange | 4.61 | 3.82 |
+| `--brown-600` | `#a24419` | rust | 6.22 | 2.83 |
+| `--brown-700` | `#783415` | dark rust | 9.13 | 1.93 |
+| `--brown-800` | `#592711` | umber | 12.19 | 1.44 |
+| `--brown-900` | `#3f1c0d` | cocoa | 15.18 | 1.16 |
+| `--brown-950` | `#211009` | espresso, the backdrop of the pin | 18.38 | 1.05 |
 
 The last two columns are the WCAG contrast ratio of the tone against the surface of a card, `#ffffff` in light mode and `#191919` in dark mode.
 
@@ -33,34 +33,34 @@ Which tone for which job:
 
 ## The roles
 
-| Role                                                                                        | Used for                                                                                    | Light                                          | Dark                                           |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
-| `--page`                                                                                    | the background of the window                                                                | `#f9f9f9`                                      | `#0b0b0b`                                      |
-| `--surface`                                                                                 | cards, panels and controls                                                                  | `#ffffff`                                      | `#191919`                                      |
-| `--ink`                                                                                     | text                                                                                        | `#191919`                                      | `#efefef`                                      |
-| `--ink-secondary`                                                                           | secondary text: labels, counts, table heads                                                 | `#666666`                                      | `#9c9c9c`                                      |
-| `--grid`                                                                                    | chart gridlines and the lines between table rows                                            | `#e7e7e7`                                      | `#303030`                                      |
-| `--axis`                                                                                    | the baseline of a chart and the border of a control                                         | `#c2c2c2`                                      | `#474747`                                      |
-| `--border`                                                                                  | the edge of a card, a pill or a panel                                                       | `rgba(11, 11, 11, 0.1)`                        | `rgba(255, 255, 255, 0.1)`                     |
-| `--hover-wash`                                                                              | the background of a hovered row, link or button                                             | `rgba(11, 11, 11, 0.05)`                       | `rgba(255, 255, 255, 0.07)`                    |
-| `--link`                                                                                    | link text                                                                                   | `--brown-600`                                  | `--brown-300`                                  |
-| `--accent`                                                                                  | the focus ring, a checked checkbox, the pill being edited                                   | `--brown-450`                                  | `--brown-450`                                  |
-| `--critical`                                                                                | a failure: an error message, a failed run, a follow-up due                                  | `#dc3c3d`                                      | `#dc3c3d`                                      |
-| `--warning`                                                                                 | a state that waits: a run going on or interrupted                                           | `#f18a59`                                      | `#f18a59`                                      |
-| `--notice-info`, `--notice-success`, `--notice-warning`, `--notice-danger`                  | the colour of each kind of Snackbar: its sign's disc, its title, its action and its bar     | `#1b64be`, `#006c10`, `--brown-600`, `#b3261e` | `#6aabf1`, `#53c556`, `--brown-300`, `#f58a8b` |
-| `--notice-info-fill` to `--notice-danger-fill`                                              | what a Snackbar lies on: the surface with `--notice-tint` of its colour                     |                                                |                                                |
-| `--notice-tint`                                                                             | how much of its colour the fill of a Snackbar holds                                         | 10%                                            | 16%                                            |
-| `--notice-ink`                                                                              | the sign inside the coloured disc of a Snackbar                                             | `--ink-on-dark-fill`                           | `--ink-on-light-fill`                          |
-| `--series-1`                                                                                | the first series of a chart                                                                 | `--brown-450`                                  | `--brown-450`                                  |
-| `--series-2`                                                                                | the second series of a chart                                                                | `#257de0`                                      | `#338ced`                                      |
-| `--seq-1` to `--seq-4`                                                                      | a magnitude from low to high, as the day strip                                              | 200, 300, 500, 700                             | 600, 500, 300, 200                             |
-| `--ink-on-seq-1` to `--ink-on-seq-4`                                                        | the text on that step of the ramp                                                           | light, light, dark, dark                       | dark, dark, light, light                       |
-| `--ink-on-light-fill`                                                                       | ink on a light fill                                                                         | `#191919`                                      | `#0b0b0b`                                      |
-| `--ink-on-dark-fill`                                                                        | ink on a dark fill                                                                          | `#ffffff`                                      | `#ffffff`                                      |
-| `--scrim`                                                                                   | the backdrop behind the side panel on a phone                                               | `rgba(0, 0, 0, 0.5)`                           | `rgba(0, 0, 0, 0.5)`                           |
-| `--shadow-overlay`                                                                          | the shadow of the side panel on a phone                                                     | `0 0 24px rgba(0, 0, 0, 0.35)`                 | `0 0 24px rgba(0, 0, 0, 0.35)`                 |
-| `--shadow-floating`                                                                         | the shadow of the snackbar                                                                  | `0 6px 24px rgba(0, 0, 0, 0.25)`               | `0 6px 24px rgba(0, 0, 0, 0.25)`               |
-| `--font`, `--side-nav-width`, `--side-nav-rail-width`, `--frame-duration`, `--frame-easing` | the font, the width of the side panel open and closed, and the transition of the page frame |                                                |                                                |
+| Role | Used for | Light | Dark |
+|---|---|---|---|
+| `--page` | the background of the window | `#f9f9f9` | `#0b0b0b` |
+| `--surface` | cards, panels and controls | `#ffffff` | `#191919` |
+| `--ink` | text | `#191919` | `#efefef` |
+| `--ink-secondary` | secondary text: labels, counts, table heads | `#666666` | `#9c9c9c` |
+| `--grid` | chart gridlines and the lines between table rows | `#e7e7e7` | `#303030` |
+| `--axis` | the baseline of a chart and the border of a control | `#c2c2c2` | `#474747` |
+| `--border` | the edge of a card, a pill or a panel | `rgba(11, 11, 11, 0.1)` | `rgba(255, 255, 255, 0.1)` |
+| `--hover-wash` | the background of a hovered row, link or button | `rgba(11, 11, 11, 0.05)` | `rgba(255, 255, 255, 0.07)` |
+| `--link` | link text | `--brown-600` | `--brown-300` |
+| `--accent` | the focus ring, a checked checkbox, the pill being edited | `--brown-450` | `--brown-450` |
+| `--critical` | a failure: an error message, a failed run, a follow-up due | `#dc3c3d` | `#dc3c3d` |
+| `--warning` | a state that waits: a run going on or interrupted | `#f18a59` | `#f18a59` |
+| `--notice-info`, `--notice-success`, `--notice-warning`, `--notice-danger` | the colour of each kind of Snackbar: its sign's disc, its title, its action and its bar | `#1b64be`, `#006c10`, `--brown-600`, `#b3261e` | `#6aabf1`, `#53c556`, `--brown-300`, `#f58a8b` |
+| `--notice-info-fill` to `--notice-danger-fill` | what a Snackbar lies on: the surface with `--notice-tint` of its colour | | |
+| `--notice-tint` | how much of its colour the fill of a Snackbar holds | 10% | 16% |
+| `--notice-ink` | the sign inside the coloured disc of a Snackbar | `--ink-on-dark-fill` | `--ink-on-light-fill` |
+| `--series-1` | the first series of a chart | `--brown-450` | `--brown-450` |
+| `--series-2` | the second series of a chart | `#257de0` | `#338ced` |
+| `--seq-1` to `--seq-4` | a magnitude from low to high, as the day strip | 200, 300, 500, 700 | 600, 500, 300, 200 |
+| `--ink-on-seq-1` to `--ink-on-seq-4` | the text on that step of the ramp | light, light, dark, dark | dark, dark, light, light |
+| `--ink-on-light-fill` | ink on a light fill | `#191919` | `#0b0b0b` |
+| `--ink-on-dark-fill` | ink on a dark fill | `#ffffff` | `#ffffff` |
+| `--scrim` | the backdrop behind the side panel on a phone | `rgba(0, 0, 0, 0.5)` | `rgba(0, 0, 0, 0.5)` |
+| `--shadow-overlay` | the shadow of the side panel on a phone | `0 0 24px rgba(0, 0, 0, 0.35)` | `0 0 24px rgba(0, 0, 0, 0.35)` |
+| `--shadow-floating` | the shadow of the snackbar | `0 6px 24px rgba(0, 0, 0, 0.25)` | `0 6px 24px rgba(0, 0, 0, 0.25)` |
+| `--font`, `--side-nav-width`, `--side-nav-rail-width`, `--frame-duration`, `--frame-easing` | the font, the width of the side panel open and closed, and the transition of the page frame | | |
 
 In the ramp rows, 200 stands for `--brown-200`, light for `--ink-on-light-fill` and dark for `--ink-on-dark-fill`.
 
