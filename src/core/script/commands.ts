@@ -14,7 +14,7 @@ const isExecutable = (file: string): boolean => {
   }
 };
 
-/** The python3 a terminal on this Mac runs: the first one on the PATH, else the interpreter every Mac has. launchd needs it by absolute path. */
+/** The python3 the dashboard starts the shortlist with: the first one on the PATH of the server, else the interpreter every Mac has. find_jobs.py needs nothing but the standard library. */
 export const resolvePythonPath = (pathEnvironment: string = process.env.PATH ?? ''): string => {
   const folder = pathEnvironment
     .split(pathDelimiter)

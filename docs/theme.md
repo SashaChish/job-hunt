@@ -72,7 +72,7 @@ In the ramp rows, 200 stands for `--brown-200`, light for `--ink-on-light-fill` 
 4. Large areas stay neutral: a page, a card, a panel, a control. A palette tone goes on small things: a link, a focus ring, a checked control, a chart bar, a cell of the day strip.
 5. Text in a palette tone needs a contrast of 4.5:1 against what it sits on. A mark, such as a bar or a focus ring, needs 3:1. The last two columns of the palette table tell whether a tone meets the floor on a surface.
 6. A state is never shown by colour alone. `--critical` and `--warning` always come with an icon and a label, and each kind of Snackbar has a sign of its own. Text never takes a series colour.
-7. Dark mode is chosen, not flipped. Every role that differs in dark mode has its value in the dark block of `tokens.css`, picked for the dark surface.
+7. Dark mode is chosen, not flipped. Every role that differs in dark mode has its value in the dark block of `tokens.css`, picked for the dark surface. The dark block is for a screen only (`@media screen and (prefers-color-scheme: dark)`): paper always takes the light values, so a page printed from a Mac in dark mode is dark ink on white. The Day page has a print layout in `src/features/day/styles/print.css`, which holds layout and no colour.
 
 ## Extending the theme
 

@@ -52,7 +52,7 @@ export const makeRunRecord = (overrides: Partial<RunRecord> = {}): RunRecord => 
   ...overrides,
 });
 
-/** settings/config.json with every key the Settings page edits and a few of the keys it leaves alone. */
+/** The search rules with every key the Settings page edits and a few of the keys it leaves alone. */
 export const makeScriptConfig = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
   nofluffjobs: { search_url: 'https://nofluffjobs.com/pl', max_result_pages: 5, categories: ['frontend'] },
   justjoin: { api_url: 'https://justjoin.it/api/candidate-api/offers', categories: ['javascript'], lookback_days: 10 },

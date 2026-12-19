@@ -52,9 +52,9 @@ describe('run text', () => {
   });
 
   it('tells why a run failed, and that it changed nothing', () => {
-    const failed = makeRunRecord({ outcome: 'failed', detail: 'every board is switched off in disabled_boards in settings/config.json' });
+    const failed = makeRunRecord({ outcome: 'failed', detail: 'every board is switched off in disabled_boards' });
     expect(describeRunState(statusOf({ runs: [failed], state: 'failed' }))).toBe(
-      'Failed yesterday at 13:56: every board is switched off in disabled_boards in settings/config.json. Nothing was changed.',
+      'Failed yesterday at 13:56: every board is switched off in disabled_boards. Nothing was changed.',
     );
   });
 
