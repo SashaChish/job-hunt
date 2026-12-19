@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeDay } from '@/core/schemas/dayFixture';
+import { makeDay } from '@/test/dayFixture';
 import type { Rejected } from '@/core/schemas/daySchema';
 import { groupRejections, rejectionGroupName } from './rejectionGroups';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectRoles } from '@/core/domain/roles';
-import { makeApplication, makeDay, makeMatch } from '@/core/schemas/dayFixture';
+import { makeApplication, makeDay, makeMatch } from '@/test/dayFixture';
 import { toApplicationItems } from './applicationItems';
 import { splitByState, statusGroupId } from './statusGroups';
 

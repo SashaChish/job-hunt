@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SCHEDULE_TIME } from '@/core/constants/schedule';
-import { emptyTables, ownTestDatabase } from './testDatabase';
+import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
 import { readSchedule, saveSchedule } from './schedules';
 

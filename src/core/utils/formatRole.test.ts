@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeMatch } from '@/core/schemas/dayFixture';
+import { makeMatch } from '@/test/dayFixture';
 import {
   formatCvMatch,
   formatSalary,

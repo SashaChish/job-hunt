@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeDay } from '@/core/schemas/dayFixture';
+import { makeDay } from '@/test/dayFixture';
 import { buildHistory } from './history';
 
 describe('buildHistory', () => {

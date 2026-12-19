@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeRunRecord } from '@/core/schemas/dayFixture';
+import { makeRunRecord } from '@/test/dayFixture';
 import type { RunStatus } from '@/core/schemas/runSchema';
 import { RUN_OUTCOME_LABELS } from '@/features/settings/constants';
 import {

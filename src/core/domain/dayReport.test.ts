@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeDay, makeMatch } from '@/core/schemas/dayFixture';
+import { makeDay, makeMatch } from '@/test/dayFixture';
 import type { RunOfADay } from './dayReport';
 import { foldDay } from './dayReport';
 

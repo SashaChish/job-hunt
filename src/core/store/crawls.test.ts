@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { RunContext } from '@/core/domain/scriptRun';
-import { makeDay, makeMatch } from '@/core/schemas/dayFixture';
+import { makeDay, makeMatch } from '@/test/dayFixture';
 import type { CrawlResultRequest, CrawlStartRequest } from '@/core/schemas/crawlSchema';
 import { loadDays } from './days';
-import { emptyTables, ownTestDatabase } from './testDatabase';
+import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
 import { finishCrawl, startCrawl } from './crawls';
 

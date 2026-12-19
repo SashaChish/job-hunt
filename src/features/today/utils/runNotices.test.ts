@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeDay } from '@/core/schemas/dayFixture';
+import { makeDay } from '@/test/dayFixture';
 import { runNotices } from './runNotices';
 
 const TODAY = '2026-12-15';

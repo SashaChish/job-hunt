@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { REJECTED_SEARCH_LIMIT } from '@/core/constants/limits';
 import { collectDroppedRoles } from '@/core/domain/roles';
-import { makeDay } from '@/core/schemas/dayFixture';
+import { makeDay } from '@/test/dayFixture';
 import { findDroppedRoles, toDroppedRoleRows } from './searchRows';
 
 describe('toDroppedRoleRows', () => {

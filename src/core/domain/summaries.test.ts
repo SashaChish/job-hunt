@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeDay, makeMatch } from '@/core/schemas/dayFixture';
+import { makeDay, makeMatch } from '@/test/dayFixture';
 import { calendarDays, summarizeBoardYield, summarizeDay } from './summaries';
 
 describe('summarizeDay', () => {

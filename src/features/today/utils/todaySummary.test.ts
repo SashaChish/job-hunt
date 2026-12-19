@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectRoles } from '@/core/domain/roles';
-import { makeApplication, makeDay, makeMatch } from '@/core/schemas/dayFixture';
+import { makeApplication, makeDay, makeMatch } from '@/test/dayFixture';
 import { summarizeToday } from './todaySummary';
 
 const NOW = new Date('2026-12-15T12:00:00');

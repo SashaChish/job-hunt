@@ -2,18 +2,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import {
-  makeApplication,
-  makeDay,
-  makeRunRecord,
-  makeScriptConfig,
-} from '@/core/schemas/dayFixture';
+import { makeApplication, makeDay, makeRunRecord, makeScriptConfig } from '@/test/dayFixture';
 import { loadDashboardData } from './dashboardData';
 import { importOldFiles } from './importOldFiles';
 import { readOldFiles } from './oldFiles';
 import { readLatestRuns } from './runs';
 import { readRules } from './settings';
-import { emptyTables, ownTestDatabase } from './testDatabase';
+import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
 
 const database = ownTestDatabase();

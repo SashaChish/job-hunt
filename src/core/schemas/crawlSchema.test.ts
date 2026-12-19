@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { resolvePythonPath } from '@/core/script/commands';
-import { makeDay } from './dayFixture';
+import { makeDay } from '@/test/dayFixture';
 import { crawlResultRequestSchema, crawlStartRequestSchema } from './crawlSchema';
 
 const SCRIPT_DIR = join(DASHBOARD_DIR, 'script');

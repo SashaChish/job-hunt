@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { makeScriptConfig } from '@/core/schemas/dayFixture';
+import { makeScriptConfig } from '@/test/dayFixture';
 import { RULE_SECTIONS, type RuleSection, type SectionId } from '@/core/schemas/ruleSections';
-import { emptyTables, ownTestDatabase } from './testDatabase';
+import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
 import {
   readRules,

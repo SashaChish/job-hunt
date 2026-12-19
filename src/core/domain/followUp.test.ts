@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeApplication } from '@/core/schemas/dayFixture';
+import { makeApplication } from '@/test/dayFixture';
 import { formatTimeInStatus, isWaitingTooLong, statusSince } from './followUp';
 
 const NOW = new Date('2026-12-15T12:00:00');

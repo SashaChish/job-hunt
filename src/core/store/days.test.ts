@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { makeDay, makeMatch } from '@/core/schemas/dayFixture';
+import { makeDay, makeMatch } from '@/test/dayFixture';
 import type { Board, Match, Rejected } from '@/core/schemas/daySchema';
 import { loadDays } from './days';
-import { emptyTables, ownTestDatabase } from './testDatabase';
+import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
 
 const database = ownTestDatabase();

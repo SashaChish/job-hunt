@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeApplication, makeDay, makeMatch } from '@/core/schemas/dayFixture';
+import { makeApplication, makeDay, makeMatch } from '@/test/dayFixture';
 import { collectDroppedRoles, collectRoles, listedApplications } from './roles';
 
 describe('collectRoles', () => {

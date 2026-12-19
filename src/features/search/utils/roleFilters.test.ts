@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectRoles } from '@/core/domain/roles';
-import { makeDay, makeMatch } from '@/core/schemas/dayFixture';
+import { makeDay, makeMatch } from '@/test/dayFixture';
 import { ALL, INITIAL_FILTERS, INITIAL_SORT } from '@/features/search/constants';
 import type { Sort } from '@/features/search/types';
 import { filterRoles, matchesStatusFilter, nextSort, sortRoles } from './roleFilters';

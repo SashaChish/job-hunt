@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { makeApplication, makeMatch } from '@/core/schemas/dayFixture';
+import { makeApplication, makeMatch } from '@/test/dayFixture';
 import { loadDashboardData } from './dashboardData';
-import { emptyTables, ownTestDatabase } from './testDatabase';
+import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
 
 const database = ownTestDatabase();

@@ -8,7 +8,7 @@ import {
   inTransaction,
   type Queryable,
 } from './database';
-import { ownTestDatabase } from './testDatabase';
+import { ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
 
 const database = ownTestDatabase();

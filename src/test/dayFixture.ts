@@ -1,6 +1,6 @@
-import type { Application } from './applicationSchema';
-import type { Day, Match } from './daySchema';
-import type { RunRecord } from './runSchema';
+import type { Application } from '@/core/schemas/applicationSchema';
+import type { Day, Match } from '@/core/schemas/daySchema';
+import type { RunRecord } from '@/core/schemas/runSchema';
 
 export const makeMatch = (overrides: Partial<Match> = {}): Match => ({
   source: 'JustJoin.it',

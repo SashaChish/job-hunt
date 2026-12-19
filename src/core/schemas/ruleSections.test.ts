@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_NAMES } from '@/core/constants/boards';
-import { makeScriptConfig } from '@/core/schemas/dayFixture';
+import { makeScriptConfig } from '@/test/dayFixture';
 import { valueAt } from '@/core/store/settings';
 import { describeIssue } from '@/core/utils/errors';
 import { RULE_SECTIONS, SECTION_IDS, settingsChangeSchema, type SectionId } from './ruleSections';

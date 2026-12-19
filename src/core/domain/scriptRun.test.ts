@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeRunRecord } from '@/core/schemas/dayFixture';
+import { makeRunRecord } from '@/test/dayFixture';
 import { runStateOf, toRunStatus } from './scriptRun';
 
 const NOW = new Date('2026-12-15T14:00:00+01:00');
