@@ -156,7 +156,7 @@ export const importOldFiles = async (
     for (const { report, startedAt, endedAt } of days) {
       const { rows } = await client.query(
         `insert into runs (user_id, day, started_at, ended_at, outcome, detail, kind, is_first_run, checked, other_titles)
-         values ($1, $2::date, $3, $4, 'ok', $5, 'import', $6, $7, $8) returning id::int as id`,
+         values ($1, $2::date, $3, $4, 'ok', $5, 'import', $6, $7, $8) returning id`,
         [
           userId,
           report.date,

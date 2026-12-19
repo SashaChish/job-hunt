@@ -99,7 +99,7 @@ export const startCrawl = async (
       .parse(
         (
           await client.query(
-            "select company, title_words, levels, to_char(reported_on, 'YYYY-MM-DD') as reported_on from reported_roles where user_id = $1 and reported_on > $2::date - $3::int order by id",
+            'select company, title_words, levels, reported_on from reported_roles where user_id = $1 and reported_on > $2::date - $3::int order by id',
             [userId, day, CRAWL_MEMORY_DAYS],
           )
         ).rows,
@@ -111,7 +111,7 @@ export const startCrawl = async (
       .parse(
         (
           await client.query(
-            "insert into runs (user_id, day, started_at, pid, outcome, detail, is_first_run) values ($1, $2::date, $3, $4, 'running', '', $5) returning id::int as id",
+            "insert into runs (user_id, day, started_at, pid, outcome, detail, is_first_run) values ($1, $2::date, $3, $4, 'running', '', $5) returning id",
             [userId, day, context.now, pid, isFirstRun],
           )
         ).rows,

@@ -149,3 +149,13 @@ describe('inTransaction', () => {
     }
   });
 });
+
+describe('the pool', () => {
+  it('reads a date as its text and a bigint as a number', async () => {
+    const { rows } = await database.pool.query<{ d: string; n: number }>(
+      "select '2026-12-19'::date as d, 7::bigint as n",
+    );
+
+    expect(rows[0]).toEqual({ d: '2026-12-19', n: 7 });
+  });
+});

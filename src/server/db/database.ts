@@ -1,4 +1,4 @@
-import { Pool, type PoolClient } from 'pg';
+import { Pool, TypeOverrides, types, type PoolClient } from 'pg';
 
 /** At most this many connections to PostgreSQL from one process of the dashboard. */
 const MAX_POOL_CONNECTIONS = 5;
@@ -6,8 +6,13 @@ const MAX_POOL_CONNECTIONS = 5;
 /** A pool, or a client inside a transaction: anything that can run a statement. */
 export type Queryable = Pick<Pool, 'query'>;
 
+/** A DATE column stays the text "2026-12-19" (not a Date at local midnight) and a bigint a number (ids and counts stay far below 2^53). Set on the pool, so no other client of the process is changed. */
+const typeParsers = new TypeOverrides();
+typeParsers.setTypeParser(types.builtins.DATE, (value) => value);
+typeParsers.setTypeParser(types.builtins.INT8, Number);
+
 export const createDatabase = (connectionString: string): Pool =>
-  new Pool({ connectionString, max: MAX_POOL_CONNECTIONS });
+  new Pool({ connectionString, max: MAX_POOL_CONNECTIONS, types: typeParsers });
 
 export const DATABASE_UNREACHABLE_MESSAGE =
   'PostgreSQL cannot be reached. Start it with pnpm db:up.';

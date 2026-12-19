@@ -69,7 +69,7 @@ const runRowSchema = z
 type RunRow = z.infer<typeof runRowSchema>;
 
 /** A run and what it reported but its filtered-out roles, each part one JSON list in the order of the report. */
-const RUN_HEAD_COLUMNS = `r.id::int as id, r.day::text as day, r.started_at, r.ended_at, r.is_first_run, r.checked, r.other_titles,
+const RUN_HEAD_COLUMNS = `r.id, r.day, r.started_at, r.ended_at, r.is_first_run, r.checked, r.other_titles,
   coalesce((select jsonb_agg(to_jsonb(b) - 'run_id' order by b.name) from run_boards b where b.run_id = r.id), '[]') as boards,
   coalesce((select jsonb_agg(to_jsonb(u) - 'run_id' order by u.board) from run_unread u where u.run_id = r.id), '[]') as unread,
   coalesce((select jsonb_agg(m.entry order by m.position) from matches m where m.run_id = r.id), '[]') as matches`;
@@ -175,10 +175,10 @@ export const adjacentDates = async (
   };
   const [older, newer] = await Promise.all([
     nearest(
-      "select max(day)::text as day from runs where user_id = $1 and outcome = 'ok' and day < $2::date",
+      "select max(day) as day from runs where user_id = $1 and outcome = 'ok' and day < $2::date",
     ),
     nearest(
-      "select min(day)::text as day from runs where user_id = $1 and outcome = 'ok' and day > $2::date",
+      "select min(day) as day from runs where user_id = $1 and outcome = 'ok' and day > $2::date",
     ),
   ]);
   return { older, newer };
@@ -200,8 +200,8 @@ export const countRejectedByDayAndBoard = async (
   userId: string,
 ): Promise<RejectedCounts> => {
   const { rows } = await db.query(
-    `select r.day::text as day, x.entry ->> 'source' as board,
-       count(distinct (x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason'))::int as count
+    `select r.day, x.entry ->> 'source' as board,
+       count(distinct (x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason')) as count
      from rejections x join runs r on r.id = x.run_id
      where r.user_id = $1 and r.outcome = 'ok' and x.entry ->> 'source' is not null
      group by r.day, x.entry ->> 'source'`,
@@ -231,7 +231,7 @@ const containsPattern = (word: string): string =>
 const SEARCH_REJECTIONS_SQL = `
   with found as (
     select distinct on (r.day, x.entry ->> 'source', x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason')
-      x.id::text as id, r.day::text as date, x.entry ->> 'title' as title, x.entry ->> 'company' as company,
+      x.id::text as id, r.day as date, x.entry ->> 'title' as title, x.entry ->> 'company' as company,
       x.entry ->> 'reason' as reason, x.entry ->> 'url' as url, r.started_at, r.id as run_id, x.position
     from rejections x join runs r on r.id = x.run_id
     where r.user_id = $1 and r.outcome = 'ok'
@@ -239,7 +239,7 @@ const SEARCH_REJECTIONS_SQL = `
     order by r.day, x.entry ->> 'source', x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason',
       r.started_at, r.id, x.position
   )
-  select id, date, title, company, reason, url, (count(*) over ())::int as total_count
+  select id, date, title, company, reason, url, count(*) over () as total_count
   from found
   order by date desc, started_at, run_id, position
   limit $3`;
