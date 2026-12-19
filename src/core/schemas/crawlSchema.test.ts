@@ -1,0 +1,58 @@
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { resolvePythonPath } from '@/core/script/commands';
+import { makeDay } from './dayFixture';
+import { crawlResultRequestSchema, crawlStartRequestSchema } from './crawlSchema';
+
+const SCRIPT_DIR = join(DASHBOARD_DIR, 'script');
+const PYTHON_TIMEOUT_MS = 10000;
+
+/** What the script puts on the wire, built by its own client in Python and read here as the dashboard reads it. */
+const bodyFromScript = (statements: string, input?: string): unknown => {
+  const output = execFileSync(resolvePythonPath(), ['-c', `import json, sys, crawl_api\n${statements}`], {
+    cwd: SCRIPT_DIR,
+    encoding: 'utf8',
+    input,
+    timeout: PYTHON_TIMEOUT_MS,
+  });
+  return JSON.parse(output.trim());
+};
+
+const day = makeDay();
+const report = {
+  checked: day.checked,
+  otherTitles: day.other_titles,
+  boards: day.boards,
+  unread: [{ board: 'theprotocol.it', reason: 'HTTPError: 403' }],
+  matches: day.matches,
+  rejected: day.rejected,
+  postings: { listed: ['nfj:1', 'nfj:3'], dismissed: { 'nfj:2': 'level is Mid' } },
+  reportedRoles: [...day.matches.map(({ identity }) => identity), { company: 'other', tokens: ['frontend'], levels: [] }],
+};
+
+describe('what the script sends', () => {
+  it('starts a run in the shape the dashboard asks for', () => {
+    const parsed = crawlStartRequestSchema.parse(bodyFromScript('print(json.dumps(crawl_api.start_body(4242, "2026-12-19")))'));
+
+    expect(parsed).toEqual({ pid: 4242, day: '2026-12-19' });
+  });
+
+  it('ends a run that found something with its report under a key of its own', () => {
+    const parsed = crawlResultRequestSchema.parse(
+      bodyFromScript('report = json.load(sys.stdin)\nprint(json.dumps(crawl_api.result_body(12, "ok", "2 new matches", report, {"USD": 4.02})))', JSON.stringify(report)),
+    );
+
+    expect(parsed.outcome).toBe('ok');
+    expect(parsed.report).toMatchObject({ checked: day.checked, otherTitles: day.other_titles, matches: day.matches, rejected: day.rejected });
+    expect(parsed.report?.unread).toEqual([{ board: 'theprotocol.it', reason: 'HTTPError: 403' }]);
+    expect(parsed.report?.postings).toEqual(report.postings);
+    expect(parsed.exchangeRates).toEqual({ USD: 4.02 });
+  });
+
+  it('ends a run that found nothing with how it ended alone', () => {
+    const parsed = crawlResultRequestSchema.parse(bodyFromScript('print(json.dumps(crawl_api.result_body(12, "failed", "every board is switched off")))'));
+
+    expect(parsed.report).toBeUndefined();
+  });
+});

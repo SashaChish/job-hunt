@@ -374,7 +374,7 @@ def run_recorded():
         crawl_api.finish(start["runId"], "failed", f"{type(error).__name__}: {error}")
         raise
     try:
-        crawl_api.finish(start["runId"], "ok", headline, dict(report, exchangeRates=rates) if rates else report)
+        crawl_api.finish(start["runId"], "ok", headline, report, rates)
     except crawl_api.CrawlRejected as error:
         print(f"The shortlist ran, but the dashboard did not take its report: {error}", file=sys.stderr)
         return 1

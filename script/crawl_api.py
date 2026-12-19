@@ -28,16 +28,29 @@ def configure(server, token):
 
 
 def start(pid, day):
-    """What a run needs from the dashboard: its run id, the rules, the postings judged before and the last exchange rates."""
-    return _call(START_PATH, {"pid": pid, "day": day}, START_TIMEOUT_SECONDS)
+    """Asks the dashboard to open a run. The answer holds what the run needs: its run id, the rules, the postings judged
+    before and the last exchange rates."""
+    return _call(START_PATH, start_body(pid, day), START_TIMEOUT_SECONDS)
 
 
-def finish(run_id, outcome, detail, report=None):
-    """Reports how a run ended. A run that found nothing sends only how it ended; the report holds the rest."""
+def finish(run_id, outcome, detail, report=None, exchange_rates=None):
+    """Reports how a run ended. A run that found nothing sends only how it ended; the report and the rates come beside it."""
+    _call(RESULT_PATH, result_body(run_id, outcome, detail, report, exchange_rates), RESULT_TIMEOUT_SECONDS)
+
+
+def start_body(pid, day):
+    """What a run sends when it starts: its pid, so the dashboard can tell its process, and the day of its run."""
+    return {"pid": pid, "day": day}
+
+
+def result_body(run_id, outcome, detail, report=None, exchange_rates=None):
+    """What a run sends when it ends. The report is a part of its own: the dashboard reads it under that name."""
     body = {"runId": run_id, "outcome": outcome, "detail": detail}
     if report is not None:
-        body.update(report)
-    _call(RESULT_PATH, body, RESULT_TIMEOUT_SECONDS)
+        body["report"] = report
+    if exchange_rates:
+        body["exchangeRates"] = exchange_rates
+    return body
 
 
 def _call(path, body, timeout):
