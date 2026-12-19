@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { makeDay, makeMatch } from '@/test/dayFixture';
-import type { Board, Match, Rejected } from '@/core/schemas/daySchema';
+import { collectDroppedRoles, collectRoles } from '@/core/domain/roles';
+import { summarizeBoardYield, summarizeDay } from '@/core/domain/summaries';
+import type { Day, Rejected } from '@/core/schemas/daySchema';
+import { findDroppedRoles, toDroppedRoleRows } from '@/features/search/utils/searchRows';
 import { loadDays } from './days';
+import { insertRun } from '@/test/storedRuns';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from './users';
 
@@ -9,69 +13,277 @@ const database = ownTestDatabase();
 
 const OTHER_USER_ID = '11111111-2222-3333-4444-555555555555';
 
-interface StoredRun {
-  day: string;
-  startedAt: string;
-  endedAt?: string | null;
-  outcome?: string;
-  checked?: number;
-  otherTitles?: number;
-  boards?: Board[];
-  unread?: { board: string; reason: string }[];
-  matches?: Match[];
-  rejected?: Rejected[];
-}
-
-/** Writes one run and what it reported, the way the report of a crawl is stored. */
-const insertRun = async ({
-  day,
-  startedAt,
-  endedAt = null,
-  outcome = 'ok',
-  checked = 0,
-  otherTitles = 0,
-  boards = [],
-  unread = [],
-  matches = [],
-  rejected = [],
-}: StoredRun): Promise<number> => {
-  const { rows } = await database.pool.query<{ id: number }>(
-    'insert into runs (user_id, day, started_at, ended_at, outcome, detail, checked, other_titles) values ($1, $2::date, $3, $4, $5, $6, $7, $8) returning id::int as id',
-    [OWNER_ID, day, startedAt, endedAt, outcome, '', checked, otherTitles],
-  );
-  const id = rows[0].id;
-  for (const [position, entry] of matches.entries()) {
-    await database.pool.query(
-      'insert into matches (run_id, position, entry) values ($1, $2, $3::jsonb)',
-      [id, position, JSON.stringify(entry)],
-    );
-  }
-  for (const [position, entry] of rejected.entries()) {
-    await database.pool.query(
-      'insert into rejections (run_id, position, entry) values ($1, $2, $3::jsonb)',
-      [id, position, JSON.stringify(entry)],
-    );
-  }
-  for (const board of boards) {
-    await database.pool.query(
-      'insert into run_boards (run_id, name, listings, fresh, notes) values ($1, $2, $3, $4, $5::jsonb)',
-      [id, board.name, board.listings, board.fresh, JSON.stringify(board.notes)],
-    );
-  }
-  for (const { board, reason } of unread) {
-    await database.pool.query(
-      'insert into run_unread (run_id, board, reason) values ($1, $2, $3)',
-      [id, board, reason],
-    );
-  }
-  return id;
-};
-
 const fixture = makeDay();
 const FIXTURE_MATCH = fixture.matches[0];
 const FIXTURE_DROP = fixture.rejected[0];
 if (FIXTURE_MATCH === undefined || FIXTURE_DROP === undefined)
   throw new Error('The fixture holds a match and a filtered-out role.');
+
+const clockTimeOf = (moment: string): string => {
+  const date = new Date(moment);
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+};
+
+/** A role found on Greenhouse, without a stated salary or level. */
+const BOX_ROLE = makeMatch({
+  source: 'Greenhouse',
+  title: 'Frontend Engineer',
+  company: 'Box',
+  contracts: [],
+  salary_from: null,
+  seniorities: [],
+  links: [['Greenhouse', 'https://example.com/box']],
+  identity: { company: 'box', tokens: ['frontend'], levels: [] },
+});
+/** The same role on another board, with more title words: the fold of one day takes it for BOX_ROLE. */
+const BOX_ROLE_WIDER = makeMatch({
+  ...BOX_ROLE,
+  source: 'Ashby',
+  links: [['Ashby', 'https://example.com/box-wider']],
+  identity: { company: 'box', tokens: ['frontend', 'engineer'], levels: ['senior'] },
+});
+/** BOX_ROLE found again on a later day, on another board. */
+const BOX_ROLE_AGAIN = makeMatch({
+  ...BOX_ROLE,
+  source: 'Ashby',
+  links: [['Ashby', 'https://example.com/box-again']],
+});
+const LOST_ROLE = makeMatch({
+  company: 'Lost',
+  identity: { company: 'lost', tokens: ['frontend'], levels: [] },
+});
+
+const ANGULAR_DROP: Rejected = {
+  source: 'JustJoin.it',
+  title: 'Angular Developer',
+  company: 'Comarch',
+  contracts: [],
+  reason: 'title has angular',
+};
+const ONSITE_DROP: Rejected = {
+  source: 'Ashby',
+  title: 'Senior Frontend Engineer',
+  company: 'Legora',
+  contracts: [],
+  reason: 'onsite',
+  url: 'https://example.com/legora',
+};
+const STALE_DROP: Rejected = {
+  ...FIXTURE_DROP,
+  reason: 'posted 1 Dec 2026 (more than 10 days ago)',
+};
+const LOST_DROP: Rejected = {
+  source: 'Ashby',
+  title: 'Lost Frontend Role',
+  company: 'Lost',
+  contracts: [],
+  reason: 'onsite',
+};
+
+/**
+ * Three days of one person with the cases the fold decides: a role found again on the same day and on another, a
+ * filtered-out role found again, boards read in two runs, a failed run, and a run of another person.
+ */
+const seedHistory = async (): Promise<void> => {
+  await emptyTables(database.pool);
+  await database.pool.query('insert into users (id) values ($1) on conflict do nothing', [
+    OTHER_USER_ID,
+  ]);
+  await insertRun(database.pool, {
+    day: '2026-12-14',
+    startedAt: '2026-12-14T09:00:00+01:00',
+    endedAt: '2026-12-14T09:02:00+01:00',
+    isFirstRun: true,
+    checked: 30,
+    otherTitles: 2,
+    boards: [{ name: 'JustJoin.it', listings: 50, fresh: 9, notes: [] }],
+    matches: [FIXTURE_MATCH],
+    rejected: [FIXTURE_DROP, ANGULAR_DROP],
+  });
+  await insertRun(database.pool, {
+    day: '2026-12-15',
+    startedAt: '2026-12-15T09:00:00+01:00',
+    endedAt: '2026-12-15T09:02:00+01:00',
+    checked: 40,
+    otherTitles: 3,
+    boards: [
+      { name: 'Ashby', listings: 10, fresh: 1, notes: [] },
+      { name: 'No Fluff Jobs', listings: 19, fresh: 1, notes: ['a page was unreadable'] },
+    ],
+    unread: [{ board: 'theprotocol.it', reason: 'HTTPError: 403' }],
+    matches: [FIXTURE_MATCH, BOX_ROLE],
+    rejected: [FIXTURE_DROP, ONSITE_DROP],
+  });
+  await insertRun(database.pool, {
+    day: '2026-12-15',
+    startedAt: '2026-12-15T14:00:00+01:00',
+    endedAt: '2026-12-15T14:03:00+01:00',
+    checked: 12,
+    boards: [{ name: 'Ashby', listings: 12, fresh: 2, notes: ['slow'] }],
+    matches: [BOX_ROLE_WIDER],
+    rejected: [FIXTURE_DROP, STALE_DROP],
+  });
+  await insertRun(database.pool, {
+    day: '2026-12-15',
+    startedAt: '2026-12-15T15:00:00+01:00',
+    endedAt: '2026-12-15T15:00:30+01:00',
+    outcome: 'failed',
+    matches: [LOST_ROLE],
+    rejected: [LOST_DROP],
+  });
+  await insertRun(database.pool, {
+    day: '2026-12-16',
+    startedAt: '2026-12-16T09:00:00+01:00',
+    endedAt: '2026-12-16T09:02:00+01:00',
+    userId: OTHER_USER_ID,
+    matches: [LOST_ROLE],
+    rejected: [LOST_DROP],
+  });
+  await insertRun(database.pool, {
+    day: '2026-12-17',
+    startedAt: '2026-12-17T09:00:00+01:00',
+    endedAt: '2026-12-17T09:01:00+01:00',
+    checked: 5,
+    matches: [BOX_ROLE_AGAIN],
+    rejected: [FIXTURE_DROP],
+  });
+};
+
+/** The report of 2026-12-15 as the rules of update_day fold it from its two runs that ended well. */
+const FOLDED_DAY: Day = {
+  date: '2026-12-15',
+  first_run: false,
+  matches: [FIXTURE_MATCH, BOX_ROLE],
+  rejected: [FIXTURE_DROP, ONSITE_DROP, STALE_DROP],
+  other_titles: 3,
+  checked: 52,
+  boards: [
+    { name: 'No Fluff Jobs', listings: 19, fresh: 1, notes: ['a page was unreadable'] },
+    { name: 'Ashby', listings: 12, fresh: 3, notes: ['slow'] },
+  ],
+  warnings: ['Ashby: slow'],
+  unread: [],
+  updated: clockTimeOf('2026-12-15T14:03:00+01:00'),
+};
+
+const readableDays = async (): Promise<Day[]> =>
+  (await loadDays(database.pool, OWNER_ID)).flatMap(({ day }) => (day ? [day] : []));
+
+describe('the reads of the pages, on three days of runs', () => {
+  it('folds one date as the rules of a day say', async () => {
+    await seedHistory();
+
+    const day = (await loadDays(database.pool, OWNER_ID)).find(
+      ({ date }) => date === '2026-12-15',
+    )?.day;
+
+    expect(day).toEqual(FOLDED_DAY);
+  });
+
+  it('gives every listed role once, newest first, with the links of every day', async () => {
+    await seedHistory();
+
+    const days = await readableDays();
+
+    expect(days.map(({ date }) => date)).toEqual(['2026-12-17', '2026-12-15', '2026-12-14']);
+    expect(collectRoles(days)).toEqual([
+      {
+        key: 'box|frontend|',
+        match: {
+          ...BOX_ROLE_AGAIN,
+          links: [
+            ['Ashby', 'https://example.com/box-again'],
+            ['Greenhouse', 'https://example.com/box'],
+          ],
+        },
+        foundOn: '2026-12-15',
+      },
+      { key: 'netguru|frontend react|senior', match: FIXTURE_MATCH, foundOn: '2026-12-14' },
+    ]);
+  });
+
+  it('counts the filtered-out roles of each day and board once', async () => {
+    await seedHistory();
+
+    const days = await readableDays();
+
+    expect(days.map((day) => [day.date, summarizeDay(day).rejected])).toEqual([
+      ['2026-12-17', 1],
+      ['2026-12-15', 3],
+      ['2026-12-14', 2],
+    ]);
+    expect(summarizeBoardYield(days)).toEqual([
+      {
+        name: 'JustJoin.it',
+        listings: 50,
+        newPostings: 9,
+        filteredOut: 1,
+        matches: 2,
+        problem: null,
+      },
+      {
+        name: 'No Fluff Jobs',
+        listings: 19,
+        newPostings: 1,
+        filteredOut: 0,
+        matches: 0,
+        problem: null,
+      },
+      { name: 'Ashby', listings: 12, newPostings: 3, filteredOut: 5, matches: 1, problem: null },
+    ]);
+  });
+
+  it('finds the filtered-out roles of every word, once per day, newest first', async () => {
+    await seedHistory();
+    const rows = toDroppedRoleRows(collectDroppedRoles(await readableDays()));
+    const search = (query: string) => {
+      const found = findDroppedRoles(rows, query);
+      return {
+        totalCount: found.totalCount,
+        rows: found.rows.map(({ date, title, company, reason, url }) => ({
+          date,
+          title,
+          company,
+          reason,
+          url,
+        })),
+      };
+    };
+    const tradingRow = (date: string, reason = FIXTURE_DROP.reason) => ({
+      date,
+      title: FIXTURE_DROP.title,
+      company: FIXTURE_DROP.company,
+      reason,
+      url: FIXTURE_DROP.url,
+    });
+
+    expect(search('  MID trading ')).toEqual({
+      totalCount: 4,
+      rows: [
+        tradingRow('2026-12-17'),
+        tradingRow('2026-12-15'),
+        tradingRow('2026-12-15', STALE_DROP.reason),
+        tradingRow('2026-12-14'),
+      ],
+    });
+    expect(search('comarch angular')).toEqual({
+      totalCount: 1,
+      rows: [
+        {
+          date: '2026-12-14',
+          title: 'Angular Developer',
+          company: 'Comarch',
+          reason: 'title has angular',
+          url: null,
+        },
+      ],
+    });
+    expect(search('lost')).toEqual({ totalCount: 0, rows: [] });
+    expect(search('m')).toEqual({ totalCount: 0, rows: [] });
+    expect(search('%%')).toEqual({ totalCount: 0, rows: [] });
+    expect(search('__')).toEqual({ totalCount: 0, rows: [] });
+  });
+});
 
 describe('loadDays', () => {
   it('finds nothing before the first run', async () => {
@@ -82,14 +294,14 @@ describe('loadDays', () => {
 
   it('folds every day from its runs, newest first', async () => {
     await emptyTables(database.pool);
-    await insertRun({
+    await insertRun(database.pool, {
       day: '2026-12-14',
       startedAt: '2026-12-14T09:00:00+01:00',
       endedAt: '2026-12-14T09:02:00+01:00',
       matches: [FIXTURE_MATCH],
       checked: 30,
     });
-    await insertRun({
+    await insertRun(database.pool, {
       day: '2026-12-15',
       startedAt: '2026-12-15T09:00:00+01:00',
       endedAt: '2026-12-15T09:02:00+01:00',
@@ -98,7 +310,7 @@ describe('loadDays', () => {
       checked: 40,
       otherTitles: 3,
     });
-    await insertRun({
+    await insertRun(database.pool, {
       day: '2026-12-15',
       startedAt: '2026-12-15T14:00:00+01:00',
       endedAt: '2026-12-15T14:03:00+01:00',
@@ -124,30 +336,27 @@ describe('loadDays', () => {
 
   it('leaves out a run that failed and the runs of another person', async () => {
     await emptyTables(database.pool);
-    await insertRun({
+    await insertRun(database.pool, {
       day: '2026-12-15',
       startedAt: '2026-12-15T09:00:00+01:00',
       matches: [FIXTURE_MATCH],
     });
-    await insertRun({
+    await insertRun(database.pool, {
       day: '2026-12-15',
       startedAt: '2026-12-15T14:00:00+01:00',
       endedAt: '2026-12-15T14:00:30+01:00',
       outcome: 'failed',
       matches: [makeMatch({ company: 'Lost' })],
     });
-    await database.pool.query('insert into users (id) values ($1)', [OTHER_USER_ID]);
-    await database.pool.query(
-      'insert into runs (user_id, day, started_at, ended_at, outcome, detail) values ($1, $2::date, $3, $4, $5, $6)',
-      [
-        OTHER_USER_ID,
-        '2026-12-16',
-        '2026-12-16T09:00:00+01:00',
-        '2026-12-16T09:02:00+01:00',
-        'ok',
-        '',
-      ],
-    );
+    await database.pool.query('insert into users (id) values ($1) on conflict do nothing', [
+      OTHER_USER_ID,
+    ]);
+    await insertRun(database.pool, {
+      day: '2026-12-16',
+      startedAt: '2026-12-16T09:00:00+01:00',
+      endedAt: '2026-12-16T09:02:00+01:00',
+      userId: OTHER_USER_ID,
+    });
 
     const tracked = await loadDays(database.pool, OWNER_ID);
 
@@ -157,7 +366,7 @@ describe('loadDays', () => {
 
   it('gives the report the warnings and the boards that could not be read of its latest run', async () => {
     await emptyTables(database.pool);
-    await insertRun({
+    await insertRun(database.pool, {
       day: '2026-12-15',
       startedAt: '2026-12-15T09:00:00+01:00',
       boards: [
@@ -181,12 +390,15 @@ describe('loadDays', () => {
 
   it('reports a day whose report is not in the expected shape, and keeps the other days', async () => {
     await emptyTables(database.pool);
-    await insertRun({
+    await insertRun(database.pool, {
       day: '2026-12-14',
       startedAt: '2026-12-14T09:00:00+01:00',
       matches: [FIXTURE_MATCH],
     });
-    const damaged = await insertRun({ day: '2026-12-15', startedAt: '2026-12-15T09:00:00+01:00' });
+    const damaged = await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+    });
     await database.pool.query(
       'insert into matches (run_id, position, entry) values ($1, 0, $2::jsonb)',
       [damaged, '{"title": "a role without the rest"}'],
@@ -201,20 +413,19 @@ describe('loadDays', () => {
 
   it('dates each report from its latest run, in the local time of the day', async () => {
     await emptyTables(database.pool);
-    const lastEnd = new Date('2026-12-15T13:56:02+01:00');
-    await insertRun({
+    await insertRun(database.pool, {
       day: '2026-12-15',
       startedAt: '2026-12-15T09:00:00+01:00',
       endedAt: '2026-12-15T09:02:00+01:00',
     });
-    await insertRun({
+    await insertRun(database.pool, {
       day: '2026-12-15',
       startedAt: '2026-12-15T13:54:10+01:00',
-      endedAt: lastEnd.toISOString(),
+      endedAt: '2026-12-15T13:56:02+01:00',
     });
 
-    const clockTime = `${String(lastEnd.getHours()).padStart(2, '0')}:${String(lastEnd.getMinutes()).padStart(2, '0')}`;
-
-    expect((await loadDays(database.pool, OWNER_ID))[0]?.day?.updated).toBe(clockTime);
+    expect((await loadDays(database.pool, OWNER_ID))[0]?.day?.updated).toBe(
+      clockTimeOf('2026-12-15T13:56:02+01:00'),
+    );
   });
 });
