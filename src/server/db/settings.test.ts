@@ -22,7 +22,7 @@ const section = (id: SectionId): RuleSection => {
 const sectionOf = async (id: SectionId): Promise<SectionSnapshot | undefined> =>
   (await readRules(database.pool, OWNER_ID)).sections.find(({ id: sectionId }) => sectionId === id);
 
-/** Stores the rules the way the import of settings/config.json does: one row per top-level key. */
+/** Stores the rules as rows of the settings table: one row per top-level key. */
 const storeConfig = async (config: Record<string, unknown>): Promise<void> => {
   for (const [key, value] of Object.entries(config)) {
     if (value === undefined) continue;
