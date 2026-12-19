@@ -6,8 +6,8 @@ The map of the whole project is in [architecture.md](../architecture.md).
 
 ## How it is built
 
-- `src/pages/applications.astro` renders the screen from `@/features/applications`. `ApplicationsScreen.astro` reads the roles and the statuses with `loadDashboardData` and hands them to one island, ApplicationsBoard.
-- ApplicationsBoard keeps the statuses in `useApplications` (src/core/hooks), the hook Search uses too. A change is saved through `saveStatus` in src/core/requests and POST /api/status, and the board is regrouped at once.
+- `src/pages/applications.astro` renders the screen from `@/features/applications`. `ApplicationsScreen.astro` reads the days without their filtered-out roles with `loadDayHeads` and the statuses with `readApplications`, builds the roles with `collectRoles`, and hands them to one island, ApplicationsBoard.
+- ApplicationsBoard keeps the statuses in `useApplications` (src/core/hooks), the hook Search uses too. A change is saved through `saveStatus` in src/core/requests and POST /api/status, which accepts only a key that a run listed (`roleExists`, one query on `matches.role_key`), and the board is regrouped at once.
 - `splitByState` (utils/statusGroups.ts) builds the groups in the order of the statuses: the open ones (saved, applied, reply, interview) first, then the closed ones (offer, rejected, not interested). Inside a group the roles are sorted by the date they entered that status, the oldest first, with `statusSince`.
 - StatusSummary links to each group. OpenStatusGroups and ClosedStatusGroups render the groups, ApplicationGroup one group and ApplicationRow one role with its status select and its note.
 - When any role has waited `FOLLOW_UP_AFTER_DAYS` days or more, a notice above the groups says how many.

@@ -12,12 +12,12 @@ How the dashboard is built: where code and data live, how a page is put together
   - `constants/`: statuses, boards, schedule, follow-up limit, limits, routes.
   - `domain/`: rules and calculations on the data: roles, history, the folding of a day (dayReport.ts), board yield, rejection groups, follow-up dates, the state of the latest run, and when a scheduled crawl is due (scheduleRule.ts).
   - `hooks/`: useApplications, which edits statuses and notes and saves every change.
-  - `schemas/`: Zod schemas of a day report, the status, the status request, the run records, the two calls of a crawl (crawlSchema.ts) and the editable keys of the search rules (ruleSections.ts). Types are derived from them.
-  - `requests/`: every call the browser makes to src/pages/api: saveStatus, saveRuleSection, saveSchedule and runJob, and request.ts, the axios client they share. It is the one shared folder for them, even for a call that only one page uses.
+  - `schemas/`: Zod schemas of a day report and of a day without its filtered-out roles (`DayHead`), the status, the status request, the run records, the two calls of a crawl (crawlSchema.ts), the answer of the search of filtered-out roles (droppedSearchSchema.ts) and the editable keys of the search rules (ruleSections.ts). Types are derived from them.
+  - `requests/`: every call the browser makes to src/pages/api: saveStatus, saveRuleSection, saveSchedule, runJob and searchDropped, and request.ts, the axios client they share. It is the one shared folder for them, even for a call that only one page uses.
   - `state/`: the zustand store that several pages share, in slices. The store is useAppStore in index.ts; createAppStore.ts builds it, snackbarSlice.ts holds the notice and its actions, and snackbarStorage.ts is what goes to session storage and comes back.
   - `utils/`: formatting, search, chart axes, errors, and the preference of the side panel (navPreference.ts).
 - `src/server/`: code only the server runs. It imports core, never a feature or a test.
-  - `db/`: PostgreSQL. Every SQL statement is here. dashboardData.ts, days.ts, applications.ts and settings.ts are what the pages read. crawls.ts opens a run and stores its report, schedules.ts keeps the daily schedule and claims a day for the scheduler, and importOldFiles.ts brought the old files in, once.
+  - `db/`: PostgreSQL. Every SQL statement is here. days.ts, applications.ts and settings.ts are what the pages read. crawls.ts opens a run and stores its report, schedules.ts keeps the daily schedule and claims a day for the scheduler, and importOldFiles.ts brought the old files in, once.
   - `crawl/`: starting find_jobs.py (runStart.ts), the scheduler that starts the daily crawl (scheduler.ts), the python3 a start uses (commands.ts), the paths of the script and its log (paths.ts), the crawl token (crawlToken.ts) and its check on the crawl endpoints and the import (crawlAccess.ts, bearerToken.ts). Everything there takes its dependencies as parameters, so the tests use a fake spawner.
   - `appDatabase.ts`: the one pool of the process. Its first call starts the scheduler. `http.ts`: the JSON helpers of the endpoints.
 - `src/test/`: dayFixture.ts, shared test data, and testDatabase.ts, the database of a test file. Only *.test.ts files import from it.
@@ -70,7 +70,7 @@ The store that several pages share is one zustand store with slices: `useAppStor
 
 ## The data
 
-One PostgreSQL database holds everything that must survive a deploy. The first migration, `db/migrations/20261219004300_init.sql`, makes the tables:
+One PostgreSQL database holds everything that must survive a deploy. The first migration, `db/migrations/20261219004300_init.sql`, makes the tables, and the later ones in that folder change them:
 
 | Table | What it holds |
 |---|---|
@@ -79,20 +79,35 @@ One PostgreSQL database holds everything that must survive a deploy. The first m
 | `schedules` | whether the daily crawl is on, its time and time zone, and when a scheduled crawl last started |
 | `runs` | one crawl, or one day report brought in by the import: its day, start, end, pid, outcome and counts |
 | `run_boards`, `run_unread` | what each board gave in one run, and which boards could not be read |
-| `matches`, `rejections` | the roles a run listed and filtered out, each one JSON entry |
+| `matches`, `rejections` | the roles a run listed and filtered out, each one JSON entry. `matches.role_key` is the key of the role, a column PostgreSQL computes from the entry (see below) |
 | `postings` | the memory of the postings already judged, with the verdict and the reason |
 | `reported_roles` | the roles reported before, and the day each was reported on |
 | `applications` | the status and the note of each role |
 
 Every table that belongs to a person is keyed by `user_id`. Until accounts exist, `currentUserId()` in src/server/db/users.ts gives the one person.
 
-A day is not stored. `loadDays()` folds it from the runs of that day that ended well, with the rules of update_day in find_jobs.py: a role found again is not added twice, the boards are those of the latest run that read any, and the counts add up.
+A day is not stored. It is folded from the runs of that day that ended well by `foldDay()` (src/core/domain/dayReport.ts), with the rules of update_day in find_jobs.py: a role found again is not added twice, a filtered-out role with the same board, title, company and reason is kept once, the boards are those of the latest run that read any, and the counts add up.
+
+Each page reads only what it shows, from src/server/db/days.ts. A loader that folds days is one query: a run comes with its boards, its unread boards, its matches and, where needed, its filtered-out roles as JSON lists (`jsonb_agg` per run), and the runs are grouped by date with `Map.groupBy`. The lists are checked per day, so a malformed run makes only its own day unreadable.
+
+| Loader | Reads | Used by |
+|---|---|---|
+| `loadDayHeads(db, userId)` | every day without its filtered-out roles (`DayHead`), newest first, and the days that could not be read | Today, Applications, Search, History |
+| `loadDay(db, userId, date)` | one date with everything, or why it could not be read; null for a date without a run that ended well, or not on the calendar | the Day page |
+| `adjacentDates(db, userId, date)` | the dates before and after with a run that ended well | the Day page |
+| `countRejectedByDayAndBoard(db, userId)` | how many roles each board filtered out on each day, counted as foldDay keeps them | History |
+| `searchRejections(db, userId, query)` | the filtered-out roles that match a query, once per day, newest first, at most `REJECTED_SEARCH_LIMIT`, with the count of all | GET /api/search/dropped |
+
+The roles of the pages come from `collectRoles(days)` (src/core/domain/roles.ts) over the day heads, and the statuses from `readApplications`. A day whose runs, boards or matches are not in the expected shape is named on Today; one whose filtered-out roles are not is named only on its Day page.
+
+The search of filtered-out roles matches every word with ILIKE on the title and the company joined by a space. The migration `20261219175859_rejections_search_statistics.sql` gives the planner statistics on that text: without them it guesses that a word keeps 0.5% of the rows, and for a common word it scanned every filtered-out role once per run.
 
 What a change to the data must keep is in .claude/rules/data.md.
 
 ### Roles and statuses
 
 - A role is identified by roleKey(identity) in src/core/domain/roleKey.ts: company, title words and level. One role found on several boards or days gets the same key.
+- The same key is stored on each match: `matches.role_key` is generated by PostgreSQL with `role_key_of(entry -> 'identity')`, an immutable SQL function of the migration `20261219174310_role_key.sql` that mirrors roleKey(). A test in src/server/db/applications.test.ts checks that the two agree. POST /api/status checks a key with `roleExists()` in src/server/db/applications.ts, one indexed query, instead of folding every day.
 - The statuses are saved, applied, reply, interview, offer, rejected and not interested, in that order.
 - A role is flagged for follow-up after seven days in one waiting status: saved, applied, reply or interview (FOLLOW_UP_AFTER_DAYS in src/core/constants/followUp.ts).
 - Stored data that is not in the expected shape gives a problem instead of data, and the page shows the problem.
@@ -119,6 +134,7 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 | POST /api/run | none that is read | the run status | 409 while a run is active; 500 with the reason when the script ended at once or the dashboard has no crawl token |
 | GET /api/run-status | none | the latest crawls and the state of the newest one | nothing; it changes nothing |
 | POST /api/schedule | isEnabled and time as HH:MM | the schedule, with its time zone | 400 for a body over 200 characters or a time that is not HH:MM |
+| GET /api/search/dropped?q= | none; the words are in `q` | the filtered-out roles that match, `{ rows, totalCount }`; nothing for a query shorter than two letters | nothing; it changes nothing |
 | POST /api/crawl/start | the pid and the day of the run | the run id, the rules, the memory, the exchange rates | 401 without the crawl token, 503 when the dashboard has none, 409 while a crawl is going on |
 | POST /api/crawl/result | the run id, how it ended, and the report of a run that ended well | that it is stored | 401 without the token; 404 for a run that does not exist; 409 for a run that is closed already; 400 for an ok without a report |
 | POST /api/import | the folder that holds the old files | what was brought over | 401 without the token; 409 when the tables hold rows, because the import is done once |
