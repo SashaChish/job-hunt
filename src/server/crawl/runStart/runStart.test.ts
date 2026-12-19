@@ -10,7 +10,7 @@ import {
   type SpawnedRun,
   type SpawnRequest,
   type StartRunContext,
-} from './runStart';
+} from './index';
 
 const PYTHON = '/opt/homebrew/bin/python3';
 

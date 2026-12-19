@@ -2,14 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { makeScriptConfig } from '@/test/dayFixture';
 import { RULE_SECTIONS, type RuleSection, type SectionId } from '@/core/schemas/ruleSections';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
-import { OWNER_ID } from './users';
-import {
-  readRules,
-  valueAt,
-  withValueAt,
-  writeRuleSection,
-  type SectionSnapshot,
-} from './settings';
+import { OWNER_ID } from '@/server/db/users';
+import { readRules, valueAt, withValueAt, writeRuleSection, type SectionSnapshot } from './index';
 
 const database = ownTestDatabase();
 

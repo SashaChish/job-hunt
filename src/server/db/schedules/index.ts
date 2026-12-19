@@ -2,7 +2,7 @@ import type { Pool } from 'pg';
 import { z } from 'zod';
 import { DEFAULT_SCHEDULE_TIME } from '@/core/constants/schedule';
 import type { ScheduleChange } from '@/core/schemas/runSchema';
-import { inTransaction, type Queryable } from './database';
+import { inTransaction, type Queryable } from '@/server/db/database';
 
 /** The daily crawl of one person: whether it is on, at what local time, and when a scheduled crawl last started. */
 export interface Schedule {

@@ -6,9 +6,9 @@ import { MAX_RUN_LOG_CHARS, RECENT_RUNS_SHOWN, RUN_START_WAIT_MS } from '@/core/
 import { toRunStatus } from '@/core/domain/scriptRun';
 import type { RunStatus } from '@/core/schemas/runSchema';
 import type { Queryable } from '@/server/db/database';
-import { scriptPath, scriptRunLogPath } from './paths';
+import { scriptPath, scriptRunLogPath } from '@/server/crawl/paths';
 import { hasOpenRun, readLatestRuns } from '@/server/db/runs';
-import { isPidAlive, resolvePythonPath } from './commands';
+import { isPidAlive, resolvePythonPath } from '@/server/crawl/commands';
 
 const START_POLL_MS = 100;
 

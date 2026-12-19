@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bearsToken } from './bearerToken';
+import { bearsToken } from './index';
 
 describe('bearsToken', () => {
   it('is true only for the token after the word Bearer', () => {

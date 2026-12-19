@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { isPidAlive, resolvePythonPath } from './commands';
+import { isPidAlive, resolvePythonPath } from './index';
 
 describe('resolvePythonPath', () => {
   let folder: string;

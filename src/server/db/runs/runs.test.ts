@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { RECENT_RUNS_SHOWN } from '@/core/constants/limits';
 import { makeRunRecord } from '@/test/dayFixture';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
-import { hasOpenRun, readLatestRuns } from './runs';
-import { OWNER_ID } from './users';
+import { hasOpenRun, readLatestRuns } from './index';
+import { OWNER_ID } from '@/server/db/users';
 
 const database = ownTestDatabase();
 

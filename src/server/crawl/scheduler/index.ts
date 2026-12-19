@@ -7,7 +7,7 @@ import {
   startRun,
   type CrawlAccess,
   type StartRunResult,
-} from './runStart';
+} from '@/server/crawl/runStart';
 
 const TICK_MS = 30_000;
 

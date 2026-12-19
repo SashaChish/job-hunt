@@ -10,7 +10,7 @@ import {
   type StatusChange,
 } from '@/core/schemas/applicationSchema';
 import { describeProblem } from '@/core/utils/errors';
-import { inTransaction, type Queryable } from './database';
+import { inTransaction, type Queryable } from '@/server/db/database';
 
 /** A status as a row holds it: the times are Dates, and since is null on an entry written before statuses were dated. */
 const applicationRowSchema = z.object({

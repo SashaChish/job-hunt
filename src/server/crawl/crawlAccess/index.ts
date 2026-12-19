@@ -1,5 +1,5 @@
 import { crawlToken } from '@/server/crawl/crawlToken';
-import { bearsToken } from './bearerToken';
+import { bearsToken } from '@/server/crawl/bearerToken';
 import { jsonResponse } from '@/server/http';
 
 /**

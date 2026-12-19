@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { roleKey } from '@/core/domain/roleKey';
 import { matchSchema, type Identity } from '@/core/schemas/daySchema';
 import { makeApplication, makeMatch } from '@/test/dayFixture';
-import { readApplications, roleExists, setApplication } from './applications';
+import { readApplications, roleExists, setApplication } from './index';
 import { insertRun } from '@/test/storedRuns';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
-import { OWNER_ID } from './users';
+import { OWNER_ID } from '@/server/db/users';
 
 const database = ownTestDatabase();
 

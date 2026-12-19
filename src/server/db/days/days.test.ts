@@ -10,10 +10,10 @@ import {
   loadDay,
   loadDayHeads,
   searchRejections,
-} from './days';
+} from './index';
 import { insertRun } from '@/test/storedRuns';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
-import { OWNER_ID } from './users';
+import { OWNER_ID } from '@/server/db/users';
 
 const database = ownTestDatabase();
 

@@ -7,9 +7,9 @@ import {
   describeUnavailableDatabase,
   inTransaction,
   type Queryable,
-} from './database';
+} from './index';
 import { ownTestDatabase } from '@/test/testDatabase';
-import { OWNER_ID } from './users';
+import { OWNER_ID } from '@/server/db/users';
 
 const database = ownTestDatabase();
 

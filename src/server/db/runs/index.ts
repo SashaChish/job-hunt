@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { RUN_OUTCOMES, type RunRecord } from '@/core/schemas/runSchema';
 import { describeProblem } from '@/core/utils/errors';
-import type { Queryable } from './database';
+import type { Queryable } from '@/server/db/database';
 
 /** A record as a row holds it: the times are Dates, and ended_at is null while the run is open. */
 const runRowSchema = z.object({

@@ -12,7 +12,7 @@ import {
 } from '@/core/schemas/daySchema';
 import { droppedSearchSchema, type DroppedSearch } from '@/core/schemas/droppedSearchSchema';
 import { describeProblem } from '@/core/utils/errors';
-import type { Queryable } from './database';
+import type { Queryable } from '@/server/db/database';
 
 export interface UnreadableDay {
   date: string;

@@ -8,7 +8,7 @@ import {
 } from '@/core/schemas/ruleSections';
 import { uniqueSorted } from '@/core/utils/formatDate';
 import { describeIssue } from '@/core/utils/errors';
-import { inTransaction, type Queryable } from './database';
+import { inTransaction, type Queryable } from '@/server/db/database';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

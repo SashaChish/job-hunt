@@ -4,8 +4,8 @@ import { localParts, momentOf } from '@/core/domain/scheduleRule';
 import { saveSchedule } from '@/server/db/schedules';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from '@/server/db/users';
-import { ensureScheduler, startDueCrawl, type TickContext } from './scheduler';
-import type { StartRunResult } from './runStart';
+import { ensureScheduler, startDueCrawl, type TickContext } from './index';
+import type { StartRunResult } from '@/server/crawl/runStart';
 
 const database = ownTestDatabase();
 

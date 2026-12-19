@@ -9,7 +9,7 @@ import {
   type CrawlStartResponse,
 } from '@/core/schemas/crawlSchema';
 import type { RunRecord } from '@/core/schemas/runSchema';
-import { inTransaction } from './database';
+import { inTransaction } from '@/server/db/database';
 
 /** The settings row that keeps the exchange rates the script fetched last. It is not a rule. */
 const EXCHANGE_RATES_KEY = 'exchange_rates';
