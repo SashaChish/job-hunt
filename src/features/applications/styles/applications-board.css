@@ -12,14 +12,14 @@
   list-style: none;
 }
 
-.closed-group summary {
+.applications-closed-group summary {
   color: var(--ink-secondary);
   font-size: 15px;
   font-weight: 650;
   cursor: pointer;
 }
 
-.closed-group[open] summary {
+.applications-closed-group[open] summary {
   margin-bottom: 12px;
 }
 
@@ -33,6 +33,6 @@
   color: var(--warning);
 }
 
-.note-cell {
+.applications-note-cell {
   min-width: 180px;
 }

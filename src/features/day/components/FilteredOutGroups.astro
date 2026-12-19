@@ -15,7 +15,7 @@ const groups = groupRejections(roles);
   {groups.map((group) => (
     <details class="group">
       <summary>
-        <span class="reason">{group.name}</span>
+        {group.name}
         <span class="count">{group.roles.length}</span>
       </summary>
       <div class="table-wrap">

@@ -72,7 +72,7 @@ export const ApplicationRow = ({ item, application, editor }: ApplicationRowProp
           onStatusChange={handleStatusChange}
         />
       </td>
-      <td className="note-cell">
+      <td className="applications-note-cell">
         <input
           className="text-input"
           aria-label={`Note on ${item.title}`}

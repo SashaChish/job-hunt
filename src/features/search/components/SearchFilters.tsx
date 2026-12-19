@@ -21,7 +21,7 @@ export const SearchFilters = ({ filters, rows, onChange }: SearchFiltersProps) =
   const boards = uniqueSorted(rows.flatMap(({ links }) => links.map(([name]) => name)));
 
   return (
-    <div className="filters">
+    <div className="search-filters">
       <label>
         Search
         <input

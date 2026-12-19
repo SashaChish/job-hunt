@@ -12,7 +12,11 @@ interface ClosedStatusGroupsProps {
 export const ClosedStatusGroups = ({ groups, editor }: ClosedStatusGroupsProps) => (
   <>
     {groups.map((group) => (
-      <details key={group.status} className="card closed-group" id={statusGroupId(group.status)}>
+      <details
+        key={group.status}
+        className="card applications-closed-group"
+        id={statusGroupId(group.status)}
+      >
         <summary>
           {group.label}
           <span className="count">{group.items.length}</span>

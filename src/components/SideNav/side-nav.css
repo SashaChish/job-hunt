@@ -13,7 +13,7 @@
     box-shadow var(--frame-duration) var(--frame-easing);
 }
 
-.side-nav.is-open {
+.side-nav[data-open] {
   width: var(--side-nav-width);
 }
 
@@ -29,7 +29,7 @@
   background: var(--surface);
 }
 
-.side-nav.is-open .side-nav-inner {
+.side-nav[data-open] .side-nav-inner {
   height: 100%;
   border-bottom-color: transparent;
 }
@@ -49,7 +49,7 @@
   white-space: nowrap;
 }
 
-.side-nav:not(.is-open) .side-nav-head {
+.side-nav:not([data-open]) .side-nav-head {
   margin-bottom: 0;
   border-bottom-color: transparent;
 }
@@ -71,7 +71,7 @@
   min-width: 0;
 }
 
-.side-nav.is-open .side-nav-list {
+.side-nav[data-open] .side-nav-list {
   padding: 0 8px 16px;
 }
 
@@ -93,7 +93,7 @@
     color var(--nav-hover-duration) var(--frame-easing);
 }
 
-.side-nav.is-open .side-nav-link {
+.side-nav[data-open] .side-nav-link {
   justify-content: flex-start;
   gap: 12px;
   width: auto;
@@ -107,7 +107,7 @@
 }
 
 /* Closed, the label takes no room, so the icon sits alone in the middle of the cell. */
-.side-nav:not(.is-open) .side-nav-link > span {
+.side-nav:not([data-open]) .side-nav-link > span {
   flex: none;
   width: 0;
 }
@@ -181,7 +181,7 @@
   outline-offset: -2px;
 }
 
-.side-nav-toggle.is-open {
+.side-nav-toggle[data-open] {
   border-bottom-color: var(--border);
 }
 
@@ -196,7 +196,7 @@
     transform var(--frame-duration) var(--frame-easing);
 }
 
-.side-nav-toggle.is-open .side-nav-toggle-fill {
+.side-nav-toggle[data-open] .side-nav-toggle-fill {
   opacity: 1;
   transform: scaleX(1);
 }
@@ -219,7 +219,7 @@
 
 /* A narrow window lays the panel over the page instead of pushing it; the scrim closes it from outside. */
 @media (max-width: 720px) {
-  .side-nav.is-open {
+  .side-nav[data-open] {
     z-index: 30;
     box-shadow: var(--shadow-overlay);
   }

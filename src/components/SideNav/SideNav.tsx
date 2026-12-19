@@ -102,14 +102,14 @@ export const SideNav = ({ section, initialIsOpen }: SideNavProps) => {
   };
 
   const toggleLabel = isOpen ? 'Hide navigation' : 'Show navigation';
-  const toggleClassName = isOpen ? 'side-nav-toggle is-open' : 'side-nav-toggle';
-  const navClassName = isOpen ? 'side-nav is-open' : 'side-nav';
+  const openState = isOpen ? '' : undefined;
 
   return (
     <>
       <button
         type="button"
-        className={toggleClassName}
+        className="side-nav-toggle"
+        data-open={openState}
         aria-expanded={isOpen}
         aria-controls={NAV_ID}
         aria-label={toggleLabel}
@@ -148,7 +148,7 @@ export const SideNav = ({ section, initialIsOpen }: SideNavProps) => {
           onClick={handleScrimClick}
         />
       )}
-      <nav id={NAV_ID} className={navClassName} aria-label="Main">
+      <nav id={NAV_ID} className="side-nav" data-open={openState} aria-label="Main">
         <div className="side-nav-inner">
           <p className="side-nav-head">Job search</p>
           <ul className="side-nav-list">

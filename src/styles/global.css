@@ -28,13 +28,13 @@ a {
   outline-offset: 2px;
 }
 
-body:has(.side-nav.is-open) {
+body:has(.side-nav[data-open]) {
   padding-left: var(--side-nav-width);
 }
 
 /* Below this width the panel lies over the page, so the page keeps only the room of the rail. */
 @media (max-width: 720px) {
-  body:has(.side-nav.is-open) {
+  body:has(.side-nav[data-open]) {
     padding-left: var(--side-nav-rail-width);
   }
 }
