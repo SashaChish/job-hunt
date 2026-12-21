@@ -1,0 +1,305 @@
+---
+import { ROUTES } from '@/core/constants/routes';
+import { formatLongDate, formatMonth } from '@/core/utils/formatDate';
+import { monthOf, yearsBetween } from '@/features/history/utils/calendarMonth';
+import '@/features/history/styles/month-step.css';
+
+interface Props {
+  /** The month shown, as YYYY-MM. */
+  month: string;
+  /** The date of the first report and the date of today: the picker offers the months between the two. */
+  firstReport: string;
+  today: string;
+  /** The id of the heading of the month, which names the table of its days. */
+  titleId: string;
+}
+
+const { month, firstReport, today, titleId } = Astro.props;
+
+const PICKER_ID = 'month-picker';
+const MONTHS = [
+  { name: 'January', number: '01' },
+  { name: 'February', number: '02' },
+  { name: 'March', number: '03' },
+  { name: 'April', number: '04' },
+  { name: 'May', number: '05' },
+  { name: 'June', number: '06' },
+  { name: 'July', number: '07' },
+  { name: 'August', number: '08' },
+  { name: 'September', number: '09' },
+  { name: 'October', number: '10' },
+  { name: 'November', number: '11' },
+  { name: 'December', number: '12' },
+];
+
+const year = month.slice(0, 4);
+const firstMonth = monthOf(firstReport);
+const currentMonth = monthOf(today);
+const isTracked = (candidate: string): boolean =>
+  candidate >= firstMonth && candidate <= currentMonth;
+
+/* Why a step of a year is off: the page it would show holds no month of the range. */
+const NOTHING_BEFORE = `No reports before ${formatMonth(firstMonth)}.`;
+const NOTHING_AFTER = `No reports after ${formatLongDate(today)}.`;
+const years = yearsBetween(firstMonth, currentMonth);
+---
+
+<h2 class="month-picker-title" id={titleId}>
+  <button
+    type="button"
+    class="select month-picker-trigger"
+    popovertarget={PICKER_ID}
+    aria-haspopup="dialog"
+  >
+    {formatMonth(month)}
+    <svg
+      class="month-picker-caret"
+      width="12"
+      height="12"
+      viewBox="0 0 12 12"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2.75 4.5 6 7.75 9.25 4.5" />
+    </svg>
+  </button>
+</h2>
+
+<div id={PICKER_ID} popover class="month-picker-panel" role="dialog" aria-label="Choose a month">
+  {years.map((option) => {
+    const isFirstYear = option === years[0];
+    const isLastYear = option === years.at(-1);
+
+    return (
+      <div class="month-picker-page" data-year-page hidden={String(option) !== year}>
+        <div class="month-picker-head">
+          <button
+            type="button"
+            class="month-step"
+            data-year-step="-1"
+            aria-disabled={isFirstYear ? 'true' : undefined}
+            aria-label={`Earlier year: ${isFirstYear ? NOTHING_BEFORE : option - 1}`}
+            data-tooltip={isFirstYear ? `Earlier year|${NOTHING_BEFORE}` : undefined}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 14 14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M8.5 3.5 5 7l3.5 3.5" />
+            </svg>
+          </button>
+          <span class="month-picker-year">{option}</span>
+          <button
+            type="button"
+            class="month-step"
+            data-year-step="1"
+            aria-disabled={isLastYear ? 'true' : undefined}
+            aria-label={`Later year: ${isLastYear ? NOTHING_AFTER : option + 1}`}
+            data-tooltip={isLastYear ? `Later year|${NOTHING_AFTER}` : undefined}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 14 14"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5.5 3.5 9 7l-3.5 3.5" />
+            </svg>
+          </button>
+        </div>
+
+        <ul class="month-picker-months">
+          {MONTHS.map(({ name, number }) => {
+            const target = `${option}-${number}`;
+            const label = `${name} ${option}`;
+            const reason = target < firstMonth ? NOTHING_BEFORE : NOTHING_AFTER;
+
+            return (
+              <li>
+                {isTracked(target) ? (
+                  <a
+                    class="month-picker-month"
+                    href={ROUTES.historyMonth(target)}
+                    aria-current={target === month ? 'page' : undefined}
+                    aria-label={label}
+                    autofocus={target === month}
+                  >
+                    {name.slice(0, 3)}
+                  </a>
+                ) : (
+                  <span
+                    class="month-picker-month"
+                    aria-disabled="true"
+                    aria-label={`${label}: ${reason}`}
+                    data-tooltip={`${label}|${reason}`}
+                  >
+                    {name.slice(0, 3)}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    );
+  })}
+</div>
+
+<script>
+  const TRIGGER = '[popovertarget]';
+  const YEAR_PAGE = '[data-year-page]';
+  const YEAR_STEP = '[data-year-step]';
+  const EDGE_GAP = 8;
+  const GAP_BELOW = 6;
+
+  /** Shows the page of the year next to the one shown. A step that is off asks for a year outside the range, and nothing happens. */
+  const turnYear = (picker: HTMLElement, step: HTMLElement): void => {
+    const pages = [...picker.querySelectorAll<HTMLElement>(YEAR_PAGE)];
+    const shown = pages.findIndex((page) => page.contains(step));
+    const page = pages[shown + Number(step.dataset.yearStep)];
+    if (page === undefined) return;
+
+    for (const other of pages) other.hidden = other !== page;
+    /* The step that was pressed is hidden with its page, so the focus goes to the one in its place. */
+    page.querySelector<HTMLElement>(`[data-year-step='${step.dataset.yearStep ?? ''}']`)?.focus();
+  };
+
+  /**
+   * Puts the panel under its button, centred on it and inside the window. The panel lies in the top
+   * layer of the page, where it takes its place from the window and not from the button it hangs under.
+   */
+  const place = (panel: HTMLElement, button: HTMLElement): void => {
+    const box = button.getBoundingClientRect();
+    const half = panel.offsetWidth / 2;
+    const centre = box.left + box.width / 2;
+    const rightEdge = document.documentElement.clientWidth - EDGE_GAP;
+    panel.style.left = `${Math.min(Math.max(EDGE_GAP + half, centre), rightEdge - half)}px`;
+    panel.style.top = `${box.bottom + GAP_BELOW}px`;
+  };
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>(TRIGGER)) {
+    const panel = button.popoverTargetElement;
+    if (!(panel instanceof HTMLElement)) continue;
+
+    const follow = (): void => {
+      if (panel.matches(':popover-open')) place(panel, button);
+    };
+
+    /* Before the panel opens it is placed, so that it never shows at the place the browser would give it. Open, it is placed again with its width, and once more whenever the page moves. */
+    panel.addEventListener('beforetoggle', () => place(panel, button));
+    panel.addEventListener('toggle', follow);
+    document.addEventListener('scroll', follow, true);
+    window.addEventListener('resize', follow);
+
+    panel.addEventListener('click', (event) => {
+      const step =
+        event.target instanceof Element ? event.target.closest<HTMLElement>(YEAR_STEP) : null;
+      if (step) turnYear(panel, step);
+    });
+
+    /* The panel closes when the focus leaves it for anything but its button, as it closes when the pointer leaves it. */
+    document.addEventListener('focusin', (event) => {
+      const { target } = event;
+      const isInside = target === button || (target instanceof Node && panel.contains(target));
+      if (!isInside && panel.matches(':popover-open')) panel.hidePopover();
+    });
+  }
+</script>
+
+<style>
+  .month-picker-title {
+    margin: 0;
+  }
+
+  .month-picker-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .month-picker-caret {
+    color: var(--ink-secondary);
+  }
+
+  /* The browser centres a popover in the window and draws a frame of its own. The script places this one under its button, before it opens: its left is the middle of the button, and the margin pulls it back by half. The rest is of the theme. */
+  .month-picker-panel {
+    --panel-width: 260px;
+
+    position: fixed;
+    inset: auto;
+    width: var(--panel-width);
+    margin: 0 0 0 calc(var(--panel-width) / -2);
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: var(--shadow-floating);
+    color: var(--ink);
+  }
+
+  .month-picker-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .month-picker-year {
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .month-picker-months {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .month-picker-month {
+    display: grid;
+    place-items: center;
+    min-height: 32px;
+    padding: 0 4px;
+    border-radius: 6px;
+    color: var(--ink);
+    font-size: 12px;
+    text-decoration: none;
+  }
+
+  a.month-picker-month:hover {
+    background: var(--hover-wash);
+  }
+
+  /* The month shown, marked as the date of today is in the grid */
+  .month-picker-month[aria-current] {
+    background: var(--ink);
+    color: var(--surface);
+    font-weight: 600;
+  }
+
+  .month-picker-month[aria-disabled='true'] {
+    color: var(--ink-secondary);
+    opacity: 0.55;
+  }
+</style>

@@ -1,5 +1,24 @@
+/*
+ * The text of a target is lines separated by "|". The first line names the category. A line that
+ * leads with a number is a value and its label. Any other line is a notice, which comes with a sign.
+ */
 const ROW_SEPARATOR = '|';
 const TOOLTIP_TARGET_SELECTOR = '[data-tooltip]';
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+/** A value leads with a number, or with the dash of a day without a run. */
+const VALUE_LEAD = /^[\d–]/;
+const SIGN_ATTRIBUTES: [string, string][] = [
+  ['width', '12'],
+  ['height', '12'],
+  ['viewBox', '0 0 12 12'],
+  ['fill', 'none'],
+  ['stroke', 'currentColor'],
+  ['stroke-width', '1.25'],
+  ['stroke-linecap', 'round'],
+  ['stroke-linejoin', 'round'],
+  ['aria-hidden', 'true'],
+];
+const SIGN_LINES = ['M6 1.75 10.75 10H1.25Z', 'M6 5v2.2M6 8.4v.1'];
 
 const tooltip = document.createElement('div');
 tooltip.className = 'tooltip';
@@ -24,10 +43,42 @@ const appendValue = (line: string): void => {
   tooltip.append(row);
 };
 
+/** A triangle with a mark: the sign of a notice, in the colour of the text beside it. */
+const createSign = (): SVGSVGElement => {
+  const sign = document.createElementNS(SVG_NAMESPACE, 'svg');
+  for (const [name, value] of SIGN_ATTRIBUTES) sign.setAttribute(name, value);
+  for (const line of SIGN_LINES) {
+    const path = document.createElementNS(SVG_NAMESPACE, 'path');
+    path.setAttribute('d', line);
+    sign.append(path);
+  }
+  return sign;
+};
+
+/** A sentence that says why something is as it is, with a sign before it. */
+const appendNotice = (text: string): void => {
+  const row = document.createElement('div');
+  row.className = 'tooltip-notice';
+  row.append(createSign(), document.createTextNode(text));
+  tooltip.append(row);
+};
+
+const appendLine = (line: string, index: number): void => {
+  if (index === 0) {
+    appendCategory(line);
+  } else if (VALUE_LEAD.test(line)) {
+    appendValue(line);
+  } else {
+    appendNotice(line);
+  }
+};
+
 const showTooltip = (target: HTMLElement): void => {
   const lines = (target.dataset.tooltip ?? '').split(ROW_SEPARATOR);
+  /* The panel of the month picker lies in the top layer of the page, above everything else. A tooltip for something in it lies in it too, or the panel would cover the tooltip. */
+  (target.closest<HTMLElement>(':popover-open') ?? document.body).append(tooltip);
   tooltip.replaceChildren();
-  lines.forEach((line, index) => (index === 0 ? appendCategory(line) : appendValue(line)));
+  lines.forEach(appendLine);
   tooltip.hidden = false;
 
   const targetBox = target.getBoundingClientRect();

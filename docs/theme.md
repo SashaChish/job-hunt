@@ -1,6 +1,6 @@
 # Theme
 
-The dashboard takes every colour from one theme, `src/styles/tokens.css`. It holds a palette of twelve tones of one warm hue and the roles that a component styles with. The base of the pages stays grey, so that large areas stay easy on the eyes. The palette goes on small things: links, focus rings, chart bars and the day strip.
+The dashboard takes every colour from one theme, `src/styles/tokens.css`. It holds a palette of twelve tones of one warm hue and the roles that a component styles with. The base of the pages stays grey, so that large areas stay easy on the eyes. The palette goes on small things: links, focus rings and chart bars, and as a tint on the cells of the History calendar.
 
 The theme covers the pages of the dashboard.
 
@@ -53,8 +53,7 @@ Which tone for which job:
 | `--notice-ink` | the sign inside the coloured disc of a Snackbar | `--ink-on-dark-fill` | `--ink-on-light-fill` |
 | `--series-1` | the first series of a chart | `--brown-450` | `--brown-450` |
 | `--series-2` | the second series of a chart | `#257de0` | `#338ced` |
-| `--seq-1` to `--seq-4` | a magnitude from low to high, as the day strip | 200, 300, 500, 700 | 600, 500, 300, 200 |
-| `--ink-on-seq-1` to `--ink-on-seq-4` | the text on that step of the ramp | light, light, dark, dark | dark, dark, light, light |
+| `--seq-fill-1` to `--seq-fill-4` | the fill of a day of the History calendar: the surface with a share of `--accent` that rises with the number of matches | 12%, 21%, 29%, 37% | 20%, 32%, 45%, 58% |
 | `--ink-on-light-fill` | ink on a light fill | `#191919` | `#0b0b0b` |
 | `--ink-on-dark-fill` | ink on a dark fill | `#ffffff` | `#ffffff` |
 | `--scrim` | the backdrop behind the side panel on a phone | `rgba(0, 0, 0, 0.5)` | `rgba(0, 0, 0, 0.5)` |
@@ -62,14 +61,12 @@ Which tone for which job:
 | `--shadow-floating` | the shadow of the snackbar | `0 6px 24px rgba(0, 0, 0, 0.25)` | `0 6px 24px rgba(0, 0, 0, 0.25)` |
 | `--font`, `--side-nav-width`, `--side-nav-rail-width`, `--frame-duration`, `--frame-easing` | the font, the width of the side panel open and closed, and the transition of the page frame | | |
 
-In the ramp rows, 200 stands for `--brown-200`, light for `--ink-on-light-fill` and dark for `--ink-on-dark-fill`.
-
 ## Using the theme
 
-1. A component uses roles only: `color: var(--ink-secondary)`, or `background: var(--seq-2)` with `color: var(--ink-on-seq-2)`. It never references a palette tone such as `--brown-600`.
+1. A component uses roles only: `color: var(--ink-secondary)`, or `background: var(--seq-fill-2)` with `color: var(--ink)`. It never references a palette tone such as `--brown-600`.
 2. A component holds no colour of its own: no hex value, no `rgb()` or `hsl()`, no colour name. `transparent`, `none` and `currentColor` are allowed, because they take their colour from what is around them.
 3. `tokens.css` is the only file with a colour value. Stylelint (`.stylelintrc.json`: `color-no-hex`, `color-named`, `function-disallowed-list`, `no-unknown-custom-properties` with `tokens.css` as the reference file) fails on a colour value or an undeclared role in any `.css` file and in the `<style>` blocks of `.astro` files. `src/styles/tokens.test.ts` does the same for the `.ts` and `.tsx` files and for the `style` attributes in `.astro` markup.
-4. Large areas stay neutral: a page, a card, a panel, a control. A palette tone goes on small things: a link, a focus ring, a checked control, a chart bar, a cell of the day strip.
+4. Large areas stay neutral: a page, a card, a panel, a control. A palette tone goes on small things: a link, a focus ring, a checked control, a chart bar. A larger area takes a tint of the tone, never the tone: the fill of a Snackbar and a day cell of the History calendar.
 5. Text in a palette tone needs a contrast of 4.5:1 against what it sits on. A mark, such as a bar or a focus ring, needs 3:1. The last two columns of the palette table tell whether a tone meets the floor on a surface.
 6. A state is never shown by colour alone. `--critical` and `--warning` always come with an icon and a label, and each kind of Snackbar has a sign of its own. Text never takes a series colour.
 7. Dark mode is chosen, not flipped. Every role that differs in dark mode has its value in the dark block of `tokens.css`, picked for the dark surface. The dark block is for a screen only (`@media screen and (prefers-color-scheme: dark)`): paper always takes the light values, so a page printed from a Mac in dark mode is dark ink on white. The Day page has a print layout in `src/features/day/styles/print.css`, which holds layout and no colour. It restyles the controls of other components (the navigation, the snackbar, the status control) to hide them on paper; no other page prints that way.
@@ -96,7 +93,7 @@ The charts follow the dataviz skill: two colours at most, `--series-1` then `--s
 
 The pair was validated with the validator of the skill, `scripts/validate_palette.js` in its folder: `#d35b24` with `#257de0` on `#ffffff` in light mode, and `#d35b24` with `#338ced` on `#191919` in dark mode. Every check passes in both modes. A new chart colour is validated the same way before it is used.
 
-The day strip on the History page is the one-hue ramp: the match count of a day in four buckets, lowest to highest. The ramp darkens on a light surface and lightens on a dark one, so that a quiet day recedes in both modes. It is a sequential ramp, so its lightest step may recede toward the surface: it is 1.67:1 on white. Every cell prints its count.
+The calendar on the History page is a sequential ramp in four buckets, lowest to highest: the match count of a day chooses `--seq-fill-1` to `--seq-fill-4`. The fill deepens toward the accent on a light surface and on a dark one, so that a quiet day recedes in both modes and a busy one stands out. It is a tint, so the ink of the page reads on every step: 10.9:1 at the deepest step on white and 6.7:1 on the dark surface, and Lc 75 or better by APCA. It is a sequential ramp, so its lightest step may recede toward the surface: it is 1.16:1 on white. Every cell prints its count.
 
 ## Notices
 

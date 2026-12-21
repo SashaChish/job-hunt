@@ -20,7 +20,7 @@ The last command starts a local server on `http://localhost:4321` and opens the 
 |---|---|
 | Today | The inbox: every listed role without a status, newest first. Also a warning when the last run was not today or a board could not be read. |
 | Applications | Every role with a status, grouped by status. A role is flagged after seven days in one status. |
-| History | A day strip, charts per day, and what each board gave over every day. |
+| History | A month calendar of the days, charts per day, and what each board gave over every day. |
 | Search | The listed roles with filters. Typing two or more letters also searches the filtered-out roles and shows why each was dropped. |
 | `/day/YYYY-MM-DD` | The report of one day: the roles it listed, the filtered-out roles grouped by reason, and the boards. It prints from the browser with its Print button. |
 | Settings | Starts the shortlist, sets the time of the daily run, switches boards on and off, and edits what the script looks for. |

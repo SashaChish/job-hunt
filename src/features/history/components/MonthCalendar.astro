@@ -1,0 +1,323 @@
+---
+import { ROUTES } from '@/core/constants/routes';
+import { dayOfMonth, formatLongDate, formatMonth, formatShortDate } from '@/core/utils/formatDate';
+import { monthOf, shiftMonth, weeksOfMonth } from '@/features/history/utils/calendarMonth';
+import MonthPicker from './MonthPicker.astro';
+import MonthStep from './MonthStep.astro';
+
+interface Props {
+  /** The month shown, as YYYY-MM. */
+  month: string;
+  /** The date of the first report: the calendar moves between its month and the month of today. */
+  firstReport: string;
+  today: string;
+  /** The days with a report, and how many matches each has. */
+  matchesByDate: Map<string, number>;
+}
+
+const { month, firstReport, today, matchesByDate } = Astro.props;
+
+const TITLE_ID = 'history-month';
+const MONTHS_IN_YEAR = 12;
+/* The week starts on a Monday, as weeksOfMonth lays it out. */
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+const DOUBLE_LEFT = ['M7.5 3.5 4 7l3.5 3.5', 'M11.5 3.5 8 7l3.5 3.5'];
+const SINGLE_LEFT = ['M8.5 3.5 5 7l3.5 3.5'];
+const SINGLE_RIGHT = ['M5.5 3.5 9 7l-3.5 3.5'];
+const DOUBLE_RIGHT = ['M6.5 3.5 10 7l-3.5 3.5', 'M2.5 3.5 6 7l-3.5 3.5'];
+
+const UPPER_BOUNDS: [number, string][] = [
+  [2, '1'],
+  [5, '2'],
+  [9, '3'],
+  [Infinity, '4'],
+];
+
+const levelFor = (count: number): string =>
+  UPPER_BOUNDS.find(([upperBound]) => count <= upperBound)?.[1] ?? '';
+
+const unit = (count: number): string => (count === 1 ? 'match' : 'matches');
+const matchesText = (count: number): string => `${count} ${unit(count)}`;
+const dayName = (date: string): string =>
+  `${formatShortDate(date)}${date === today ? ', today' : ''}`;
+
+const firstMonth = monthOf(firstReport);
+const currentMonth = monthOf(today);
+const isTracked = (candidate: string): boolean =>
+  candidate >= firstMonth && candidate <= currentMonth;
+
+/* Why a step is off: its month lies before the first report, or after today. */
+const NOTHING_BEFORE = `No reports before ${formatMonth(firstMonth)}.`;
+const NOTHING_AFTER = `No reports after ${formatLongDate(today)}.`;
+
+const stepsBack = [
+  {
+    name: 'Previous year',
+    target: shiftMonth(month, -MONTHS_IN_YEAR),
+    paths: DOUBLE_LEFT,
+    reason: NOTHING_BEFORE,
+  },
+  {
+    name: 'Previous month',
+    target: shiftMonth(month, -1),
+    paths: SINGLE_LEFT,
+    reason: NOTHING_BEFORE,
+  },
+];
+const stepsOn = [
+  {
+    name: 'Next month',
+    target: shiftMonth(month, 1),
+    paths: SINGLE_RIGHT,
+    reason: NOTHING_AFTER,
+  },
+  {
+    name: 'Next year',
+    target: shiftMonth(month, MONTHS_IN_YEAR),
+    paths: DOUBLE_RIGHT,
+    reason: NOTHING_AFTER,
+  },
+];
+---
+
+<section class="card">
+  <div class="month-calendar-head">
+    <div class="month-calendar-steps">
+      {stepsBack.map((step) => (
+        <MonthStep {...step} isEnabled={isTracked(step.target)} />
+      ))}
+    </div>
+
+    <div class="month-calendar-picker">
+      <MonthPicker month={month} firstReport={firstReport} today={today} titleId={TITLE_ID} />
+    </div>
+
+    <div class="month-calendar-steps">
+      {stepsOn.map((step) => (
+        <MonthStep {...step} isEnabled={isTracked(step.target)} />
+      ))}
+    </div>
+  </div>
+  <p class="section-note month-calendar-note">
+    A day opens its report. The shade of a cell follows its number of matches.
+  </p>
+
+  <table class="month-calendar" aria-labelledby={TITLE_ID}>
+    <thead>
+      <tr>
+        {WEEKDAYS.map((weekday) => (
+          <th class="month-calendar-weekday" scope="col" aria-label={weekday}>
+            {weekday.slice(0, 3)}
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {weeksOfMonth(month).map((week) => (
+        <tr>
+          {week.map((date) => {
+            if (date === null) return <td class="month-calendar-cell" />;
+
+            const isToday = date === today ? '' : undefined;
+            const matches = matchesByDate.get(date);
+
+            if (matches === undefined) {
+              return (
+                <td class="month-calendar-cell">
+                  <span class="month-calendar-day">
+                    <span class="month-calendar-date" data-today={isToday}>
+                      {dayOfMonth(date)}
+                    </span>
+                  </span>
+                </td>
+              );
+            }
+
+            return (
+              <td class="month-calendar-cell">
+                <a
+                  class="month-calendar-day"
+                  data-level={levelFor(matches)}
+                  href={ROUTES.day(date)}
+                  data-tooltip={`${dayName(date)}|${matchesText(matches)}`}
+                  aria-label={`${dayName(date)}: ${matchesText(matches)}`}
+                >
+                  <span class="month-calendar-date" data-today={isToday}>
+                    {dayOfMonth(date)}
+                  </span>
+                  <span class="month-calendar-figures">
+                    <span class="month-calendar-count">{matches}</span>
+                    <span class="month-calendar-unit">{unit(matches)}</span>
+                  </span>
+                </a>
+              </td>
+            );
+          })}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</section>
+
+<style>
+  .month-calendar-head {
+    display: grid;
+    grid-template-areas: 'before picker after';
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .month-calendar-steps {
+    display: flex;
+    gap: 4px;
+  }
+
+  .month-calendar-steps:first-child {
+    grid-area: before;
+    justify-self: start;
+  }
+
+  .month-calendar-steps:last-child {
+    grid-area: after;
+    justify-self: end;
+  }
+
+  .month-calendar-picker {
+    grid-area: picker;
+    justify-self: center;
+  }
+
+  .month-calendar-note {
+    margin: 6px 0 0;
+  }
+
+  .month-calendar {
+    table-layout: fixed;
+    width: 100%;
+    margin-top: 12px;
+    border-collapse: collapse;
+  }
+
+  .month-calendar-weekday,
+  .month-calendar-cell {
+    border-top: 1px solid var(--grid);
+  }
+
+  .month-calendar-weekday + .month-calendar-weekday,
+  .month-calendar-cell + .month-calendar-cell {
+    border-left: 1px solid var(--grid);
+  }
+
+  .month-calendar-weekday {
+    padding: 6px 8px;
+    color: var(--ink-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  .month-calendar-cell {
+    vertical-align: top;
+  }
+
+  .month-calendar-day {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 80px;
+    padding: 6px 8px;
+    color: var(--ink-secondary);
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .month-calendar-date {
+    align-self: flex-start;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Today: the date in a disc of the ink, which stands out on a day without a report and on every shade. */
+  .month-calendar-date[data-today] {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin: -3px 0 0 -4px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--surface);
+    font-weight: 600;
+  }
+
+  .month-calendar-figures {
+    white-space: nowrap;
+  }
+
+  .month-calendar-count {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .month-calendar-unit {
+    margin-left: 3px;
+  }
+
+  /* More matches, a deeper shade of one hue. The count is printed, so the colour only repeats it. */
+  a.month-calendar-day {
+    background: var(--seq-fill-1);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  a.month-calendar-day[data-level='2'] {
+    background: var(--seq-fill-2);
+  }
+
+  a.month-calendar-day[data-level='3'] {
+    background: var(--seq-fill-3);
+  }
+
+  a.month-calendar-day[data-level='4'] {
+    background: var(--seq-fill-4);
+  }
+
+  a.month-calendar-day:hover {
+    box-shadow: inset 0 0 0 2px var(--axis);
+  }
+
+  @media (max-width: 600px) {
+    .month-calendar-head {
+      grid-template-areas:
+        'before after'
+        'picker picker';
+      grid-template-columns: 1fr 1fr;
+      row-gap: 10px;
+    }
+
+    .month-calendar-weekday {
+      padding: 4px;
+    }
+
+    .month-calendar-day {
+      min-height: 56px;
+      padding: 4px;
+      font-size: 11px;
+    }
+
+    .month-calendar-date[data-today] {
+      width: 20px;
+      height: 20px;
+      margin: -2px 0 0 -3px;
+    }
+
+    .month-calendar-count {
+      font-size: 13px;
+    }
+
+    .month-calendar-unit {
+      display: none;
+    }
+  }
+</style>

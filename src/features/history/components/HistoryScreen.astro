@@ -1,4 +1,5 @@
 ---
+import { MONTH_PARAMETER } from '@/core/constants/routes';
 import { buildHistory } from '@/core/domain/history';
 import { collectRoles } from '@/core/domain/roles';
 import { summarizeBoardYield } from '@/core/domain/summaries';
@@ -6,10 +7,11 @@ import { appDatabase } from '@/server/appDatabase';
 import { countRejectedByDayAndBoard, loadDayHeads } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 import { formatDayDate, todayLocalDate } from '@/core/utils/formatDate';
+import { monthToShow } from '@/features/history/utils/calendarMonth';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BoardYieldTable from './BoardYieldTable.astro';
-import DayStrip from './DayStrip.astro';
 import HistoryCharts from './HistoryCharts.astro';
+import MonthCalendar from './MonthCalendar.astro';
 
 const db = appDatabase();
 const userId = currentUserId();
@@ -18,10 +20,16 @@ const [{ days }, rejectedCounts] = await Promise.all([
   countRejectedByDayAndBoard(db, userId),
 ]);
 const roles = collectRoles(days);
-const history = buildHistory(days, rejectedCounts, todayLocalDate());
+const today = todayLocalDate();
+const history = buildHistory(days, rejectedCounts, today);
 const matchesByDate = new Map(days.map((day) => [day.date, day.matches.length]));
 const firstDate = history.dates[0];
 const hasReports = history.dates.length > 0;
+const month = monthToShow(
+  Astro.url.searchParams.get(MONTH_PARAMETER),
+  hasReports ? firstDate : today,
+  today,
+);
 const headline = `${days.length} ${days.length === 1 ? 'day' : 'days'} tracked, ${roles.length} ${roles.length === 1 ? 'role' : 'roles'} found${
   firstDate ? `, since ${formatDayDate(firstDate)}` : ''
 }.`;
@@ -34,13 +42,12 @@ const headline = `${days.length} ${days.length === 1 ? 'day' : 'days'} tracked, 
   </div>
 
   {hasReports && (
-    <section class="card">
-      <h2>Days</h2>
-      <p class="section-note">
-        Each cell opens the report of that day. Hover for the number of matches.
-      </p>
-      <DayStrip dates={history.dates} matchesByDate={matchesByDate} />
-    </section>
+    <MonthCalendar
+      month={month}
+      firstReport={firstDate}
+      today={today}
+      matchesByDate={matchesByDate}
+    />
   )}
 
   {hasReports && <HistoryCharts history={history} />}

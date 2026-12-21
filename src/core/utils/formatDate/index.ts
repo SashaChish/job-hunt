@@ -20,6 +20,10 @@ export const formatLongDate = (date: string): string =>
 export const shortMonth = (date: string): string =>
   parseDate(date).toLocaleDateString('en-GB', { month: 'short' });
 
+/** "December 2026" for a month given as YYYY-MM. */
+export const formatMonth = (month: string): string =>
+  parseDate(`${month}-01`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+
 export const dayOfMonth = (date: string): number => parseDate(date).getDate();
 
 export const todayLocalDate = (now = new Date()): string =>

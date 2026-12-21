@@ -258,7 +258,7 @@
     padding-left: 8px;
   }
 
-  /* Tooltip of charts and day cells */
+  /* Tooltip of charts, day cells and a step that is off */
   .tooltip {
     position: fixed;
     z-index: 10;
@@ -278,6 +278,17 @@
 
   .tooltip strong {
     font-weight: 650;
+  }
+
+  /* A notice in a tooltip: its sign and its sentence. */
+  .tooltip-notice {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .tooltip-notice svg {
+    flex: none;
   }
 
   @media (max-width: 600px) {

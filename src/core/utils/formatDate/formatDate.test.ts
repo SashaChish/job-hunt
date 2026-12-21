@@ -4,6 +4,7 @@ import {
   daysSince,
   formatDayDate,
   formatLongDate,
+  formatMonth,
   formatShortDate,
   formatTimeAgo,
   shortMonth,
@@ -18,6 +19,11 @@ describe('date formats', () => {
     expect(formatLongDate('2026-12-15')).toBe('15 Dec 2026');
     expect(shortMonth('2026-12-15')).toBe('Dec');
     expect(dayOfMonth('2026-12-15')).toBe(15);
+  });
+
+  it('names a month with its year', () => {
+    expect(formatMonth('2026-12')).toBe('December 2026');
+    expect(formatMonth('2027-01')).toBe('January 2027');
   });
 
   it('writes the local date in the file name format', () => {

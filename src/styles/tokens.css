@@ -64,17 +64,15 @@
   --series-1: var(--brown-450);
   --series-2: #257de0;
 
-  /* The ramp for magnitude, lowest to highest: it darkens on a light surface and lightens on a dark one. Each step names the ink that reads on it. */
-  --seq-1: var(--brown-200);
-  --seq-2: var(--brown-300);
-  --seq-3: var(--brown-500);
-  --seq-4: var(--brown-700);
+  /* The ink on a light fill and on a dark one. */
   --ink-on-light-fill: #191919;
   --ink-on-dark-fill: #ffffff;
-  --ink-on-seq-1: var(--ink-on-light-fill);
-  --ink-on-seq-2: var(--ink-on-light-fill);
-  --ink-on-seq-3: var(--ink-on-dark-fill);
-  --ink-on-seq-4: var(--ink-on-dark-fill);
+
+  /* The fill of a day of the History calendar, lowest to highest number of matches: the surface with a share of the accent. A quiet day recedes, a busy one stands out, and the ink of the page reads on every step. */
+  --seq-fill-1: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --seq-fill-2: color-mix(in srgb, var(--accent) 21%, var(--surface));
+  --seq-fill-3: color-mix(in srgb, var(--accent) 29%, var(--surface));
+  --seq-fill-4: color-mix(in srgb, var(--accent) 37%, var(--surface));
 
   /* Overlay roles: what lies over the page. */
   --scrim: rgba(0, 0, 0, 0.5);
@@ -110,15 +108,11 @@
     --hover-wash: rgba(255, 255, 255, 0.07);
     --link: var(--brown-300);
     --series-2: #338ced;
-    --seq-1: var(--brown-600);
-    --seq-2: var(--brown-500);
-    --seq-3: var(--brown-300);
-    --seq-4: var(--brown-200);
     --ink-on-light-fill: #0b0b0b;
-    --ink-on-seq-1: var(--ink-on-dark-fill);
-    --ink-on-seq-2: var(--ink-on-dark-fill);
-    --ink-on-seq-3: var(--ink-on-light-fill);
-    --ink-on-seq-4: var(--ink-on-light-fill);
+    --seq-fill-1: color-mix(in srgb, var(--accent) 20%, var(--surface));
+    --seq-fill-2: color-mix(in srgb, var(--accent) 32%, var(--surface));
+    --seq-fill-3: color-mix(in srgb, var(--accent) 45%, var(--surface));
+    --seq-fill-4: color-mix(in srgb, var(--accent) 58%, var(--surface));
     --notice-info: #6aabf1;
     --notice-success: #53c556;
     --notice-warning: var(--brown-300);

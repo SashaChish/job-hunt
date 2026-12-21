@@ -1,0 +1,46 @@
+---
+import { ROUTES } from '@/core/constants/routes';
+import { formatMonth } from '@/core/utils/formatDate';
+import '@/features/history/styles/month-step.css';
+
+interface Props {
+  /** "Previous month": what a reader of the screen hears, and the first line of the tooltip. */
+  name: string;
+  /** The month the step leads to, as YYYY-MM. */
+  target: string;
+  /** The lines of the arrow. */
+  paths: string[];
+  isEnabled: boolean;
+  /** Why the step is off, when it is. */
+  reason: string;
+}
+
+const { name, target, paths, isEnabled, reason } = Astro.props;
+const label = isEnabled ? formatMonth(target) : reason;
+---
+
+<a
+  class="month-step"
+  href={isEnabled ? ROUTES.historyMonth(target) : undefined}
+  role={isEnabled ? undefined : 'link'}
+  aria-disabled={isEnabled ? undefined : 'true'}
+  tabindex={isEnabled ? undefined : 0}
+  aria-label={`${name}: ${label}`}
+  data-tooltip={isEnabled ? undefined : `${name}|${reason}`}
+>
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 14 14"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    {paths.map((line) => (
+      <path d={line} />
+    ))}
+  </svg>
+</a>
