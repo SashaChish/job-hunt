@@ -100,8 +100,6 @@ def assess_role(source, role, config, today, unreadable_pages):
         return None, failure
     matched, missing = matching.assess_stack(details["musts"], role["title"], config)
     is_polish = matching.is_polish_text(details["ad_text"]) if details.get("ad_in_polish") is None else details["ad_in_polish"]
-    if is_polish and config.get("reject_ads_in_polish", False):
-        return None, "ad written in Polish"
     role["notes"] += details["notes"] + ["ad in Polish"] * is_polish
     role.update(contracts=details["contracts"], matched=matched, missing=missing, is_polish=is_polish)
     return role, None

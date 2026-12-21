@@ -186,11 +186,6 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
         'Title stems that name another language',
         entryList.default([]),
       ),
-      checkboxField(
-        'reject_ads_in_polish',
-        'Reject an ad that is written in Polish',
-        z.boolean().default(false),
-      ),
     ],
   }),
   toRuleSection({

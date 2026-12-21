@@ -113,7 +113,6 @@ export const makeScriptConfig = (
   accepted_languages: ['en', 'uk', 'ua', 'ru'],
   other_language_names: ['polish', 'german'],
   other_language_title_stems: ['niemieck', 'francusk'],
-  reject_ads_in_polish: true,
   salary_min_monthly: 14000,
   min_listings_expected: { 'No Fluff Jobs': 10 },
   mid_level_without_salary: true,

@@ -745,20 +745,6 @@ def expected_technologies(data):
     return [item["name"] for item in (data.get("technologies") or {}).get("expected") or [] if isinstance(item, dict) and item.get("name")]
 
 
-def polish_ad_details(role):
-    """What a Polish-language ad needs: its listing is enough, so no job page is opened for it."""
-    text = role.get("ad_text") or ""
-    return {
-        "musts": role["musts"],
-        "requirement_text": text,
-        "ad_text": text,
-        "contracts": role["contracts"],
-        "languages": [],
-        "notes": [],
-        "ad_in_polish": True,
-    }
-
-
 PRACUJ_LEVELS = {"senior": "Senior", "mid": "Mid", "junior": "Junior", "ekspert": "Expert", "kierownik": "Lead"}
 PRACUJ_CONTRACTS = {"kontrakt b2b": "B2B", "umowa o pracę": "UoP", "umowa zlecenie": "Zlecenie", "umowa o dzieło": "Dzieło"}
 PRACUJ_PERIODS = {"godz": "h", "h": "h", "mies": "mo", "mc": "mo", "dzi": "day", "rok": "yr"}
@@ -834,7 +820,7 @@ def pracuj_role(offer, config):
         detail_ref=here.get("offerAbsoluteUri"),
         musts=[],
     )
-    role.update(posted_on=iso_date(offer.get("initialPublicated")), closes_on=iso_date(offer.get("expirationDate")), ad_text=offer.get("jobDescription") or "")
+    role.update(posted_on=iso_date(offer.get("initialPublicated")), closes_on=iso_date(offer.get("expirationDate")))
     return role
 
 
@@ -863,8 +849,6 @@ def pracuj_listings(config, is_first_run):
 
 def pracuj_enrich(role, config):
     """Return a Pracuj.pl job page's data: the whole ad and the technologies it expects."""
-    if config.get("reject_ads_in_polish") and matching.is_polish_text(role["ad_text"]):
-        return polish_ad_details(role)
     data = embedded_dict(next_page_props(fetch_text(role["detail_ref"]), "Pracuj.pl job"), "textSections")
     if data is None:
         raise ValueError("Pracuj.pl job page has no ad text")
@@ -927,7 +911,7 @@ def protocol_role(offer, config):
         detail_ref=offer["offerUrlName"],
         musts=offer.get("technologies") or [],
     )
-    role.update(posted_on=iso_date(offer.get("publicationDateUtc")), ad_language=offer.get("language"))
+    role["posted_on"] = iso_date(offer.get("publicationDateUtc"))
     return role
 
 
@@ -960,8 +944,6 @@ def protocol_listings(config, is_first_run):
 
 def protocol_enrich(role, config):
     """Return a theprotocol.it job page's data: the whole ad, the expected technologies and the closing date."""
-    if role.get("ad_language") == "pl" and config.get("reject_ads_in_polish"):
-        return polish_ad_details(role)
     offer = next_page_props(fetch_text(config["theprotocol"]["job_url_format"].format(slug=role["detail_ref"])), "theprotocol.it job").get("offer")
     if not isinstance(offer, dict):
         raise ValueError("theprotocol.it job page has no ad")

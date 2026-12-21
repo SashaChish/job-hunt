@@ -104,16 +104,13 @@ describe('the search rules', () => {
     ).toBe(true);
   });
 
-  it('shows the fallback of the script for keys that were never set', async () => {
+  it('shows the fallback of the script for a key that was never set', async () => {
     await emptyTables(database.pool);
-    await storeConfig(
-      makeScriptConfig({ other_language_title_stems: undefined, reject_ads_in_polish: undefined }),
-    );
+    await storeConfig(makeScriptConfig({ other_language_title_stems: undefined }));
 
     expect((await sectionOf('language'))?.problem).toBeNull();
     expect((await sectionOf('language'))?.values).toMatchObject({
       other_language_title_stems: [],
-      reject_ads_in_polish: false,
     });
   });
 
