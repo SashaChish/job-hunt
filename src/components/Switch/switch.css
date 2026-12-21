@@ -1,0 +1,56 @@
+/* The knob moves and the track fills when the switch is on, so the state never rests on color alone. */
+.switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  padding: 2px;
+  border: 1px solid var(--axis);
+  border-radius: 999px;
+  background: var(--page);
+  cursor: pointer;
+  transition:
+    background-color var(--frame-duration) var(--frame-easing),
+    border-color var(--frame-duration) var(--frame-easing);
+}
+
+/* The switch is 36 by 20, which is small for a thumb: its target reaches further than it looks. */
+.switch::before {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
+
+.switch:hover:not(:disabled) {
+  border-color: var(--ink-secondary);
+}
+
+.switch[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.switch[aria-checked='true']:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.switch:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.switch-knob {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink-secondary);
+  transition: transform var(--frame-duration) var(--frame-easing);
+}
+
+.switch[aria-checked='true'] .switch-knob {
+  background: var(--ink-on-dark-fill);
+  transform: translateX(16px);
+}

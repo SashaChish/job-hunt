@@ -1,0 +1,10 @@
+---
+import { z } from 'zod';
+import SettingsScreen from '@/features/settings';
+import { SECTION_IDS } from '@/core/schemas/ruleSections';
+
+const section = z.enum(SECTION_IDS).safeParse(Astro.params.section);
+if (!section.success) return Astro.rewrite('/404');
+---
+
+<SettingsScreen tab="general" sectionId={section.data} />

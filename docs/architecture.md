@@ -12,7 +12,7 @@ How the dashboard is built: where code and data live, how a page is put together
   - `constants/`: statuses, boards, schedule, follow-up limit, limits, routes.
   - `domain/`: rules and calculations on the data: roles, history, the folding of a day (dayReport), board yield, rejection groups, follow-up dates, the state of the latest run, and when a scheduled crawl is due (scheduleRule).
   - `hooks/`: useApplications, which edits statuses and notes and saves every change.
-  - `schemas/`: Zod schemas of a day report and of a day without its filtered-out roles (`DayHead`), the status, the status request, the run records, the two calls of a crawl (crawlSchema), the answer of the search of filtered-out roles (droppedSearchSchema) and the editable keys of the search rules (ruleSections). Types are derived from them.
+  - `schemas/`: Zod schemas of a day report and of a day without its filtered-out roles (`DayHead`), the status, the status request, the run records, the two calls of a crawl (crawlSchema), the answer of the search of filtered-out roles (droppedSearchSchema) and the editable keys of the search rules: ruleSections for the general sections, and boards for the settings of each board, which are a rule section with an on/off state. Types are derived from them.
   - `requests/`: every call the browser makes to src/pages/api: saveStatus, saveRuleSection, saveSchedule, runJob and searchDropped, and request, the fetch client they share. It is the one shared folder for them, even for a call that only one page uses.
   - `state/`: the zustand store that several pages share, in slices. The store is useAppStore in index.ts; createAppStore.ts builds it, snackbarSlice.ts holds the notice and its actions, and snackbarStorage.ts is what goes to session storage and comes back.
   - `utils/`: formatting, search, chart axes, errors, and the preference of the side panel (navPreference).
@@ -23,14 +23,14 @@ How the dashboard is built: where code and data live, how a page is put together
 - `src/test/`: dayFixture.ts, shared test data, and testDatabase.ts, the database of a test file. Only *.test.ts files import from it.
 - `tools/`: check-code-quality-setup.sh.
 - `src/middleware.ts`: renders each page to its end, and answers a database that cannot be used.
-- `src/components/`: one folder per component. General UI controls: Button, Checkbox, TextField, NumberField, PillInput, StatusSelect, SortHeader, PillLink, ErrorNotice, SaveMessage, Snackbar. UI used by more than one page: MatchCard, JobLinks (the one link list, used by MatchCard and by the Search and Applications tables). The navigation of every page: SideNav.
+- `src/components/`: one folder per component. General UI controls: Button, Checkbox, Switch, TextField, NumberField, PillInput, StatusSelect, SortHeader, PillLink, ErrorNotice, SaveMessage, Snackbar. UI used by more than one page: MatchCard, JobLinks (the one link list, used by MatchCard and by the Search and Applications tables). The navigation of every page: SideNav.
     - PillInput edits a list of short entries as pills: click one to edit it, its cross removes it, and the field at the end adds one (Enter, a comma, or a pasted list).
 - `src/features/`: one folder per page: today, applications, history, search, day, settings. Each holds an index.ts and, as far as the page needs them, the folders components, hooks, utils and styles (hooks and utils hold one folder per module), and the files types.ts and constants.ts.
 - `src/layouts/`: BaseLayout.astro, the head and the page frame, which places the navigation and the snackbar on every page, and tooltip.ts, the one page script.
 - `src/pages/`: the routes.
   - `index.astro`, `applications.astro`, `history.astro` and `search.astro`: Today, Applications, History and Search. A page file renders the screen of its feature.
   - `day/[date].astro`: the day page.
-  - `settings/index.astro` and `settings/[tab].astro`: the tabs of the Settings page. index.astro is the Run tab at /settings; [tab].astro is one rule section each.
+  - `settings/index.astro`: the Run tab at /settings. `settings/boards/` and `settings/general/`: the Boards and General tabs, with the list of the tab in index.astro and one board or one section each in `[board].astro` and `[section].astro`.
   - `api/status.ts`: the POST endpoint that saves one status change. `api/settings.ts`, `run.ts`, `run-status.ts` and `schedule.ts`: the endpoints of the Settings page.
   - `api/crawl/start.ts` and `api/crawl/result.ts`: what the script calls.
 - `src/styles/global.css`: styles shared by several components: the page frame, cards, notices, tables and form controls. It sits in two cascade layers, base for the elements and shared for the classes, so the stylesheet of a component or a page always wins over it. CSS Modules and Tailwind were weighed and not adopted: plans/research/styling.md. `src/styles/tokens.css`: the theme.
@@ -52,7 +52,8 @@ A page file in src/pages is a route and nothing more: it renders the screen of i
 | ApplicationsBoard | ApplicationsScreen.astro | the roles with a status, grouped by status |
 | SearchBoard | SearchScreen.astro | the filters, the sorting and the rows |
 | RunControl, ScheduleControl | SettingsScreen.astro, on the Run tab | starting a run, and the daily schedule |
-| RuleSectionCard | SettingsScreen.astro, on a rule tab | the form of one section |
+| BoardsPanel | SettingsScreen.astro, on the Boards tab | the list of the boards, each with a switch that saves at once, and the settings of the open board |
+| RuleSectionCard | SettingsScreen.astro on the General tab, and BoardsPanel | the form of one section or of one board |
 
 - Every page is rendered on request and reads the database on every request, so a new day shows up without a build or a restart.
 - A screen takes the pool from appDatabase() and the person from currentUserId(), and passes both to the store functions. A test calls the same store functions with a database of its own.
@@ -116,7 +117,7 @@ What a change to the data must keep is in .claude/rules/data.md.
 
 ### The rule keys of the search rules
 
-The keys the Settings page may edit are declared once, in RULE_SECTIONS in src/core/schemas/ruleSections/, and the page, the store and the endpoint are built from that list. The rest of the rules is left to the script and to the database.
+The keys the Settings page may edit are declared once: the general sections in RULE_SECTIONS in src/core/schemas/ruleSections/, and the settings of each board in src/core/schemas/boards/, where a board is a rule section with an on/off state. The page, the store and the endpoint are built from those lists. The rest of the rules is left to the script and to the database.
 
 ## How a crawl runs
 
@@ -132,7 +133,7 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 | Method and path | Body | Answers | Refuses |
 |---|---|---|---|
 | POST /api/status | key, status (null clears it) and an optional note | the stored entry, or null | 400 for a body over 2000 characters, a key with unexpected characters, a status outside the list, or a role that is not in the history |
-| POST /api/settings | section and values | the stored values | 400 for a body over 20,000 characters, an unknown section, and values outside the schema, with the first problem as the message |
+| POST /api/settings | section, the id of the boards' switch, of a board or of a general section, and values | the stored values | 400 for a body over 20,000 characters, an unknown section, and values outside the schema, with the first problem as the message |
 | POST /api/run | none that is read | the run status | 409 while a run is active; 500 with the reason when the script ended at once or the dashboard has no crawl token |
 | GET /api/run-status | none | the latest crawls and the state of the newest one | nothing; it changes nothing |
 | POST /api/schedule | isEnabled and time as HH:MM | the schedule, with its time zone | 400 for a body over 200 characters or a time that is not HH:MM |

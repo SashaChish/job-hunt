@@ -1,0 +1,9 @@
+---
+import { boardOf } from '@/core/schemas/boards';
+import SettingsScreen from '@/features/settings';
+
+const board = boardOf(Astro.params.board ?? '');
+if (board === undefined) return Astro.rewrite('/404');
+---
+
+<SettingsScreen tab="boards" boardKey={board.key} />

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_NAMES } from '@/core/constants/boards';
-import { makeScriptConfig } from '@/test/dayFixture';
-import { valueAt } from '@/server/db/settings';
 import { describeIssue } from '@/core/utils/errors';
+import { valueAt } from '@/server/db/settings';
+import { makeScriptConfig } from '@/test/dayFixture';
 import { RULE_SECTIONS, SECTION_IDS, settingsChangeSchema, type SectionId } from './index';
 
 const section = (sectionId: SectionId) => {
@@ -24,16 +23,9 @@ const problemOf = (sectionId: SectionId, values: Record<string, unknown>): strin
   return parsed.success ? '' : describeIssue(parsed.error);
 };
 
-const TERMS = {
-  'nofluffjobs.categories': ['frontend'],
-  'justjoin.categories': ['javascript'],
-  'solidjobs.category': 'Developer',
-  'bulldogjob.levels': ['senior'],
-  'pracuj.keywords': ['frontend'],
-  'theprotocol.keywords': ['frontend'],
-  'luxoft.keywords': ['React'],
+const TITLES = {
   required_title_words_any: ['frontend'],
-  excluded_title_words: [],
+  excluded_title_words: ['intern'],
 };
 
 const SALARY = { salary_min_monthly: 14000, mid_level_without_salary: false };
@@ -47,15 +39,18 @@ describe('rule sections', () => {
 
   it('accepts every section of a complete config, which catches a misspelled path', () => {
     const config = makeScriptConfig();
-    for (const { id } of RULE_SECTIONS) {
+    for (const id of SECTION_IDS) {
       expect(parsedValuesOf(config, id).success, id).toBe(true);
     }
   });
 
   it('holds only the edited keys of the section', () => {
-    const terms = parsedValuesOf(makeScriptConfig(), 'search-terms');
-    expect(terms.success && terms.data['nofluffjobs.categories']).toEqual(['frontend']);
-    expect(terms.success && Object.keys(terms.data)).toEqual(Object.keys(TERMS));
+    const titles = parsedValuesOf(makeScriptConfig(), 'titles');
+    expect(titles.success && titles.data['required_title_words_any']).toEqual([
+      'frontend',
+      'react',
+    ]);
+    expect(titles.success && Object.keys(titles.data)).toEqual(Object.keys(TITLES));
   });
 
   it('trims entries and drops the empty ones', () => {
@@ -73,18 +68,15 @@ describe('rule sections', () => {
     expect(problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: [] })).toBe(
       'hybrid_cities: Add at least one entry.',
     );
-    expect(problemOf('search-terms', { ...TERMS, 'nofluffjobs.categories': [' '] })).toBe(
-      'nofluffjobs.categories: Add at least one entry.',
+    expect(problemOf('titles', { ...TITLES, required_title_words_any: [' '] })).toBe(
+      'required_title_words_any: Add at least one entry.',
     );
-    expect(problemOf('search-terms', { ...TERMS, excluded_title_words: [] })).toBe('');
+    expect(problemOf('titles', { ...TITLES, excluded_title_words: [] })).toBe('');
   });
 
   it('refuses an entry that is empty or too long', () => {
-    expect(problemOf('search-terms', { ...TERMS, excluded_title_words: ['x'.repeat(101)] })).toBe(
+    expect(problemOf('titles', { ...TITLES, excluded_title_words: ['x'.repeat(101)] })).toBe(
       'excluded_title_words.0: An entry has at most 100 characters.',
-    );
-    expect(problemOf('search-terms', { ...TERMS, 'solidjobs.category': '  ' })).toBe(
-      'solidjobs.category: An entry cannot be empty.',
     );
   });
 
@@ -127,26 +119,20 @@ describe('rule sections', () => {
     expect(problemOf('seniority', { ...seniority, required_years_max: 6 })).toBe('');
   });
 
-  it('refuses a board the script does not know, and switching every board off', () => {
-    expect(problemOf('boards', { disabled_boards: ['LinkedIn'] })).not.toBe('');
-    expect(problemOf('boards', { disabled_boards: [...BOARD_NAMES] })).toBe(
-      'disabled_boards: Keep at least one board on.',
-    );
-    expect(problemOf('boards', { disabled_boards: [BOARD_NAMES[0]] })).toBe('');
-  });
-
   it('gives the keys the script reads with a fallback the fallback of the script', () => {
     expect(section('salary').valuesSchema.parse({ salary_min_monthly: 14000 })).toEqual({
       salary_min_monthly: 14000,
       mid_level_without_salary: false,
     });
     expect(section('freshness').valuesSchema.parse({})).toEqual({ max_posting_age_days: 0 });
-    expect(section('boards').valuesSchema.parse({})).toEqual({ disabled_boards: [] });
   });
 
-  it('accepts a change for a known section only', () => {
+  it('accepts a change that names a section and holds its values', () => {
     expect(settingsChangeSchema.safeParse({ section: 'salary', values: {} }).success).toBe(true);
-    expect(settingsChangeSchema.safeParse({ section: 'holidays', values: {} }).success).toBe(false);
+    expect(settingsChangeSchema.safeParse({ section: 'nofluffjobs', values: {} }).success).toBe(
+      true,
+    );
+    expect(settingsChangeSchema.safeParse({ section: '', values: {} }).success).toBe(false);
     expect(settingsChangeSchema.safeParse({ section: 'salary' }).success).toBe(false);
     expect(settingsChangeSchema.safeParse({ section: 'salary', values: [] }).success).toBe(false);
   });

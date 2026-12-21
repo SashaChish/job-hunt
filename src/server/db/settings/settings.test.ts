@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { BOARDS, ruleSectionOf } from '@/core/schemas/boards';
+import { RULE_SECTIONS, type RuleSection } from '@/core/schemas/ruleSections';
 import { makeScriptConfig } from '@/test/dayFixture';
-import { RULE_SECTIONS, type RuleSection, type SectionId } from '@/core/schemas/ruleSections';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from '@/server/db/users';
 import { readRules, valueAt, withValueAt, writeRuleSection, type SectionSnapshot } from './index';
 
 const database = ownTestDatabase();
 
-const section = (id: SectionId): RuleSection => {
-  const found = RULE_SECTIONS.find(({ id: sectionId }) => sectionId === id);
+const section = (id: string): RuleSection => {
+  const found = ruleSectionOf(id);
   if (!found) throw new Error(`There is no section ${id}.`);
   return found;
 };
 
-const sectionOf = async (id: SectionId): Promise<SectionSnapshot | undefined> =>
+const sectionOf = async (id: string): Promise<SectionSnapshot | undefined> =>
   (await readRules(database.pool, OWNER_ID)).sections.find(({ id: sectionId }) => sectionId === id);
 
 /** Stores the rules as rows of the settings table: one row per top-level key. */
@@ -43,13 +44,8 @@ describe('the search rules', () => {
 
     expect(sections.map(({ id }) => id)).toEqual([
       'boards',
-      'search-terms',
-      'location',
-      'salary',
-      'seniority',
-      'language',
-      'cv-match',
-      'freshness',
+      ...BOARDS.map(({ key }) => key),
+      ...RULE_SECTIONS.map(({ id }) => id),
     ]);
     expect(sections.find(({ id }) => id === 'location')).toEqual({
       id: 'location',
@@ -61,6 +57,16 @@ describe('the search rules', () => {
       values: { disabled_boards: [] },
       problem: null,
     });
+    expect(sections.find(({ id }) => id === 'nofluffjobs')).toEqual({
+      id: 'nofluffjobs',
+      values: {},
+      problem: 'nofluffjobs.categories: This setting has not been set.',
+    });
+    expect(sections.find(({ id }) => id === 'onlyfrontendjobs')).toEqual({
+      id: 'onlyfrontendjobs',
+      values: {},
+      problem: null,
+    });
   });
 
   it('reads every section of stored rules without a problem', async () => {
@@ -69,22 +75,15 @@ describe('the search rules', () => {
 
     const { sections } = await readRules(database.pool, OWNER_ID);
 
-    expect(sections.map(({ problem }) => problem)).toEqual([
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
-    ]);
+    expect(sections.map(({ problem }) => problem)).toEqual(sections.map(() => null));
     expect(sections.find(({ id }) => id === 'salary')?.values).toEqual({
       salary_min_monthly: 14000,
       mid_level_without_salary: true,
     });
-    expect(sections.find(({ id }) => id === 'search-terms')?.values).toMatchObject({
+    expect(sections.find(({ id }) => id === 'nofluffjobs')?.values).toEqual({
       'nofluffjobs.categories': ['frontend'],
+    });
+    expect(sections.find(({ id }) => id === 'solidjobs')?.values).toEqual({
       'solidjobs.category': 'Developer',
     });
   });
@@ -123,18 +122,21 @@ describe('the search rules', () => {
     const config = makeScriptConfig();
     await storeConfig(config);
 
-    await writeRuleSection(database.pool, OWNER_ID, section('search-terms'), {
+    await writeRuleSection(database.pool, OWNER_ID, section('nofluffjobs'), {
       'nofluffjobs.categories': ['frontend', 'react'],
-      'justjoin.categories': ['javascript'],
+    });
+    await writeRuleSection(database.pool, OWNER_ID, section('justjoin'), {
+      'justjoin.categories': ['javascript', 'typescript'],
     });
 
     const stored = await storedRules();
     expect(valueAt(stored, ['nofluffjobs', 'categories'])).toEqual(['frontend', 'react']);
-    expect(valueAt(stored, ['justjoin', 'categories'])).toEqual(['javascript']);
+    expect(valueAt(stored, ['justjoin', 'categories'])).toEqual(['javascript', 'typescript']);
     expect(valueAt(stored, ['nofluffjobs', 'search_url'])).toBe(
       valueAt(config, ['nofluffjobs', 'search_url']),
     );
     expect(valueAt(stored, ['nofluffjobs', 'max_result_pages'])).toBe(5);
+    expect(valueAt(stored, ['justjoin', 'lookback_days'])).toBe(10);
     expect(valueAt(stored, ['solidjobs'])).toEqual(config.solidjobs);
     expect(valueAt(stored, ['luxoft'])).toEqual(config.luxoft);
     expect(valueAt(stored, ['career_pages'])).toEqual(config.career_pages);
@@ -171,7 +173,7 @@ describe('the search rules', () => {
     await emptyTables(database.pool);
     await storeConfig(makeScriptConfig({ luxoft: undefined }));
 
-    await writeRuleSection(database.pool, OWNER_ID, section('search-terms'), {
+    await writeRuleSection(database.pool, OWNER_ID, section('luxoft'), {
       'luxoft.keywords': ['React'],
     });
 

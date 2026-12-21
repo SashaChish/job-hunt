@@ -35,7 +35,7 @@ The shortlist is started by the dashboard and reports back to it, so it cannot b
 
 ## What the script looks for
 
-The search rules are kept in the database, and the Settings page edits the ones that change the results: search terms, location, salary, seniority, languages, CV match and how old a posting may be.
+The search rules are kept in the database, and the Settings page edits the ones that change the results. The Boards tab decides which boards are read and what each is asked for. The General tab edits titles, location, salary, seniority, languages, CV match and how old a posting may be.
 
 ## Where the data comes from
 

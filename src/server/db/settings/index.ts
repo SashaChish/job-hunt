@@ -1,11 +1,7 @@
 import { z } from 'zod';
 import type { Pool } from 'pg';
-import {
-  RULE_SECTIONS,
-  type RuleSection,
-  type SectionId,
-  type SectionValues,
-} from '@/core/schemas/ruleSections';
+import { EDITABLE_SECTIONS } from '@/core/schemas/boards';
+import type { RuleSection, SectionValues } from '@/core/schemas/ruleSections';
 import { uniqueSorted } from '@/core/utils/formatDate';
 import { describeIssue } from '@/core/utils/errors';
 import { inTransaction, type Queryable } from '@/server/db/database';
@@ -25,7 +21,8 @@ export const withValueAt = (object: unknown, path: readonly string[], value: unk
 };
 
 export interface SectionSnapshot {
-  readonly id: SectionId;
+  /** The id of the section: "boards" for the switch, the key of a board, or the id of a general section. */
+  readonly id: string;
   /** The section's values as they are stored, with their defaults applied; empty when they are not in the expected shape. */
   readonly values: SectionValues;
   /** Null unless the values are not in the expected shape. The section cannot be edited until they are. */
@@ -33,7 +30,7 @@ export interface SectionSnapshot {
 }
 
 export interface Rules {
-  /** One per section, in the order of RULE_SECTIONS. */
+  /** One per section the Settings page edits: the boards' switch, each board, then the general sections. */
   readonly sections: readonly SectionSnapshot[];
 }
 
@@ -60,7 +57,7 @@ export const readRules = async (db: Queryable, userId: string): Promise<Rules> =
       .parse(rows)
       .map(({ key, value }): [string, unknown] => [key, value]),
   );
-  return { sections: RULE_SECTIONS.map((section) => readSection(stored, section)) };
+  return { sections: EDITABLE_SECTIONS.map((section) => readSection(stored, section)) };
 };
 
 /**

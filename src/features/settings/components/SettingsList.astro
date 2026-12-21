@@ -1,0 +1,29 @@
+---
+import { ROUTES } from '@/core/constants/routes';
+import '@/features/settings/styles/settings-list.css';
+
+interface Props {
+  /** The sections of the list: the address of each is made from its id. */
+  items: readonly { readonly id: string; readonly title: string; readonly note: string }[];
+  selectedId: string;
+  /** Whether the address of the page names the open section. Without it the first one is open, as on /settings/general. */
+  isItemAddress: boolean;
+}
+
+const { items, selectedId, isItemAddress } = Astro.props;
+---
+
+<ul class="settings-list">
+  {items.map(({ id, title, note }) => (
+    <li>
+      <a
+        class="settings-list-link"
+        href={ROUTES.settingsSection(id)}
+        aria-current={id === selectedId ? (isItemAddress ? 'page' : 'true') : undefined}
+      >
+        <span class="settings-list-title">{title}</span>
+        <span class="settings-list-note">{note}</span>
+      </a>
+    </li>
+  ))}
+</ul>

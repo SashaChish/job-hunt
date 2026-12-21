@@ -1,11 +1,13 @@
 import { z } from 'zod';
-import { BOARD_NAMES } from '@/core/constants/boards';
 import { MAX_RULE_ENTRY_LENGTH } from '@/core/constants/limits';
-import { toNumber, toStringList } from '@/core/utils/fieldValues';
+import { toNumber } from '@/core/utils/fieldValues';
 
+/**
+ * The general sections of the search rules: what the shortlist looks for in a role, wherever the role was found. The
+ * settings of one board are declared in src/core/schemas/boards/. Each section is one form of the General tab.
+ */
 export const SECTION_IDS = [
-  'boards',
-  'search-terms',
+  'titles',
   'location',
   'salary',
   'seniority',
@@ -18,7 +20,7 @@ export type SectionId = (typeof SECTION_IDS)[number];
 /** A section's values keyed by field id. Zod checks them, so the type stays open. */
 export type SectionValues = Record<string, unknown>;
 
-export type FieldKind = 'stringList' | 'text' | 'number' | 'checkbox' | 'boards';
+export type FieldKind = 'stringList' | 'text' | 'number' | 'checkbox';
 
 export interface RuleField {
   /** The key of the section's values, and the path into the search rules: "hybrid_cities" or "nofluffjobs.categories". */
@@ -29,12 +31,27 @@ export interface RuleField {
 }
 
 export interface RuleSection {
-  readonly id: SectionId;
+  /** The id of the section: that of a general section, or the key of a board. */
+  readonly id: string;
   readonly title: string;
   readonly note: string;
   readonly fields: readonly RuleField[];
   /** Every field of the section, checked together. */
   readonly valuesSchema: z.ZodType<SectionValues>;
+}
+
+export interface SectionRule {
+  readonly isValid: (values: SectionValues) => boolean;
+  readonly message: string;
+  readonly path: string;
+}
+
+export interface SectionOptions {
+  readonly id: string;
+  readonly title: string;
+  readonly note: string;
+  readonly fields: readonly RuleField[];
+  readonly rule?: SectionRule;
 }
 
 const entry = z
@@ -62,45 +79,29 @@ const wholeNumber = z
   .int('Enter a whole number.')
   .nonnegative('Enter 0 or more.');
 
-const listField = (
+export const listField = (
   id: string,
   label: string,
   schema: z.ZodType = requiredEntryList,
 ): RuleField => ({ id, label, kind: 'stringList', schema });
-const textField = (id: string, label: string): RuleField => ({
+export const textField = (id: string, label: string): RuleField => ({
   id,
   label,
   kind: 'text',
   schema: entry,
 });
-const numberField = (id: string, label: string, schema: z.ZodType = wholeNumber): RuleField => ({
-  id,
-  label,
-  kind: 'number',
-  schema,
-});
-const checkboxField = (id: string, label: string, schema: z.ZodType = z.boolean()): RuleField => ({
-  id,
-  label,
-  kind: 'checkbox',
-  schema,
-});
+export const numberField = (
+  id: string,
+  label: string,
+  schema: z.ZodType = wholeNumber,
+): RuleField => ({ id, label, kind: 'number', schema });
+export const checkboxField = (
+  id: string,
+  label: string,
+  schema: z.ZodType = z.boolean(),
+): RuleField => ({ id, label, kind: 'checkbox', schema });
 
-interface SectionRule {
-  readonly isValid: (values: SectionValues) => boolean;
-  readonly message: string;
-  readonly path: string;
-}
-
-interface SectionOptions {
-  readonly id: SectionId;
-  readonly title: string;
-  readonly note: string;
-  readonly fields: readonly RuleField[];
-  readonly rule?: SectionRule;
-}
-
-const toRuleSection = ({ fields, rule, ...section }: SectionOptions): RuleSection => {
+export const toRuleSection = ({ fields, rule, ...section }: SectionOptions): RuleSection => {
   const shape = Object.fromEntries(
     fields.map((field): [string, z.ZodType] => [field.id, field.schema]),
   );
@@ -115,41 +116,16 @@ const toRuleSection = ({ fields, rule, ...section }: SectionOptions): RuleSectio
 };
 
 /**
- * The keys of the search rules the Settings page edits, in the order of the page. The page, the store and the
- * endpoint are all built from this list. A key the script reads with a fallback takes the script's own fallback as its
- * default, so rules that lack the key still read.
+ * The general sections of the search rules the Settings page edits, in the order of the General tab. The page, the store
+ * and the endpoint are built from this list and from the boards in src/core/schemas/boards/. A key the script reads with
+ * a fallback takes the script's own fallback as its default, so rules that lack the key still read.
  */
 export const RULE_SECTIONS: readonly RuleSection[] = [
   toRuleSection({
-    id: 'boards',
-    title: 'Boards',
-    note: 'A board that is switched off is not read at the next run.',
+    id: 'titles',
+    title: 'Titles',
+    note: 'Which job titles count.',
     fields: [
-      {
-        id: 'disabled_boards',
-        label: 'Boards to read',
-        kind: 'boards',
-        schema: z.array(z.enum(BOARD_NAMES)).default([]),
-      },
-    ],
-    rule: {
-      isValid: (values) => toStringList(values['disabled_boards']).length < BOARD_NAMES.length,
-      message: 'Keep at least one board on.',
-      path: 'disabled_boards',
-    },
-  }),
-  toRuleSection({
-    id: 'search-terms',
-    title: 'Search terms',
-    note: 'What each board is asked for, and which titles count.',
-    fields: [
-      listField('nofluffjobs.categories', 'No Fluff Jobs categories'),
-      listField('justjoin.categories', 'JustJoin.it categories'),
-      textField('solidjobs.category', 'SolidJobs category'),
-      listField('bulldogjob.levels', 'Bulldogjob levels'),
-      listField('pracuj.keywords', 'Pracuj.pl keywords'),
-      listField('theprotocol.keywords', 'theprotocol.it keywords'),
-      listField('luxoft.keywords', 'Luxoft keywords'),
       listField('required_title_words_any', 'A title must contain one of these words'),
       listField('excluded_title_words', 'A title must not contain any of these words', entryList),
     ],
@@ -244,7 +220,8 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
 ];
 
 export const settingsChangeSchema = z.object({
-  section: z.enum(SECTION_IDS),
+  /** The id of a section the page edits: the boards' switch, a board, or a general section. */
+  section: z.string().min(1),
   values: z.record(z.string(), z.unknown()),
 });
 export type SettingsChange = z.infer<typeof settingsChangeSchema>;

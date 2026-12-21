@@ -1,4 +1,3 @@
-import type { SectionId } from '@/core/schemas/ruleSections';
 import type { RunOutcome } from '@/core/schemas/runSchema';
 
 export const RUN_OUTCOME_LABELS: Record<RunOutcome, string> = {
@@ -8,6 +7,8 @@ export const RUN_OUTCOME_LABELS: Record<RunOutcome, string> = {
   interrupted: 'Did not finish',
 };
 
-/** The tab of the Settings page that is not a rule section: the run and its schedule. It lives at /settings. */
-export const RUN_TAB = 'run' as const;
-export type SettingsTab = typeof RUN_TAB | SectionId;
+/** The tabs of the Settings page. Run lives at /settings; Boards and General name a folder of addresses under it. */
+export type SettingsTab = 'run' | 'boards' | 'general';
+
+/** Which of the two panes of a tab a phone shows: the list, or the form of the item chosen in it. */
+export type SettingsView = 'list' | 'detail';

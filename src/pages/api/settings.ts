@@ -1,13 +1,14 @@
 import type { APIRoute } from 'astro';
 import { jsonResponse, readJsonBody } from '@/server/http';
 import { MAX_SETTINGS_REQUEST_LENGTH } from '@/core/constants/limits';
-import { RULE_SECTIONS, settingsChangeSchema } from '@/core/schemas/ruleSections';
+import { ruleSectionOf } from '@/core/schemas/boards';
+import { settingsChangeSchema } from '@/core/schemas/ruleSections';
 import { appDatabase } from '@/server/appDatabase';
 import { describeIssue } from '@/core/utils/errors';
 import { writeRuleSection } from '@/server/db/settings';
 import { currentUserId } from '@/server/db/users';
 
-/** Saves one section of what find_jobs.py looks for. Every other key of the rules is left as it is. */
+/** Saves one section of what find_jobs.py looks for: the boards' switch, a board, or a general section. Every other key of the rules is left as it is. */
 export const POST: APIRoute = async ({ request }) => {
   const parsedChange = settingsChangeSchema.safeParse(
     await readJsonBody(request, MAX_SETTINGS_REQUEST_LENGTH),
@@ -15,8 +16,9 @@ export const POST: APIRoute = async ({ request }) => {
   if (!parsedChange.success)
     return jsonResponse({ message: 'The body is not a settings change.' }, 400);
   const { section, values } = parsedChange.data;
-  const rule = RULE_SECTIONS.find(({ id }) => id === section);
-  if (!rule) return jsonResponse({ message: 'There is no settings section with this id.' }, 400);
+  const rule = ruleSectionOf(section);
+  if (rule === undefined)
+    return jsonResponse({ message: 'There is no settings section with this id.' }, 400);
 
   const parsedValues = rule.valuesSchema.safeParse(values);
   if (!parsedValues.success)

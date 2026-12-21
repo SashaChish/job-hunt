@@ -3,26 +3,32 @@ import { Button } from '@/components/Button/Button';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
 import { saveRuleSection } from '@/core/requests/saveRuleSection';
-import type { SectionId, SectionValues } from '@/core/schemas/ruleSections';
-import { describeError, describeIssue } from '@/core/utils/errors';
+import { ruleSectionOf } from '@/core/schemas/boards';
+import type { SectionValues } from '@/core/schemas/ruleSections';
 import { useAppStore } from '@/core/state';
+import { describeError, describeIssue } from '@/core/utils/errors';
 import { useUnsavedChangesGuard } from '@/features/settings/hooks/useUnsavedChangesGuard';
-import { ruleSectionOf } from '@/features/settings/utils/ruleSectionOf';
 import { RuleFieldInput } from './RuleFieldInput';
 import '@/features/settings/styles/settings-board.css';
 
 interface RuleSectionCardProps {
   /** The id of the section, not the section itself: an island receives its props as JSON, which does not carry a Zod schema. */
-  sectionId: SectionId;
+  sectionId: string;
   /** The section's values as they are stored. */
   initialValues: SectionValues;
   /** Null unless the values are not in the expected shape; the form is then replaced by the problem. */
   problem: string | null;
+  /** Called with the values the server stored, for what shows them beside the form. */
+  onSaved?: (values: SectionValues) => void;
 }
 
 /** Edits one section of the script's settings and saves it as a whole. */
-export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSectionCardProps) => {
-  const section = ruleSectionOf(sectionId);
+export const RuleSectionCard = ({
+  sectionId,
+  initialValues,
+  problem,
+  onSaved,
+}: RuleSectionCardProps) => {
   const [saved, setSaved] = useState<SectionValues>(initialValues);
   const [draft, setDraft] = useState<SectionValues>(initialValues);
   const [isSaving, setIsSaving] = useState(false);
@@ -33,9 +39,12 @@ export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSecti
 
   const isChanged = JSON.stringify(draft) !== JSON.stringify(saved);
   const canSave = isChanged && !isSaving;
-  const hasPills = section.fields.some(({ kind }) => kind === 'stringList');
 
   useUnsavedChangesGuard(isChanged);
+
+  const section = ruleSectionOf(sectionId);
+  if (section === undefined) throw new Error(`There is no settings section ${sectionId}.`);
+  const hasPills = section.fields.some(({ kind }) => kind === 'stringList');
 
   const handleFieldChange = (id: string, value: unknown): void => {
     setDraft((current) => ({ ...current, [id]: value }));
@@ -51,6 +60,7 @@ export const RuleSectionCard = ({ sectionId, initialValues, problem }: RuleSecti
       setSaved(stored);
       setDraft(stored);
       setFormVersion((version) => version + 1);
+      onSaved?.(stored);
       showNotice({ kind: 'success', title: 'Saved', text: 'The next run uses these values.' });
     } catch (error) {
       setErrorMessage(describeError(error));

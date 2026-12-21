@@ -11,6 +11,16 @@ export default defineConfig({
   output: 'server',
   adapter: node({ mode: 'standalone' }),
   integrations: [react()],
+  // The addresses the sections had before they moved under General, so that a bookmark still arrives. Search terms became Titles.
+  redirects: {
+    '/settings/search-terms': '/settings/general/titles',
+    '/settings/location': '/settings/general/location',
+    '/settings/salary': '/settings/general/salary',
+    '/settings/seniority': '/settings/general/seniority',
+    '/settings/language': '/settings/general/language',
+    '/settings/cv-match': '/settings/general/cv-match',
+    '/settings/freshness': '/settings/general/freshness',
+  },
   // A secret is read at run time from the environment or from .env, and never built into the server.
   env: {
     schema: {

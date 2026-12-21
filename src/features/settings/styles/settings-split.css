@@ -1,0 +1,51 @@
+/* The list of a tab beside the form of the item chosen in it. A phone shows one of the two, as data-view says. */
+.settings-split {
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  gap: 16px 32px;
+  align-items: start;
+}
+
+.settings-split-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.settings-split-detail {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  max-width: 720px;
+}
+
+/* The way back to the list, for a phone that shows the form alone. */
+.settings-back {
+  display: none;
+  justify-self: start;
+  color: var(--link);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.settings-back:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .settings-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-split[data-view='list'] .settings-split-detail {
+    display: none;
+  }
+
+  .settings-split[data-view='detail'] .settings-split-list {
+    display: none;
+  }
+
+  .settings-split[data-view='detail'] .settings-back {
+    display: inline-block;
+  }
+}

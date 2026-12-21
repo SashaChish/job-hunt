@@ -1,7 +1,6 @@
 ---
 import { ROUTES } from '@/core/constants/routes';
-import { RULE_SECTIONS } from '@/core/schemas/ruleSections';
-import { RUN_TAB, type SettingsTab } from '@/features/settings/constants';
+import type { SettingsTab } from '@/features/settings/constants';
 import '@/features/settings/styles/settings-tabs.css';
 
 interface Props {
@@ -11,9 +10,10 @@ interface Props {
 const { tab } = Astro.props;
 
 const TABS = [
-  { id: RUN_TAB, label: 'Run', href: ROUTES.settings },
-  ...RULE_SECTIONS.map(({ id, title }) => ({ id, label: title, href: ROUTES.settingsSection(id) })),
-];
+  { id: 'run', label: 'Run', href: ROUTES.settings },
+  { id: 'boards', label: 'Boards', href: ROUTES.settingsBoards },
+  { id: 'general', label: 'General', href: ROUTES.settingsGeneral },
+] as const;
 ---
 
 <nav class="settings-tabs" aria-label="Settings">
