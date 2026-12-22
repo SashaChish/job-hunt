@@ -2,21 +2,30 @@ import { z } from 'zod';
 import { BOARD_NAMES, type BoardName } from '@/core/constants/boards';
 import {
   RULE_SECTIONS,
+  choiceListField,
   listField,
-  textField,
+  pairsField,
+  selectField,
+  someOf,
   toRuleSection,
+  type FieldOption,
   type RuleField,
   type RuleSection,
   type SectionRule,
 } from '@/core/schemas/ruleSections';
 import { toStringList } from '@/core/utils/fieldValues';
+import { JUSTJOIN_CATEGORIES, NOFLUFFJOBS_CATEGORIES, SOLIDJOBS_CATEGORIES } from './options';
+
+/** The categories to ask a board for: at least one, since a board asked for nothing returns nothing. */
+const categoriesField = (id: string, options: readonly FieldOption[]) =>
+  choiceListField(id, 'Categories', options, someOf(options).min(1, 'Tick at least one category.'));
 
 /**
  * What a board declares of its own. Every board has the same base, and a board that needs more adds it on its line:
  * a field, a note or a rule across its fields. A new kind of control is one FieldKind and one case in RuleFieldInput.
  */
 export interface BoardSettings {
-  /** The id of the board on the page: of its section and of its address. For most boards it is also the key of its settings in the search rules. */
+  /** The id of the board on the page: of its section and of its address. It is also the key of its row of the search rules. */
   readonly key: string;
   /** What a run asks of the board, as fields under its key of the search rules. Empty for a board that has nothing to set. */
   readonly fields: readonly RuleField[];
@@ -35,22 +44,45 @@ export interface Board extends BoardSettings {
 /**
  * One line per board, keyed by its name. A board added to BOARD_NAMES without its line here does not compile. The order
  * of the page is that of BOARD_NAMES, which is the order of SOURCES in script/sources.py.
+ *
+ * The address and the page limits of a board are constants of script/sources.py; its row holds only what the owner
+ * sets, and the script reads a board that has nothing to set without a row.
  */
 const SETTINGS = {
   'No Fluff Jobs': {
     key: 'nofluffjobs',
-    fields: [listField('nofluffjobs.categories', 'Categories')],
+    note: 'What a run asks of No Fluff Jobs. The board is also asked for the levels accepted, in its own words.',
+    fields: [categoriesField('nofluffjobs.categories', NOFLUFFJOBS_CATEGORIES)],
   },
-  'JustJoin.it': { key: 'justjoin', fields: [listField('justjoin.categories', 'Categories')] },
-  OnlyFrontendJobs: { key: 'onlyfrontendjobs', fields: [] },
-  SolidJobs: { key: 'solidjobs', fields: [textField('solidjobs.category', 'Category')] },
-  Bulldogjob: { key: 'bulldogjob', fields: [listField('bulldogjob.levels', 'Levels')] },
+  'JustJoin.it': {
+    key: 'justjoin',
+    note: 'What a run asks of JustJoin.it. Its categories are technologies: javascript also covers the frontend and Node.js roles.',
+    fields: [categoriesField('justjoin.categories', JUSTJOIN_CATEGORIES)],
+  },
+  OnlyFrontendJobs: {
+    key: 'onlyfrontendjobs',
+    note: 'A feed of frontend roles only. For another role it finds nothing.',
+    fields: [],
+  },
+  SolidJobs: {
+    key: 'solidjobs',
+    note: 'What a run asks of solid.jobs: a kind of role. The skills rule of the Role section drops what does not fit.',
+    fields: [selectField('solidjobs.category', 'Category', SOLIDJOBS_CATEGORIES)],
+  },
+  Bulldogjob: {
+    key: 'bulldogjob',
+    note: 'A run asks Bulldogjob for the levels accepted, and nothing else.',
+    fields: [],
+  },
   'Pracuj.pl': { key: 'pracuj', fields: [listField('pracuj.keywords', 'Keywords')] },
   'theprotocol.it': { key: 'theprotocol', fields: [listField('theprotocol.keywords', 'Keywords')] },
   Luxoft: { key: 'luxoft', fields: [listField('luxoft.keywords', 'Keywords')] },
-  Greenhouse: { key: 'greenhouse', fields: [] },
-  Lever: { key: 'lever', fields: [] },
-  Ashby: { key: 'ashby', fields: [] },
+  Greenhouse: {
+    key: 'greenhouse',
+    fields: [pairsField('greenhouse.companies', 'Companies to read')],
+  },
+  Lever: { key: 'lever', fields: [pairsField('lever.companies', 'Companies to read')] },
+  Ashby: { key: 'ashby', fields: [pairsField('ashby.companies', 'Companies to read')] },
 } satisfies Record<BoardName, BoardSettings>;
 
 export const BOARDS: readonly Board[] = BOARD_NAMES.map((name) => ({ name, ...SETTINGS[name] }));

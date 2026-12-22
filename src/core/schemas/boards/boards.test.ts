@@ -97,19 +97,73 @@ describe('boards', () => {
     );
   });
 
-  it('refuses an emptied category, and a list a board cannot work without', () => {
+  it('refuses a category that is empty or not one of the board, and a list a board cannot work without', () => {
     expect(problemIn(ruleSectionOf('solidjobs'), { 'solidjobs.category': '  ' })).toBe(
-      'solidjobs.category: An entry cannot be empty.',
+      'solidjobs.category: Choose one of the listed values.',
     );
+    expect(problemIn(ruleSectionOf('solidjobs'), { 'solidjobs.category': 'Developer' })).toBe('');
+    expect(problemIn(ruleSectionOf('nofluffjobs'), { 'nofluffjobs.categories': [] })).toBe(
+      'nofluffjobs.categories: Tick at least one category.',
+    );
+    expect(
+      problemIn(ruleSectionOf('nofluffjobs'), { 'nofluffjobs.categories': ['Frontend'] }),
+    ).toBe('nofluffjobs.categories.0: Choose one of the listed values.');
+    expect(
+      problemIn(ruleSectionOf('justjoin'), { 'justjoin.categories': ['javascript', 'javascript'] }),
+    ).toBe('');
     expect(problemIn(ruleSectionOf('luxoft'), { 'luxoft.keywords': [' '] })).toBe(
       'luxoft.keywords: Add at least one entry.',
     );
   });
 
+  it('offers the words of its board in a picker, each once, and nothing to type where the board has none', () => {
+    for (const board of BOARDS) {
+      for (const field of board.fields.filter(
+        ({ kind }) => kind === 'choiceList' || kind === 'select',
+      )) {
+        const values = (field.options ?? []).map(({ value }) => value);
+        expect(values.length > 0, field.id).toBe(true);
+        expect(new Set(values).size, field.id).toBe(values.length);
+        expect(
+          problemIn(ruleSectionOf(board.key), {
+            [field.id]: field.kind === 'select' ? values[0] : [values[0]],
+          }),
+          field.id,
+        ).toBe('');
+      }
+    }
+    expect(boardOf('nofluffjobs')?.fields[0]?.options?.map(({ value }) => value)).toContain(
+      'frontend',
+    );
+    expect(boardOf('justjoin')?.fields[0]?.options?.map(({ value }) => value)).toContain(
+      'javascript',
+    );
+    expect(boardOf('solidjobs')?.fields[0]?.options?.map(({ value }) => value)).toContain(
+      'Developer',
+    );
+  });
+
+  it('keeps a token and a name for each company of a career page', () => {
+    const greenhouse = ruleSectionOf('greenhouse');
+    expect(
+      problemIn(greenhouse, {
+        'greenhouse.companies': { flix: 'Flix', 'cscgeneration-2': 'CSC Generation' },
+      }),
+    ).toBe('');
+    expect(problemIn(greenhouse, { 'greenhouse.companies': {} })).toBe('');
+    expect(problemIn(greenhouse, { 'greenhouse.companies': { '  ': 'Flix' } })).not.toBe('');
+    expect(problemIn(greenhouse, { 'greenhouse.companies': { flix: '' } })).not.toBe('');
+    expect(problemIn(greenhouse, { 'greenhouse.companies': ['Flix'] })).not.toBe('');
+    expect(
+      ['greenhouse', 'lever', 'ashby'].map((key) => ruleSectionOf(key)?.fields[0]?.id),
+    ).toEqual(['greenhouse.companies', 'lever.companies', 'ashby.companies']);
+  });
+
   it('is a section with no field for a board that has nothing to set', () => {
-    const section = ruleSectionOf('onlyfrontendjobs');
-    expect(section?.fields).toEqual([]);
-    expect(section?.valuesSchema.parse({})).toEqual({});
+    for (const key of ['onlyfrontendjobs', 'bulldogjob']) {
+      expect(ruleSectionOf(key)?.fields).toEqual([]);
+      expect(ruleSectionOf(key)?.valuesSchema.parse({})).toEqual({});
+    }
   });
 
   it('refuses a board the script does not know, and switching every board off', () => {

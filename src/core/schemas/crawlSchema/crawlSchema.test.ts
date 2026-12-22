@@ -91,6 +91,7 @@ describe('what the script sends', () => {
           { company: 'netguru', tokens: ['frontend'], levels: ['senior'], date: '2026-12-10' },
         ],
         dismissed: ['nfj:2', 'nfj:4'],
+        rejudged: ['nfj:5'],
       },
       exchangeRates: {},
       isFirstRun: false,
@@ -101,7 +102,7 @@ describe('what the script sends', () => {
         'import find_jobs',
         'start = json.load(sys.stdin)',
         'memory = find_jobs.memory_from(start["memory"])',
-        'print(json.dumps(dict(postings=sorted(memory["postings"]), identities=memory["identities"], dismissed=memory["dismissed"])))',
+        'print(json.dumps(dict(postings=sorted(memory["postings"]), identities=memory["identities"], dismissed=memory["dismissed"], rejudged=sorted(memory["rejudged"]))))',
       ].join('\n'),
       JSON.stringify(response),
     );
@@ -110,7 +111,35 @@ describe('what the script sends', () => {
       postings: ['nfj:1'],
       identities: response.memory.identities,
       dismissed: { 'nfj:2': '', 'nfj:4': '' },
+      rejudged: ['nfj:5'],
     });
+  });
+
+  it('refuses a start response that does not say which postings are judged again', () => {
+    const memory = {
+      postings: [],
+      identities: [],
+      dismissed: [],
+    };
+
+    expect(
+      crawlStartResponseSchema.safeParse({
+        runId: 7,
+        rules: {},
+        memory: { ...memory, rejudged: [] },
+        exchangeRates: {},
+        isFirstRun: false,
+      }).success,
+    ).toBe(true);
+    expect(
+      crawlStartResponseSchema.safeParse({
+        runId: 7,
+        rules: {},
+        memory,
+        exchangeRates: {},
+        isFirstRun: false,
+      }).success,
+    ).toBe(false);
   });
 });
 

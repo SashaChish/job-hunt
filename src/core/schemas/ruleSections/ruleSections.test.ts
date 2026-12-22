@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { LANGUAGES } from '@/core/constants/languages';
+import { LEVELS } from '@/core/constants/levels';
+import { MAX_RULE_ENTRY_LENGTH } from '@/core/constants/limits';
+import { ROLE_PRESETS, rolePresetOf } from '@/core/constants/rolePresets';
 import { describeIssue } from '@/core/utils/errors';
 import { valueAt } from '@/server/db/settings';
 import { makeScriptConfig } from '@/test/dayFixture';
@@ -23,12 +27,14 @@ const problemOf = (sectionId: SectionId, values: Record<string, unknown>): strin
   return parsed.success ? '' : describeIssue(parsed.error);
 };
 
-const TITLES = {
-  required_title_words_any: ['frontend'],
-  excluded_title_words: ['intern'],
+const ROLE = {
+  'role.titles_any': ['frontend'],
+  'role.titles_none': ['intern'],
+  'role.skills_core': ['React'],
+  'role.skills_other': ['Angular'],
 };
 
-const SALARY = { salary_min_monthly: 14000, mid_level_without_salary: false };
+const PAY = { 'pay.min_monthly': 14000, 'pay.keep_without_pay': false };
 
 describe('rule sections', () => {
   it('lists every section once, in the order of the page', () => {
@@ -45,95 +51,227 @@ describe('rule sections', () => {
   });
 
   it('holds only the edited keys of the section', () => {
-    const titles = parsedValuesOf(makeScriptConfig(), 'titles');
-    expect(titles.success && titles.data['required_title_words_any']).toEqual([
-      'frontend',
-      'react',
-    ]);
-    expect(titles.success && Object.keys(titles.data)).toEqual(Object.keys(TITLES));
+    const role = parsedValuesOf(makeScriptConfig(), 'role');
+    expect(role.success && role.data['role.titles_any']).toEqual(['frontend', 'react']);
+    expect(role.success && Object.keys(role.data)).toEqual(Object.keys(ROLE));
+  });
+
+  it('reads every path of a field as a path into the rules of its section', () => {
+    for (const { id: sectionId, fields } of RULE_SECTIONS) {
+      for (const { id } of fields) expect(id.split('.')[0], id).toBe(sectionId);
+    }
   });
 
   it('trims entries and drops the empty ones', () => {
     const location = section('location').valuesSchema.parse({
-      eligible_location_words: ['  poland ', ''],
-      hybrid_cities: ['Kraków', '   ', 'Warszawa'],
+      'location.remote_regions': ['poland'],
+      'location.remote_words': ['  polska ', ''],
+      'location.hybrid_cities': ['Kraków', '   ', 'Warszawa'],
+      'location.onsite_cities': [],
     });
     expect(location).toEqual({
-      eligible_location_words: ['poland'],
-      hybrid_cities: ['Kraków', 'Warszawa'],
+      'location.remote_regions': ['poland'],
+      'location.remote_words': ['polska'],
+      'location.hybrid_cities': ['Kraków', 'Warszawa'],
+      'location.onsite_cities': [],
     });
   });
 
   it('refuses a list the script cannot work without', () => {
-    expect(problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: [] })).toBe(
-      'hybrid_cities: Add at least one entry.',
+    expect(problemOf('role', { ...ROLE, 'role.titles_any': [' '] })).toBe(
+      'role.titles_any: Add at least one entry.',
     );
-    expect(problemOf('titles', { ...TITLES, required_title_words_any: [' '] })).toBe(
-      'required_title_words_any: Add at least one entry.',
-    );
-    expect(problemOf('titles', { ...TITLES, excluded_title_words: [] })).toBe('');
+    expect(problemOf('role', { ...ROLE, 'role.titles_none': [] })).toBe('');
+    expect(problemOf('role', { ...ROLE, 'role.skills_core': [] })).toBe('');
   });
 
   it('refuses an entry that is empty or too long', () => {
-    expect(problemOf('titles', { ...TITLES, excluded_title_words: ['x'.repeat(101)] })).toBe(
-      'excluded_title_words.0: An entry has at most 100 characters.',
-    );
+    expect(
+      problemOf('role', { ...ROLE, 'role.titles_none': ['x'.repeat(MAX_RULE_ENTRY_LENGTH + 1)] }),
+    ).toBe(`role.titles_none.0: An entry has at most ${MAX_RULE_ENTRY_LENGTH} characters.`);
   });
 
   it('says when a setting has not been set, or is not a list', () => {
-    expect(problemOf('location', { eligible_location_words: ['poland'] })).toBe(
-      'hybrid_cities: This setting has not been set.',
+    const withoutCities = {
+      'location.remote_regions': ['poland'],
+      'location.remote_words': [],
+      'location.onsite_cities': [],
+    };
+    expect(problemOf('location', withoutCities)).toBe(
+      'location.hybrid_cities: This setting has not been set.',
     );
-    expect(
-      problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: 'Kraków' }),
-    ).toBe('hybrid_cities: This setting is not a list.');
-    expect(problemOf('location', { eligible_location_words: ['poland'], hybrid_cities: [1] })).toBe(
-      'hybrid_cities.0: Invalid input: expected string, received number',
+    expect(problemOf('location', { ...withoutCities, 'location.hybrid_cities': 'Kraków' })).toBe(
+      'location.hybrid_cities: This setting is not a list.',
+    );
+    expect(problemOf('location', { ...withoutCities, 'location.hybrid_cities': [1] })).toBe(
+      'location.hybrid_cities.0: Invalid input: expected string, received number',
+    );
+    expect(problemOf('location', { ...withoutCities, 'location.remote_regions': 'poland' })).toBe(
+      'location.remote_regions: This setting is not a list.',
     );
   });
 
   it('refuses a number that is not a whole number of at least zero', () => {
-    expect(problemOf('salary', { ...SALARY, salary_min_monthly: -1 })).toBe(
-      'salary_min_monthly: Enter 0 or more.',
+    expect(problemOf('pay', { ...PAY, 'pay.min_monthly': -1 })).toBe(
+      'pay.min_monthly: Enter 0 or more.',
     );
-    expect(problemOf('salary', { ...SALARY, salary_min_monthly: 14000.5 })).toBe(
-      'salary_min_monthly: Enter a whole number.',
+    expect(problemOf('pay', { ...PAY, 'pay.min_monthly': 14000.5 })).toBe(
+      'pay.min_monthly: Enter a whole number.',
     );
-    expect(problemOf('salary', { ...SALARY, salary_min_monthly: null })).toBe(
-      'salary_min_monthly: Enter a whole number.',
+    expect(problemOf('pay', { ...PAY, 'pay.min_monthly': null })).toBe(
+      'pay.min_monthly: Enter a whole number.',
     );
-    expect(problemOf('salary', { ...SALARY, salary_min_monthly: 0 })).toBe('');
+    expect(problemOf('pay', { ...PAY, 'pay.min_monthly': 0 })).toBe('');
+    expect(problemOf('pay', { 'pay.min_monthly': 14000 })).toBe(
+      'pay.keep_without_pay: Invalid input: expected boolean, received undefined',
+    );
   });
 
-  it('refuses years of experience the wrong way round', () => {
-    const seniority = {
-      seniorities: ['Senior'],
-      senior_title_words: ['senior'],
-      junior_title_words: ['junior'],
-      required_years_min: 6,
-      required_years_max: 3,
+  it('takes only the levels of the ladder, and at least one', () => {
+    const level = { 'level.max_years_asked': 6 };
+    expect(problemOf('level', { ...level, 'level.accepted': ['mid', 'senior'] })).toBe('');
+    expect(problemOf('level', { ...level, 'level.accepted': ['Middle'] })).toBe(
+      'level.accepted.0: Choose one of the listed values.',
+    );
+    expect(problemOf('level', { ...level, 'level.accepted': [] })).toBe(
+      'level.accepted: Tick at least one level.',
+    );
+    expect(LEVELS).toEqual(['trainee', 'junior', 'mid', 'senior', 'lead', 'expert', 'manager']);
+  });
+
+  it('takes only the languages of the list, and at least one', () => {
+    expect(problemOf('languages', { 'languages.spoken': ['en', 'uk', 'ru'] })).toBe('');
+    expect(problemOf('languages', { 'languages.spoken': ['ua'] })).toBe(
+      'languages.spoken.0: Choose one of the listed values.',
+    );
+    expect(problemOf('languages', { 'languages.spoken': [] })).toBe(
+      'languages.spoken: Tick at least one language.',
+    );
+    expect(LANGUAGES.map(({ code }) => code)).toEqual([
+      'en',
+      'pl',
+      'uk',
+      'ru',
+      'de',
+      'fr',
+      'es',
+      'it',
+      'pt',
+      'nl',
+      'cs',
+      'sk',
+      'hu',
+      'ro',
+      'tr',
+      'sv',
+      'no',
+      'da',
+      'fi',
+      'lt',
+      'lv',
+      'et',
+      'el',
+      'bg',
+      'hr',
+      'sr',
+      'sl',
+      'be',
+      'zh',
+      'ja',
+      'ko',
+      'ar',
+      'hi',
+    ]);
+  });
+
+  it('takes only the regions, several or none', () => {
+    const rest = {
+      'location.remote_words': [],
+      'location.hybrid_cities': [],
+      'location.onsite_cities': [],
     };
-    expect(problemOf('seniority', seniority)).toBe(
-      'required_years_max: The maximum cannot be below the minimum.',
+    expect(problemOf('location', { ...rest, 'location.remote_regions': [] })).toBe('');
+    expect(problemOf('location', { ...rest, 'location.remote_regions': ['atlantis'] })).toBe(
+      'location.remote_regions.0: Choose one of the listed values.',
     );
-    expect(problemOf('seniority', { ...seniority, required_years_max: 6 })).toBe('');
   });
 
-  it('gives the keys the script reads with a fallback the fallback of the script', () => {
-    expect(section('salary').valuesSchema.parse({ salary_min_monthly: 14000 })).toEqual({
-      salary_min_monthly: 14000,
-      mid_level_without_salary: false,
-    });
-    expect(section('freshness').valuesSchema.parse({})).toEqual({ max_posting_age_days: 0 });
+  it('has a starter on the Role section, and on no other', () => {
+    const starters = RULE_SECTIONS.filter(({ starter }) => starter !== undefined);
+    expect(starters.map(({ id }) => id)).toEqual(['role']);
+    const { starter } = section('role');
+    expect(
+      starter && [starter.titlesAny, starter.titlesNone, starter.skillsCore, starter.skillsOther],
+    ).toEqual(['role.titles_any', 'role.titles_none', 'role.skills_core', 'role.skills_other']);
   });
 
   it('accepts a change that names a section and holds its values', () => {
-    expect(settingsChangeSchema.safeParse({ section: 'salary', values: {} }).success).toBe(true);
+    expect(settingsChangeSchema.safeParse({ section: 'pay', values: {} }).success).toBe(true);
     expect(settingsChangeSchema.safeParse({ section: 'nofluffjobs', values: {} }).success).toBe(
       true,
     );
     expect(settingsChangeSchema.safeParse({ section: '', values: {} }).success).toBe(false);
-    expect(settingsChangeSchema.safeParse({ section: 'salary' }).success).toBe(false);
-    expect(settingsChangeSchema.safeParse({ section: 'salary', values: [] }).success).toBe(false);
+    expect(settingsChangeSchema.safeParse({ section: 'pay' }).success).toBe(false);
+    expect(settingsChangeSchema.safeParse({ section: 'pay', values: [] }).success).toBe(false);
+  });
+});
+
+describe('role presets', () => {
+  it('has an id and a label of its own', () => {
+    expect(new Set(ROLE_PRESETS.map(({ id }) => id)).size).toBe(ROLE_PRESETS.length);
+    expect(new Set(ROLE_PRESETS.map(({ label }) => label)).size).toBe(ROLE_PRESETS.length);
+  });
+
+  it('gives a title to every family but Custom, which empties the lists', () => {
+    for (const preset of ROLE_PRESETS) {
+      expect(preset.titlesAny.length > 0, preset.id).toBe(preset.id !== 'custom');
+    }
+    expect(rolePresetOf('custom')).toEqual({
+      id: 'custom',
+      label: 'Custom (empties the four lists)',
+      group: 'other',
+      titlesAny: [],
+      titlesNone: [],
+      skillsCore: [],
+      skillsOther: [],
+    });
+  });
+
+  it('fills the lists of the Role section with entries it accepts', () => {
+    const role = section('role');
+    for (const preset of ROLE_PRESETS) {
+      const parsed = role.valuesSchema.safeParse({
+        'role.titles_any': preset.titlesAny.length > 0 ? preset.titlesAny : ['frontend'],
+        'role.titles_none': preset.titlesNone,
+        'role.skills_core': preset.skillsCore,
+        'role.skills_other': preset.skillsOther,
+      });
+      expect(parsed.success, preset.id).toBe(true);
+    }
+  });
+
+  it('names no level word as a title to exclude: the level rule reads them', () => {
+    const levelWords = new Set([
+      'junior',
+      'intern',
+      'trainee',
+      'stażysta',
+      'senior',
+      'mid',
+      'lead',
+    ]);
+    for (const preset of ROLE_PRESETS) {
+      expect(
+        preset.titlesNone.filter((word) => levelWords.has(word)),
+        preset.id,
+      ).toEqual([]);
+    }
+  });
+
+  it('finds a preset by its id, and nothing for another id', () => {
+    expect(rolePresetOf('frontend-react')?.label).toBe('Frontend (React)');
+    expect(rolePresetOf('devops')?.group).toBe('engineering');
+    expect(rolePresetOf('product')?.skillsCore).toEqual([]);
+    expect(rolePresetOf('holidays')).toBeUndefined();
   });
 });

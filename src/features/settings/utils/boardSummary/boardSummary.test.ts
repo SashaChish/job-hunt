@@ -27,13 +27,37 @@ describe('boardSummary', () => {
         { ...stored, values: storedValuesOf('nofluffjobs') },
         true,
       ),
-    ).toBe('Categories: frontend');
+    ).toBe('Categories: Frontend');
     expect(
       boardSummary(board('solidjobs'), { ...stored, values: storedValuesOf('solidjobs') }, true),
     ).toBe('Category: Developer');
     expect(
-      boardSummary(board('bulldogjob'), { ...stored, values: storedValuesOf('bulldogjob') }, true),
-    ).toBe('Levels: senior, lead');
+      boardSummary(board('greenhouse'), { ...stored, values: storedValuesOf('greenhouse') }, true),
+    ).toBe('Companies to read: 1');
+    expect(boardSummary(board('bulldogjob'), { ...stored, values: {} }, true)).toBe(
+      'Nothing to set',
+    );
+  });
+
+  it('names the options of a picker as the page shows them, and a value it no longer offers as it is stored', () => {
+    const justjoin = (categories: readonly string[]) =>
+      boardSummary(
+        board('justjoin'),
+        { ...stored, values: { 'justjoin.categories': categories } },
+        true,
+      );
+    expect(justjoin(['javascript', 'testing'])).toBe('Categories: JavaScript, Testing');
+    expect(justjoin(['javascript', 'devops', 'ai', 'pm'])).toBe(
+      'Categories: JavaScript, DevOps +2',
+    );
+    expect(justjoin(['cobol'])).toBe('Categories: cobol');
+    expect(
+      boardSummary(
+        board('greenhouse'),
+        { ...stored, values: { 'greenhouse.companies': { a: 'A', b: 'B', c: 'C' } } },
+        true,
+      ),
+    ).toBe('Companies to read: 3');
   });
 
   it('counts the entries a long list does not show', () => {
@@ -90,7 +114,7 @@ describe('boardSummary', () => {
         { ...stored, values: storedValuesOf('nofluffjobs') },
         false,
       ),
-    ).toBe('Off. Categories: frontend');
+    ).toBe('Off. Categories: Frontend');
     expect(boardSummary(board('onlyfrontendjobs'), { ...stored, values: {} }, false)).toBe(
       'Off. Nothing to set',
     );

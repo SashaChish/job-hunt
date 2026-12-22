@@ -1,6 +1,12 @@
 import type { Board } from '@/core/schemas/boards';
 import type { RuleField } from '@/core/schemas/ruleSections';
-import { toBoolean, toNumber, toText, toStringList } from '@/core/utils/fieldValues';
+import {
+  toBoolean,
+  toNumber,
+  toText,
+  toStringList,
+  toStringRecord,
+} from '@/core/utils/fieldValues';
 import type { BoardValues } from '@/features/settings/types';
 
 /** How many entries of a list its line shows before it counts the rest. The list of the Boards tab is narrow. */
@@ -11,11 +17,21 @@ const listLine = (entries: readonly string[]): string =>
     ? entries.join(', ')
     : `${entries.slice(0, SHOWN_ENTRIES).join(', ')} +${entries.length - SHOWN_ENTRIES}`;
 
+/** A value of a picker as it is shown there; a stored value the picker no longer offers is shown as it is stored. */
+const optionLabel = (field: RuleField, value: string): string =>
+  field.options?.find(({ value: option }) => option === value)?.label ?? value;
+
 /** What a field holds, in the fewest words; empty for a checkbox that is off or a number that is not one. */
 const fieldLine = (field: RuleField, value: unknown): string => {
   switch (field.kind) {
     case 'stringList':
       return listLine(toStringList(value));
+    case 'choiceList':
+      return listLine(toStringList(value).map((entry) => optionLabel(field, entry)));
+    case 'select':
+      return optionLabel(field, toText(value));
+    case 'pairs':
+      return String(Object.keys(toStringRecord(value)).length);
     case 'text':
       return toText(value);
     case 'number': {

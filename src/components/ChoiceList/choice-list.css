@@ -1,0 +1,5 @@
+.choice-list-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}

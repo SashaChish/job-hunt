@@ -192,8 +192,8 @@ const rejectedCountSchema = z.object({
 
 /**
  * How many roles each board filtered out on each day of the runs that ended well. A role counts once per day for
- * each reason, as foldDay() keeps it: the distinct board, title, company and reason. An entry without a board is
- * left out.
+ * each reason, as foldDay() keeps it: the distinct board, title, company and reason. A role dropped by the title rule
+ * is not counted: it never was a candidate, and the chart would show little else. An entry without a board is left out.
  */
 export const countRejectedByDayAndBoard = async (
   db: Queryable,
@@ -204,6 +204,7 @@ export const countRejectedByDayAndBoard = async (
        count(distinct (x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason')) as count
      from rejections x join runs r on r.id = x.run_id
      where r.user_id = $1 and r.outcome = 'ok' and x.entry ->> 'source' is not null
+       and coalesce(x.entry ->> 'stage', '') <> 'title'
      group by r.day, x.entry ->> 'source'`,
     [userId],
   );

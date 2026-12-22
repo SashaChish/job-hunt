@@ -37,6 +37,23 @@ describe('groupRejections', () => {
     ]);
   });
 
+  it('puts the roles dropped by the title rule last, however many they are', () => {
+    const byTitle: Rejected = { ...dropped('no looked-for word in the title'), stage: 'title' };
+    const groups = groupRejections([
+      byTitle,
+      byTitle,
+      byTitle,
+      dropped('level is mid'),
+      dropped('onsite'),
+    ]);
+
+    expect(groups.map(({ name, roles }) => [name, roles.length])).toEqual([
+      ['level is mid', 1],
+      ['onsite', 1],
+      ['no looked-for word in the title', 3],
+    ]);
+  });
+
   it('keeps the order of the roles inside a group', () => {
     const roles = makeDay().rejected;
 

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { RunContext } from '@/core/domain/scriptRun';
+import { ruleSectionOf } from '@/core/schemas/boards';
+import type { RuleSection } from '@/core/schemas/ruleSections';
 import { makeDay, makeMatch } from '@/test/dayFixture';
 import type { CrawlResultRequest, CrawlStartRequest } from '@/core/schemas/crawlSchema';
 import { loadDay, loadDayHeads } from '@/server/db/days';
+import { writeRuleSection } from '@/server/db/settings';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from '@/server/db/users';
 import { finishCrawl, startCrawl } from './index';
@@ -13,6 +16,12 @@ const STARTED_AT = new Date('2026-12-19T10:00:00Z');
 const ENDED_AT = new Date('2026-12-19T10:12:00Z');
 const alive = () => true;
 const dead = () => false;
+
+const section = (id: string): RuleSection => {
+  const found = ruleSectionOf(id);
+  if (!found) throw new Error(`There is no section ${id}.`);
+  return found;
+};
 
 const start = (
   overrides: Partial<CrawlStartRequest> = {},
@@ -62,7 +71,8 @@ const count = async (table: string): Promise<number> =>
 describe('startCrawl', () => {
   it('opens a run and gives the rules, the memory and the last exchange rates', async () => {
     await emptyTables(database.pool);
-    await storeSetting('salary_min_monthly', 15000);
+    await storeSetting('pay', { min_monthly: 15000, keep_without_pay: true });
+    await storeSetting('rules_changed_at', '2026-12-19T09:58:00.000Z');
     await storeSetting('exchange_rates', { USD: 4.01, EUR: 4.3 });
     await database.pool.query(
       'insert into postings (user_id, posting_id, verdict, reason) values ($1, $2, $3, $4)',
@@ -83,10 +93,12 @@ describe('startCrawl', () => {
       kind: 'started',
       crawl: {
         runId: expect.any(Number),
-        rules: { salary_min_monthly: 15000 },
+        // The time of the last change of the rules is not a rule.
+        rules: { pay: { min_monthly: 15000, keep_without_pay: true } },
         memory: {
           postings: ['nfj:1'],
           dismissed: ['nfj:2'],
+          rejudged: [],
           identities: [
             {
               company: 'netguru',
@@ -144,9 +156,54 @@ describe('startCrawl', () => {
     if (started.kind !== 'started') throw new Error('The crawl did not start.');
     expect(started.crawl.memory.postings).toEqual(['nfj:new-listed']);
     expect(started.crawl.memory.dismissed).toEqual(['nfj:new-dismissed']);
+    // Nothing marked a change of the rules, so nothing is judged again.
+    expect(started.crawl.memory.rejudged).toEqual([]);
     expect(started.crawl.memory.identities.map(({ company }) => company)).toEqual(['new']);
     expect(await count('postings')).toBe(4);
     expect(await count('reported_roles')).toBe(2);
+  });
+
+  it('sends again a posting dismissed before the rules last changed, and only that one', async () => {
+    await emptyTables(database.pool);
+    await storeSetting('rules_changed_at', '2026-12-18T10:00:00.000Z');
+    const insertPosting = (postingId: string, verdict: string, judgedAt: string) =>
+      database.pool.query(
+        'insert into postings (user_id, posting_id, verdict, reason, judged_at) values ($1, $2, $3, $4, $5::timestamptz)',
+        [OWNER_ID, postingId, verdict, '', judgedAt],
+      );
+    await insertPosting('jj:dismissed-before', 'dismissed', '2026-12-18T09:59:00Z');
+    await insertPosting('jj:dismissed-after', 'dismissed', '2026-12-18T10:01:00Z');
+    await insertPosting('jj:listed-before', 'listed', '2026-12-18T09:00:00Z');
+
+    const started = await start();
+
+    if (started.kind !== 'started') throw new Error('The crawl did not start.');
+    expect(started.crawl.memory.dismissed).toEqual(['jj:dismissed-after']);
+    expect(started.crawl.memory.rejudged).toEqual(['jj:dismissed-before']);
+    // A role that was listed is not judged again, whatever changed.
+    expect(started.crawl.memory.postings).toEqual(['jj:listed-before']);
+  });
+
+  it('a save of the rules opens what was dismissed before it', async () => {
+    await emptyTables(database.pool);
+    await database.pool.query(
+      "insert into postings (user_id, posting_id, verdict, reason, judged_at) values ($1, 'jj:old', 'dismissed', 'level is Mid', now() - interval '1 hour'), ($1, 'jj:recent', 'dismissed', 'onsite', now() + interval '1 hour')",
+      [OWNER_ID],
+    );
+    const before = await start();
+    if (before.kind !== 'started') throw new Error('The crawl did not start.');
+    expect(before.crawl.memory.dismissed).toEqual(['jj:old', 'jj:recent']);
+    expect(before.crawl.memory.rejudged).toEqual([]);
+
+    await writeRuleSection(database.pool, OWNER_ID, section('level'), {
+      'level.accepted': ['mid', 'senior'],
+      'level.max_years_asked': 6,
+    });
+    const after = await start({ pid: 4343 }, { now: ENDED_AT, isAlive: dead });
+    if (after.kind !== 'started') throw new Error('The second crawl did not start.');
+
+    expect(after.crawl.memory.dismissed).toEqual(['jj:recent']);
+    expect(after.crawl.memory.rejudged).toEqual(['jj:old']);
   });
 
   it('is a first run when nothing was judged before', async () => {

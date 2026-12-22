@@ -35,7 +35,10 @@ const summary =
     : [
         day.first_run && 'First run: all currently open matches.',
         `${day.checked} new postings checked.`,
-        day.other_titles > 0 && `Another ${day.other_titles} roles with other titles were ignored.`,
+        // A day that lists the roles dropped by the title rule below does not need their count here.
+        day.other_titles > 0 &&
+          !day.rejected.some(({ stage }) => stage !== undefined) &&
+          `Another ${day.other_titles} roles with other titles were ignored.`,
       ].filter(Boolean);
 ---
 
@@ -90,7 +93,8 @@ const summary =
             Filtered out<span class="count">{day.rejected.length}</span>
           </h2>
           <p class="section-note">
-            Grouped by reason, the most common first. Open a group to see its roles.
+            Grouped by reason, the most common first; roles whose title named no looked-for role
+            come last. Open a group to see its roles.
           </p>
           <FilteredOutGroups roles={day.rejected} />
         </section>

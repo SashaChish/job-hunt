@@ -101,7 +101,7 @@ export const BoardsPanel = ({
         {open !== null && open.isOn && open.board.fields.length === 0 && (
           <BoardPlaceholder
             title={`${open.board.name} has nothing to set`}
-            text="A run reads it as it comes."
+            text={open.board.note ?? 'A run reads it as it comes.'}
           />
         )}
         {open !== null && open.isOn && open.board.fields.length > 0 && (

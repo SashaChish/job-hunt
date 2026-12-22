@@ -10,16 +10,23 @@ import {
 } from '@/core/schemas/crawlSchema';
 import type { RunRecord } from '@/core/schemas/runSchema';
 import { inTransaction } from '@/server/db/database';
+import { RULES_CHANGED_KEY } from '@/server/db/settings';
 
 /** The settings row that keeps the exchange rates the script fetched last. It is not a rule. */
 const EXCHANGE_RATES_KEY = 'exchange_rates';
+/** The settings rows a crawl is not sent as rules. */
+const NOT_RULE_KEYS: readonly string[] = [EXCHANGE_RATES_KEY, RULES_CHANGED_KEY];
 const INTERRUPTED_DETAIL = 'the process was killed or the Mac was restarted';
 const LISTED = 'listed';
 const DISMISSED = 'dismissed';
 
 const settingRowSchema = z.object({ key: z.string(), value: z.unknown() });
 const ratesSchema = z.record(z.string(), z.number());
-const postingRowSchema = z.object({ posting_id: z.string(), verdict: z.string() });
+const postingRowSchema = z.object({
+  posting_id: z.string(),
+  verdict: z.string(),
+  judged_after_change: z.boolean(),
+});
 const reportedRoleRowSchema = z.object({
   company: z.string(),
   title_words: z.string(),
@@ -34,6 +41,16 @@ const openRunRowSchema = z.object({
 const storedRunRowSchema = z.object({ outcome: z.string() });
 
 const words = (joined: string): string[] => (joined === '' ? [] : joined.split(' '));
+
+/**
+ * The postings judged in the memory window. One is "judged after the change" when it was judged since the search
+ * rules last changed; both times come from the clock of the database.
+ */
+const JUDGED_POSTINGS_SQL = `select posting_id, verdict,
+  judged_at > coalesce(
+    (select (value #>> '{}')::timestamptz from settings where user_id = $1 and key = $4), '-infinity'
+  ) as judged_after_change
+  from postings where user_id = $1 and judged_at > $2::timestamptz - make_interval(days => $3::int)`;
 
 const openRecord = ({
   pid,
@@ -52,8 +69,10 @@ export type CrawlStart =
 
 /**
  * Opens the record of a run and says what the script needs: the rules, the postings judged and the roles reported in
- * the last CRAWL_MEMORY_DAYS days, and the last exchange rates. One run at a time: a record still open whose process exists is a run that is going on. Any other
- * open record was left behind by a process that is gone, and is closed as interrupted.
+ * the last CRAWL_MEMORY_DAYS days, and the last exchange rates. A posting dismissed before the search rules last
+ * changed is sent as rejudged, not as dismissed, so the run judges it again. One run at a time: a record still open
+ * whose process exists is a run that is going on. Any other open record was left behind by a process that is gone,
+ * and is closed as interrupted.
  */
 export const startCrawl = async (
   pool: Pool,
@@ -88,10 +107,12 @@ export const startCrawl = async (
       .array(postingRowSchema)
       .parse(
         (
-          await client.query(
-            'select posting_id, verdict from postings where user_id = $1 and judged_at > $2::timestamptz - make_interval(days => $3::int)',
-            [userId, context.now, CRAWL_MEMORY_DAYS],
-          )
+          await client.query(JUDGED_POSTINGS_SQL, [
+            userId,
+            context.now,
+            CRAWL_MEMORY_DAYS,
+            RULES_CHANGED_KEY,
+          ])
         ).rows,
       );
     const reported = z
@@ -119,13 +140,18 @@ export const startCrawl = async (
     const cached = ratesSchema.safeParse(
       settings.find(({ key }) => key === EXCHANGE_RATES_KEY)?.value,
     );
+    const dismissed = postings.filter(({ verdict }) => verdict === DISMISSED);
+    const idsOf = (judgedAfterChange: boolean): string[] =>
+      dismissed
+        .filter(({ judged_after_change }) => judged_after_change === judgedAfterChange)
+        .map(({ posting_id }) => posting_id);
     return {
       kind: 'started',
       crawl: crawlStartResponseSchema.parse({
         runId: run[0].id,
         rules: Object.fromEntries(
           settings
-            .filter(({ key }) => key !== EXCHANGE_RATES_KEY)
+            .filter(({ key }) => !NOT_RULE_KEYS.includes(key))
             .map(({ key, value }): [string, unknown] => [key, value]),
         ),
         memory: {
@@ -138,9 +164,8 @@ export const startCrawl = async (
             levels: words(levels),
             date: reported_on,
           })),
-          dismissed: postings
-            .filter(({ verdict }) => verdict === DISMISSED)
-            .map(({ posting_id }) => posting_id),
+          dismissed: idsOf(true),
+          rejudged: idsOf(false),
         },
         exchangeRates: cached.success ? cached.data : {},
         isFirstRun,

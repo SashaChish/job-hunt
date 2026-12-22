@@ -546,6 +546,33 @@ describe('loadDayHeads and loadDay', () => {
     );
   });
 
+  it('show a role dropped by the title rule on its day page and in the search, and not in the count of History', async () => {
+    await emptyTables(database.pool);
+    const byTitle: Rejected = {
+      ...FIXTURE_DROP,
+      title: 'Backend Developer',
+      reason: 'no looked-for word in the title',
+      stage: 'title',
+    };
+    await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+      matches: [FIXTURE_MATCH],
+      rejected: [byTitle, FIXTURE_DROP],
+    });
+
+    expect((await loadDay(database.pool, OWNER_ID, '2026-12-15'))?.day?.rejected).toEqual([
+      byTitle,
+      FIXTURE_DROP,
+    ]);
+    expect(await countRejectedByDayAndBoard(database.pool, OWNER_ID)).toEqual(
+      new Map([['2026-12-15', new Map([['Ashby', 1]])]]),
+    );
+    // The search of the dropped roles finds it, so that a word the role lacks can be seen and added.
+    const found = await searchRejections(database.pool, OWNER_ID, 'backend');
+    expect(found.rows.map(({ title }) => title)).toEqual(['Backend Developer']);
+  });
+
   it('date each report from its latest run, in the local time of the day', async () => {
     await emptyTables(database.pool);
     await insertRun(database.pool, {

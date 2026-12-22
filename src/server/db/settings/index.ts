@@ -60,9 +60,13 @@ export const readRules = async (db: Queryable, userId: string): Promise<Rules> =
   return { sections: EDITABLE_SECTIONS.map((section) => readSection(stored, section)) };
 };
 
+/** The settings row that keeps when the search rules last changed. It is not a rule: startCrawl sends a dismissed posting again when it was judged before this time. */
+export const RULES_CHANGED_KEY = 'rules_changed_at';
+
 /**
  * Writes the fields of one section as they are given, in one transaction, so that a section is saved as a whole.
  * A field the values do not hold is left as it is, and every other key is carried through unchanged and never checked.
+ * The time of the change is taken from the clock of the database, the clock that stamps every judged posting.
  */
 export const writeRuleSection = async (
   pool: Pool,
@@ -89,6 +93,12 @@ export const writeRuleSection = async (
       await client.query(
         'insert into settings (user_id, key, value) values ($1, $2, $3::jsonb) on conflict (user_id, key) do update set value = excluded.value',
         [userId, key, JSON.stringify(value)],
+      );
+    }
+    if (keys.length > 0) {
+      await client.query(
+        'insert into settings (user_id, key, value) values ($1, $2, to_jsonb(now())) on conflict (user_id, key) do update set value = excluded.value',
+        [userId, RULES_CHANGED_KEY],
       );
     }
   });
