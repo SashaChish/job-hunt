@@ -17,6 +17,7 @@ from email.utils import parsedate_to_datetime
 from html import unescape
 
 import matching
+import vocab
 
 REQUEST_TIMEOUT_SECONDS = 120
 REQUEST_RETRIES = 3
@@ -45,6 +46,61 @@ FOREIGN_SALARY_PATTERN = re.compile(
     r"\s*(?P<period>/month|/hour|/hr|/mo|/h|/day|/year|/yr)?",
     re.IGNORECASE,
 )
+# What a pay figure is converted with: the hours and the working days of a month, the months of a year.
+HOURS_PER_MONTH = 168
+DAYS_PER_MONTH = 21
+MONTHS_PER_YEAR = 12
+EXCHANGE_RATES_URL = "https://api.nbp.pl/api/exchangerates/tables/a/?format=json"
+
+# What each reader is built around. What the owner sets is the board's row of the search rules; these are constants,
+# and a row with the key of the board may override one, as a check does that points a board at a listener.
+BOARD_CONSTANTS = {
+    "nofluffjobs": {
+        "search_url": "https://nofluffjobs.com/pl",
+        "max_result_pages": 5,
+        "job_url_format": "https://nofluffjobs.com/pl/job/{slug}",
+        "job_page_url_format": "https://nofluffjobs.com/job/{slug}",
+    },
+    "justjoin": {
+        "api_url": "https://justjoin.it/api/candidate-api/offers",
+        "job_url_format": "https://justjoin.it/job-offer/{slug}",
+        "lookback_days": 10,
+        "page_size": 100,
+    },
+    "onlyfrontendjobs": {"feed_url": "https://www.onlyfrontendjobs.com/feed.xml"},
+    "solidjobs": {"api_url": "https://solid.jobs/public-api/offers/IT", "campaign": "job-shortlist", "page_size": 500},
+    "bulldogjob": {
+        "listing_url": "https://bulldogjob.pl/companies/jobs/s",
+        "job_url_format": "https://bulldogjob.pl/companies/jobs/{slug}",
+        "page_size": 50,
+        "max_pages": 12,
+    },
+    "pracuj": {"search_url": "https://www.pracuj.pl/praca", "page_size": 50, "max_pages": 3},
+    "theprotocol": {
+        "search_url": "https://theprotocol.it/praca",
+        "max_pages": 4,
+        "job_url_format": "https://theprotocol.it/praca/{slug}",
+    },
+    "luxoft": {
+        "listing_url": "https://career.luxoft.com/jobs",
+        "job_url_format": "https://career.luxoft.com{path}",
+        "company": "Luxoft",
+        "page_size": 100,
+        "max_pages": 3,
+    },
+    "greenhouse": {"api_url": "https://boards-api.greenhouse.io/v1/boards", "path": "/jobs"},
+    "lever": {
+        "api_url": "https://api.lever.co/v0/postings",
+        "query": "?mode=json",
+        "fallback_api_urls": ["https://api.eu.lever.co/v0/postings"],
+    },
+    "ashby": {"api_url": "https://api.ashbyhq.com/posting-api/job-board", "query": "?includeCompensation=true"},
+}
+
+
+def board_settings(config, key):
+    """A board's settings: what the owner set, over the constants its reader is built around."""
+    return dict(BOARD_CONSTANTS[key], **config.get(key, {}))
 
 
 def fetch_text_once(url):
@@ -96,6 +152,7 @@ def build_role(
         "work_mode": work_mode,
         "cities": cities,
         "seniorities": seniorities,
+        "levels": set(),
         "salary_from": salary_from,
         "contracts": [salary_text] if salary_text else [],
         "url": url,
@@ -140,28 +197,28 @@ def feed_date(value):
         return None
 
 
-def hourly_rate(monthly, config):
-    hourly = monthly / config["hours_per_month_for_hourly_rates"]
+def hourly_rate(monthly):
+    hourly = monthly / HOURS_PER_MONTH
     return f"{hourly:.2f}".rstrip("0").rstrip(".")
 
 
-def to_monthly(amount, unit, config):
-    """The monthly value of a pay figure. `unit` is "mo", "h", "day" or "yr"; the other units come from the settings."""
+def to_monthly(amount, unit):
+    """The monthly value of a pay figure. `unit` is "mo", "h", "day" or "yr"."""
     if unit == "yr":
-        return amount / config["months_per_year_for_annual_rates"]
-    factors = {"mo": 1, "h": config["hours_per_month_for_hourly_rates"], "day": config["days_per_month_for_daily_rates"]}
+        return amount / MONTHS_PER_YEAR
+    factors = {"mo": 1, "h": HOURS_PER_MONTH, "day": DAYS_PER_MONTH}
     return amount * factors[unit]
 
 
-def format_contract(label, lower, upper, unit, config):
+def format_contract(label, lower, upper, unit):
     """One contract's pay range. `unit` is "mo", "h", "day", "yr" or "mo (as h)" (a monthly figure the board labels hourly)."""
     amount = matching.format_amount
     text = f"{label} {amount(lower)}–{amount(upper)} PLN/{unit}"
     if unit == "mo":
         return text
     if unit == "mo (as h)":
-        return text + f" (≈{hourly_rate(lower, config)}–{hourly_rate(upper, config)} PLN/h)"
-    return text + f" (≈{amount(to_monthly(lower, unit, config))}–{amount(to_monthly(upper, unit, config))}/mo)"
+        return text + f" (≈{hourly_rate(lower)}–{hourly_rate(upper)} PLN/h)"
+    return text + f" (≈{amount(to_monthly(lower, unit))}–{amount(to_monthly(upper, unit))}/mo)"
 
 
 def salary_unit(is_hourly, taken_as_monthly=False):
@@ -170,9 +227,9 @@ def salary_unit(is_hourly, taken_as_monthly=False):
     return "h" if is_hourly else "mo"
 
 
-def nofluffjobs_monthly(amount, period, config):
+def nofluffjobs_monthly(amount, period):
     """Monthly PLN value of a No Fluff Jobs salary figure, or None when it is missing or in a period we do not convert."""
-    return to_monthly(amount, NOFLUFFJOBS_PERIODS[period], config) if amount is not None and period in NOFLUFFJOBS_PERIODS else None
+    return to_monthly(amount, NOFLUFFJOBS_PERIODS[period]) if amount is not None and period in NOFLUFFJOBS_PERIODS else None
 
 
 def nofluffjobs_state(html, page):
@@ -189,15 +246,15 @@ def nofluffjobs_city_slug(city):
 
 
 def nofluffjobs_search_url(source_config, config):
-    """Search for the wanted categories: remote roles, plus hybrid roles with an office in an allowed city."""
-    criteria = " ".join(
-        [
-            "category=" + ",".join(source_config["categories"]),
-            "city=" + ",".join(dict.fromkeys(["remote"] + [nofluffjobs_city_slug(city) for city in config["hybrid_cities"]])),
-            "seniority=" + ",".join(level.lower() for level in config["seniorities"]),
-        ]
-    )
-    params = {"sort": "newest", "page": source_config["max_result_pages"], "criteria": criteria}
+    """Search for the wanted categories: remote roles, plus hybrid roles with an office in an allowed city. The levels
+    the board has no word for are not asked for; the level rule drops what they let in."""
+    location = config["location"]
+    criteria = ["category=" + ",".join(source_config["categories"])]
+    criteria.append("city=" + ",".join(dict.fromkeys(["remote"] + [nofluffjobs_city_slug(city) for city in location["hybrid_cities"]])))
+    levels = vocab.level_words_for(vocab.NOFLUFFJOBS_LEVELS, config["level"]["accepted"])
+    if levels:
+        criteria.append("seniority=" + ",".join(levels))
+    params = {"sort": "newest", "page": source_config["max_result_pages"], "criteria": " ".join(criteria)}
     return f"{source_config['search_url']}?{urllib.parse.urlencode(params)}"
 
 
@@ -212,7 +269,7 @@ def nofluffjobs_role(posting, config):
     salary = posting.get("salary") or {}
     location = posting.get("location") or {}
     period = salary.get("period")
-    salary_from = nofluffjobs_monthly(salary.get("from"), period, config) if salary.get("currency") in (None, "PLN") else None
+    salary_from = nofluffjobs_monthly(salary.get("from"), period) if salary.get("currency") in (None, "PLN") else None
     salary_text = ""
     if salary.get("from") is not None and salary.get("to") is not None and period in NOFLUFFJOBS_PERIODS:
         salary_text = format_contract(
@@ -220,8 +277,8 @@ def nofluffjobs_role(posting, config):
             salary["from"],
             salary["to"],
             NOFLUFFJOBS_PERIODS[period],
-            config,
         )
+    seniorities = posting.get("seniority") or []
     role = build_role(
         source="No Fluff Jobs",
         source_id="nfj",
@@ -230,20 +287,21 @@ def nofluffjobs_role(posting, config):
         company=posting["name"],
         work_mode="remote" if location.get("fullyRemote") or posting.get("fullyRemote") else location.get("type"),
         cities=[place["city"] for place in location.get("places") or [] if place.get("city")],
-        seniorities=posting.get("seniority") or [],
+        seniorities=seniorities,
         salary_from=salary_from,
         salary_text=salary_text,
-        url=config["nofluffjobs"]["job_url_format"].format(slug=posting["url"]),
+        url=board_settings(config, "nofluffjobs")["job_url_format"].format(slug=posting["url"]),
         detail_ref=posting["url"],
         musts=[],
     )
+    role["levels"] = set().union(*(vocab.levels_of_tag(level) for level in seniorities)) if seniorities else set()
     role["posted_on"] = epoch_date(posting.get("posted"))
     return role
 
 
 def nofluffjobs_listings(config, is_first_run):
     """Read the search page, whose embedded results already hold salary, location and level for each posting."""
-    source_config = config["nofluffjobs"]
+    source_config = board_settings(config, "nofluffjobs")
     result = nofluffjobs_search_result(fetch_text(nofluffjobs_search_url(source_config, config)))
     roles, notes = rows_to_roles(result["postings"], lambda posting: nofluffjobs_role(posting, config))
     pages = result.get("totalPages") or 0
@@ -261,7 +319,7 @@ def nofluffjobs_posting(html):
 
 def nofluffjobs_enrich(role, config):
     """Return a No Fluff Jobs job page's data: required skills, texts, contract lines and required languages."""
-    posting = nofluffjobs_posting(fetch_text(config["nofluffjobs"]["job_page_url_format"].format(slug=role["detail_ref"])))
+    posting = nofluffjobs_posting(fetch_text(board_settings(config, "nofluffjobs")["job_page_url_format"].format(slug=role["detail_ref"])))
     requirements = posting.get("requirements") or {}
     musts = [item["value"] for item in requirements.get("musts") or [] if item.get("type") == "main"]
     requirement_text = matching.plain_text(requirements.get("description"))
@@ -278,7 +336,7 @@ def nofluffjobs_enrich(role, config):
         if len(salary_range) != 2 or None in salary_range or unit is None:
             continue
         lower_bound, upper_bound = salary_range
-        contracts.append(format_contract(CONTRACT_LABELS.get(contract_type, contract_type), lower_bound, upper_bound, unit, config))
+        contracts.append(format_contract(CONTRACT_LABELS.get(contract_type, contract_type), lower_bound, upper_bound, unit))
     return {
         "musts": musts,
         "requirement_text": requirement_text,
@@ -289,7 +347,7 @@ def nofluffjobs_enrich(role, config):
     }
 
 
-def justjoin_monthly_lower_bound(entry, config):
+def justjoin_monthly_lower_bound(entry):
     """Return (monthly lower bound, is hourly, mislabelled).
 
     JustJoin.it returns some monthly B2B salaries (hourly rate x 168) with the unit "Hour"; those are recognised by size.
@@ -302,26 +360,24 @@ def justjoin_monthly_lower_bound(entry, config):
     taken_as_monthly = is_hourly and lower_bound >= JUSTJOIN_HOURLY_MISLABELLED_ABOVE
     if taken_as_monthly:
         return lower_bound, is_hourly, True
-    return to_monthly(lower_bound, "h" if is_hourly else "mo", config), is_hourly, False
+    return to_monthly(lower_bound, "h" if is_hourly else "mo"), is_hourly, False
 
 
-def justjoin_contracts(entries, config):
+def justjoin_contracts(entries):
     """Contract lines for the PLN entries among an offer's salary entries."""
     lines = []
     for entry in entries:
         if entry.get("currency") != "PLN" or entry.get("from") is None or entry.get("to") is None:
             continue
-        _, is_hourly, taken_as_monthly = justjoin_monthly_lower_bound(entry, config)
+        _, is_hourly, taken_as_monthly = justjoin_monthly_lower_bound(entry)
         label = CONTRACT_LABELS.get(entry.get("type"), str(entry.get("type")).replace("_", " ").title())
-        lines.append(
-            format_contract(label, entry["from"], entry["to"], salary_unit(is_hourly, taken_as_monthly), config)
-        )
+        lines.append(format_contract(label, entry["from"], entry["to"], salary_unit(is_hourly, taken_as_monthly)))
     return lines
 
 
 def justjoin_role(offer, config):
     entries = [entry for entry in offer.get("employmentTypes") or [] if entry.get("currency") == "PLN" and entry.get("from") is not None]
-    monthly_bounds = [justjoin_monthly_lower_bound(entry, config)[0] for entry in entries]
+    monthly_bounds = [justjoin_monthly_lower_bound(entry)[0] for entry in entries]
     locations = offer.get("locations") or []
     closes_on = iso_date(offer.get("expiredAt"))
     office_days = (offer.get("hybridWorkSchedule") or {}).get("officeDays")
@@ -330,6 +386,7 @@ def justjoin_role(offer, config):
         listing_notes.append(f"closes {closes_on.day} {closes_on:%b %Y}")
     if office_days is not None:
         listing_notes.append(f"{office_days} office day{'s' if office_days != 1 else ''} a week")
+    seniorities = [offer.get("experienceLevel")]
     role = build_role(
         source="JustJoin.it",
         source_id="jj",
@@ -338,13 +395,14 @@ def justjoin_role(offer, config):
         company=offer["companyName"],
         work_mode=offer.get("workplaceType"),
         cities=sorted({location["city"] for location in locations if location.get("city")}),
-        seniorities=[offer.get("experienceLevel")],
+        seniorities=seniorities,
         salary_from=max(monthly_bounds) if monthly_bounds else None,
-        salary_text="; ".join(justjoin_contracts(offer.get("employmentTypes") or [], config)),
-        url=config["justjoin"]["job_url_format"].format(slug=offer["slug"]),
+        salary_text="; ".join(justjoin_contracts(offer.get("employmentTypes") or [])),
+        url=board_settings(config, "justjoin")["job_url_format"].format(slug=offer["slug"]),
         detail_ref=offer["slug"],
         musts=[skill["name"] for skill in offer.get("requiredSkills") or []],
     )
+    role["levels"] = vocab.levels_of_tag(seniorities[0]) if seniorities[0] else set()
     role["languages"] = offer.get("languages") or []
     role["closes_on"] = closes_on
     role["posted_on"] = iso_date(offer.get("lastPublishedAt")) or iso_date(offer.get("publishedAt"))
@@ -353,9 +411,9 @@ def justjoin_role(offer, config):
 
 
 def justjoin_listings(config, is_first_run):
-    source_config = config["justjoin"]
+    source_config = board_settings(config, "justjoin")
     params = {
-        "categories": ",".join(source_config["categories"]),
+        "categories": ",".join(config["justjoin"]["categories"]),
         "sortBy": "publishedAt",
         "orderBy": "descending",
         "itemsCount": source_config["page_size"],
@@ -378,24 +436,26 @@ def justjoin_listings(config, is_first_run):
 
 def justjoin_enrich(role, config):
     """Return a JustJoin.it job page's data: ad text, contract lines and required languages."""
-    details = fetch_json(f"{config['justjoin']['api_url']}/{role['detail_ref']}")
+    details = fetch_json(f"{board_settings(config, 'justjoin')['api_url']}/{role['detail_ref']}")
     ad_text = matching.plain_text(details.get("body"))
     return {
         "musts": role["musts"],
         "requirement_text": ad_text,
         "ad_text": ad_text,
-        "contracts": justjoin_contracts(details.get("employmentTypes") or [], config),
+        "contracts": justjoin_contracts(details.get("employmentTypes") or []),
         "languages": details.get("languages") or [],
         "notes": [],
     }
 
 
-def feed_work_mode(tag, location, eligible_location_words):
-    """Remote counts only when the location allows Poland; other tags (hybrid, onsite) keep their name."""
+def feed_work_mode(tag, location, config):
+    """Remote counts only when the location says the role is open to an accepted region; other tags keep their name."""
     if tag != "remote":
         return tag
     lowered = location.lower()
-    return "remote" if any(word in lowered for word in eligible_location_words) else "restricted"
+    if any(re.search(vocab.WHOLE_WORD.format(re.escape(word)), vocab.fold(location)) for word in vocab.region_words(config["location"]["remote_regions"])):
+        return "remote"
+    return "remote" if any(word in lowered for word in config["location"]["remote_words"]) else "restricted"
 
 
 def feed_title(title, location):
@@ -408,19 +468,6 @@ def feed_title(title, location):
     if company.endswith(location_suffix):
         return role_title.strip(), company[: -len(location_suffix)].strip()
     return role_title.strip(), company.strip()
-
-
-def feed_seniority(title, config):
-    """Level from the title: a senior-family word passes, a junior/mid word fails, an unstated level is given the benefit of the doubt."""
-    lowered = title.lower()
-    if any(word in lowered for word in config["senior_title_words"]):
-        return ["Senior"]
-    return ["Mid"] if any(word in lowered for word in config["junior_title_words"]) else ["Senior"]
-
-
-def feed_states_level(title, config):
-    lowered = title.lower()
-    return any(word in lowered for word in config["senior_title_words"] + config["junior_title_words"])
 
 
 def feed_salary_amount(digits, thousands_marker):
@@ -449,7 +496,7 @@ def foreign_salary_monthly_pln(salary_text, config):
         period_label = "mo"
     else:
         period_label = "yr" if currency != "PLN" else "mo"
-    monthly = to_monthly(lower, period_label, config) * rate
+    monthly = to_monthly(lower, period_label) * rate
     display = (
         f"{currency} {matching.format_amount(lower)}–{matching.format_amount(upper)}/{period_label}"
         f" (≈{matching.format_amount(monthly)} PLN/mo)"
@@ -458,8 +505,7 @@ def foreign_salary_monthly_pln(salary_text, config):
 
 
 def onlyfrontendjobs_role(item, config):
-    source_config = config["onlyfrontendjobs"]
-    terms = config["cv_skills"] + config["stacks_not_on_cv"]
+    """A role of the RSS feed. The feed gives no level and, for a hybrid role, one place: the city it names."""
     categories = [category.text or "" for category in item.findall("category")]
     tag, location = (categories[0].lower(), categories[1]) if len(categories) >= 2 else ("", "")
     title, company = feed_title(item.findtext("title") or "", location)
@@ -471,24 +517,23 @@ def onlyfrontendjobs_role(item, config):
         listing_id=item.findtext("guid") or item.findtext("link"),
         title=title,
         company=company,
-        work_mode=feed_work_mode(tag, location, config["eligible_location_words"]),
-        cities=[config["hybrid_cities"][0]] if tag == "hybrid" and "krak" in location.lower() else [],
-        seniorities=feed_seniority(title, config),
+        work_mode=feed_work_mode(tag, location, config),
+        cities=[location.split(",")[0].strip()] if tag == "hybrid" and location else [],
+        seniorities=[],
         salary_from=salary_from,
         salary_text=salary_text,
         url=item.findtext("link"),
         detail_ref="",
-        musts=matching.terms_mentioned(f"{title}. {summary}", terms),
+        musts=matching.ad_musts(f"{title}. {summary}", config["role"], config["cv"]["skills"]),
     )
     role["summary"] = summary
     role["posted_on"] = feed_date(item.findtext("pubDate"))
-    role["notes"] = ["level not stated in title"] if not feed_states_level(title, config) else []
     return role
 
 
 def onlyfrontendjobs_listings(config, is_first_run):
     """Read the RSS feed: its 50 newest roles each carry a summary with location, years, stack and pay."""
-    feed = ElementTree.fromstring(fetch_text(config["onlyfrontendjobs"]["feed_url"]))
+    feed = ElementTree.fromstring(fetch_text(board_settings(config, "onlyfrontendjobs")["feed_url"]))
     return rows_to_roles(list(feed.iter("item")), lambda item: onlyfrontendjobs_role(item, config))
 
 
@@ -524,9 +569,10 @@ def solidjobs_role(job, config):
     contracts = []
     for entry in [salary] + [job.get("secondarySalary") or {}]:
         if entry.get("period") == "Month" and entry.get("currency") == "PLN" and entry.get("from") is not None and entry.get("to") is not None:
-            contracts.append(format_contract(entry.get("employmentType") or "Salary", entry["from"], entry["to"], "mo", config))
+            contracts.append(format_contract(entry.get("employmentType") or "Salary", entry["from"], entry["to"], "mo"))
     code_match = SOLIDJOBS_URL_CODE.search(job.get("url") or "")
     code = code_match.group(1) if code_match else job["jobOfferKey"]
+    seniority = job.get("experienceLevel")
     role = build_role(
         source="SolidJobs",
         source_id="sj",
@@ -535,7 +581,7 @@ def solidjobs_role(job, config):
         company=job.get("company") or "SolidJobs offer",
         work_mode="remote" if job.get("isRemote") else "hybrid" if job.get("isHybrid") else "onsite",
         cities=job.get("locations") or [],
-        seniorities=[job.get("experienceLevel")],
+        seniorities=[seniority],
         salary_from=lower,
         salary_text="; ".join(contracts),
         url=f"https://solid.jobs/o/{code}",
@@ -544,6 +590,7 @@ def solidjobs_role(job, config):
     )
     languages = [{"code": SOLIDJOBS_LANGUAGE_CODES.get(matching.fold_ascii(language.get("name") or "").lower(), "")} for language in job.get("languages") or []]
     role.update(
+        levels=vocab.levels_of_tag(seniority) if seniority else set(),
         languages=languages, closes_on=iso_date(job.get("validTo")), posted_on=iso_date(job.get("validFrom")),
         ad_text=matching.plain_text(job.get("description")),
     )
@@ -552,14 +599,14 @@ def solidjobs_role(job, config):
 
 def solidjobs_listings(config, is_first_run):
     """Read all developer offers in one request; SolidJobs documents this API for public use."""
-    source_config = config["solidjobs"]
+    source_config = board_settings(config, "solidjobs")
     params = {
         "campaign": source_config["campaign"],
         "pageIndex": 0,
         "pageSize": source_config["page_size"],
         "sortActive": "validFrom",
         "sortDirection": "desc",
-        "search.categories": source_config["category"],
+        "search.categories": config["solidjobs"]["category"],
     }
     url = f"{source_config['api_url']}?{urllib.parse.urlencode(params)}"
     jobs = fetch_json(url).get("jobs")
@@ -606,10 +653,11 @@ def bulldogjob_role(job, config):
     salary = job.get("denominatedSalaryLong") or {}
     bounds = bulldogjob_bounds(salary.get("money"))
     cities = [city.strip() for city in (job.get("city") or "").split(",") if city.strip()]
-    allowed = {matching.fold_ascii(city).lower() for city in config["hybrid_cities"]}
+    allowed = {matching.fold_ascii(city).lower() for city in config["location"]["hybrid_cities"]}
     hybrid_here = any(matching.fold_ascii(city).lower() in allowed for city in cities)
     slug = job["id"]
-    return build_role(
+    seniority = str(job.get("experienceLevel") or "")
+    role = build_role(
         source="Bulldogjob",
         source_id="bd",
         listing_id=slug,
@@ -617,22 +665,24 @@ def bulldogjob_role(job, config):
         company=job["company"]["name"],
         work_mode="remote" if job.get("remote") else "hybrid" if hybrid_here else "onsite",
         cities=cities,
-        seniorities=[str(job.get("experienceLevel") or "").title()],
+        seniorities=[seniority.title()] if seniority else [],
         # The card does not say whether the pay is per hour, month or year, so the floor is checked on the job page.
         salary_from=None,
         salary_text=f"{bulldogjob_contract_label(job)} {salary['money']} {salary.get('currency') or ''}".strip()
         if bounds and not salary.get("hidden") else "",
-        url=job.get("redirectTo") or config["bulldogjob"]["job_url_format"].format(slug=urllib.parse.quote(slug)),
+        url=job.get("redirectTo") or board_settings(config, "bulldogjob")["job_url_format"].format(slug=urllib.parse.quote(slug)),
         detail_ref=slug,
         musts=[tag["name"] if isinstance(tag, dict) else tag for tag in job.get("technologyTags") or []],
     )
+    role["levels"] = vocab.levels_of_tag(seniority) if seniority else set()
+    return role
 
 
 def bulldogjob_listings(config, is_first_run):
-    """Read every listing page for the wanted levels; cards carry no date, so new offers are known by their id."""
-    source_config = config["bulldogjob"]
+    """Read every listing page for the accepted levels; cards carry no date, so new offers are known by their id."""
+    source_config = board_settings(config, "bulldogjob")
     jobs, notes = [], []
-    for level in source_config["levels"]:
+    for level in vocab.level_words_for(vocab.BULLDOGJOB_LEVELS, config["level"]["accepted"]):
         for page_number in range(1, source_config["max_pages"] + 1):
             page_jobs, total = bulldogjob_listing(fetch_text(f"{source_config['listing_url']}/experienceLevel,{level}/page,{page_number}"))
             jobs.extend(page_jobs)
@@ -658,7 +708,7 @@ def bulldogjob_text(field, locale):
 
 def bulldogjob_enrich(role, config):
     """Return a Bulldogjob job page's data: the ad text, the real work mode, contract lines and the posting dates."""
-    html = fetch_text(config["bulldogjob"]["job_url_format"].format(slug=urllib.parse.quote(role["detail_ref"])))
+    html = fetch_text(board_settings(config, "bulldogjob")["job_url_format"].format(slug=urllib.parse.quote(role["detail_ref"])))
     match = NEXT_DATA_PATTERN.search(html)
     state = (json.loads(match.group(1)).get("props", {}).get("pageProps", {}).get("__APOLLO_STATE__") or {}) if match else {}
     job = next((value for key, value in state.items() if key.startswith("Job:") and isinstance(value, dict)), None)
@@ -674,8 +724,8 @@ def bulldogjob_enrich(role, config):
         unit = BULLDOGJOB_PERIODS.get(str(salary.get("timeframe") or "").lower())
         bounds = bulldogjob_bounds(salary.get("money"))
         if salary.get("currency") == "PLN" and not salary.get("hidden") and bounds and unit:
-            contracts.append(format_contract(label, bounds[0], bounds[1], unit, config))
-            monthly_bounds.append(to_monthly(bounds[0], unit, config))
+            contracts.append(format_contract(label, bounds[0], bounds[1], unit))
+            monthly_bounds.append(to_monthly(bounds[0], unit))
     work_modes = job.get("workModes") or []
     work_mode = next((mode for mode in ("full-remote", "hybrid") if mode in work_modes), "onsite").replace("full-remote", "remote")
     cities = [(location.get("location") or {}).get("cityPl") for location in job.get("locations") or []]
@@ -728,16 +778,11 @@ def section_texts(sections):
 
 
 def allowed_cities(names, config):
-    """The allowed hybrid cities among a list of city names, matched without accents ("Krakow" names Kraków)."""
+    """The hybrid cities the owner accepts among a list of city names, matched without accents ("Krakow" names Kraków)."""
     wanted = {}
-    for city in config["hybrid_cities"]:
-        wanted.setdefault(matching.fold_ascii(city).lower(), city)
-    return sorted({wanted[matching.fold_ascii(name).lower()] for name in names if name and matching.fold_ascii(name).lower() in wanted})
-
-
-def ad_musts(ad_text, config):
-    """The CV skills and other frontend stacks an ad names, for boards that list no required skills."""
-    return matching.terms_mentioned(ad_text, config["cv_skills"] + config["stacks_not_on_cv"])
+    for city in config["location"]["hybrid_cities"]:
+        wanted.setdefault(vocab.fold(city), city)
+    return sorted({wanted[vocab.fold(name)] for name in names if name and vocab.fold(name) in wanted})
 
 
 def expected_technologies(data):
@@ -745,7 +790,6 @@ def expected_technologies(data):
     return [item["name"] for item in (data.get("technologies") or {}).get("expected") or [] if isinstance(item, dict) and item.get("name")]
 
 
-PRACUJ_LEVELS = {"senior": "Senior", "mid": "Mid", "junior": "Junior", "ekspert": "Expert", "kierownik": "Lead"}
 PRACUJ_CONTRACTS = {"kontrakt b2b": "B2B", "umowa o pracę": "UoP", "umowa zlecenie": "Zlecenie", "umowa o dzieło": "Dzieło"}
 PRACUJ_PERIODS = {"godz": "h", "h": "h", "mies": "mo", "mc": "mo", "dzi": "day", "rok": "yr"}
 PRACUJ_WORK_MODES = {"praca zdalna": "remote", "praca hybrydowa": "hybrid", "praca stacjonarna": "onsite", "praca mobilna": "onsite"}
@@ -757,15 +801,15 @@ PRACUJ_SALARY = re.compile(
 
 
 def pracuj_folded(name):
-    return matching.fold_ascii(str(name or "")).lower()
+    return vocab.fold(name)
 
 
 def pracuj_levels(names):
-    """Board levels in English: "Starszy specjalista / Starsza specjalistka (senior)" is Senior."""
-    return [next((level for word, level in PRACUJ_LEVELS.items() if word in pracuj_folded(name)), name) for name in names or []]
+    """The levels of an ad of Pracuj.pl: "Starszy specjalista / Starsza specjalistka (senior)" is senior."""
+    return set().union(*(vocab.levels_of_tag(name, vocab.PRACUJ_LEVELS) for name in names or []))
 
 
-def pracuj_salary(text, config):
+def pracuj_salary(text):
     """(monthly lower bound in PLN, contract line) for "110–130 zł netto (+ VAT) / godz." or "22 600–28 800 zł brutto / mies."
     A salary in another currency or period is shown as the board wrote it and does not count towards the floor."""
     match = PRACUJ_SALARY.match(text or "")
@@ -779,8 +823,8 @@ def pracuj_salary(text, config):
         return float(re.sub(r"\s", "", digits).replace(",", "."))
 
     lower, upper = amount(match["lower"]), amount(match["upper"]) if match["upper"] else amount(match["lower"])
-    line = format_contract("Salary", lower, upper, unit, config)
-    return to_monthly(lower, unit, config), line
+    line = format_contract("Salary", lower, upper, unit)
+    return to_monthly(lower, unit), line
 
 
 def pracuj_work_modes(names):
@@ -796,15 +840,15 @@ def pracuj_role(offer, config):
     modes = pracuj_work_modes(offer.get("workModes"))
     work_mode = next(mode for mode in ("remote", "hybrid", "onsite") if mode in modes)
     places = offer.get("offers") or []
-    city_names = [str(place.get("displayWorkplace") or "").split(",")[0].strip() for place in places]
-    cities = allowed_cities(city_names, config) if work_mode == "hybrid" else []
-    salary_from, salary_line = pracuj_salary(offer.get("salaryDisplayText"), config)
+    placed = [(place, str(place.get("displayWorkplace") or "").split(",")[0].strip()) for place in places]
+    city_names = list(dict.fromkeys(city for _, city in placed if city))
+    salary_from, salary_line = pracuj_salary(offer.get("salaryDisplayText"))
     label = "/".join(dict.fromkeys(PRACUJ_CONTRACTS.get(pracuj_folded(kind), kind) for kind in offer.get("typesOfContract") or []))
     if salary_line.startswith("Salary"):
         salary_line = (label or "Salary") + salary_line[len("Salary"):]
-    here = places[0] if places else {}
-    if cities:
-        here = next((place for place, city in zip(places, city_names) if city in cities), here)
+    # The link is that of the ad in a city accepted for a hybrid role, when there is one.
+    accepted = {vocab.fold(city) for city in allowed_cities(city_names, config)}
+    here = next((place for place, city in placed if vocab.fold(city) in accepted), places[0] if places else {})
     role = build_role(
         source="Pracuj.pl",
         source_id="pj",
@@ -812,23 +856,24 @@ def pracuj_role(offer, config):
         title=offer["jobTitle"],
         company=offer["companyName"],
         work_mode=work_mode,
-        cities=cities,
-        seniorities=pracuj_levels(offer.get("positionLevels")),
+        cities=[] if work_mode == "remote" else [city for city in city_names if city],
+        seniorities=offer.get("positionLevels") or [],
         salary_from=salary_from,
         salary_text=salary_line,
         url=here.get("offerAbsoluteUri"),
         detail_ref=here.get("offerAbsoluteUri"),
         musts=[],
     )
+    role["levels"] = pracuj_levels(offer.get("positionLevels"))
     role.update(posted_on=iso_date(offer.get("initialPublicated")), closes_on=iso_date(offer.get("expirationDate")))
     return role
 
 
 def pracuj_listings(config, is_first_run):
     """Search for each keyword; the results come as JSON in the page, 50 ads per page."""
-    source_config = config["pracuj"]
+    source_config = board_settings(config, "pracuj")
     groups, notes = {}, []
-    for keyword in source_config["keywords"]:
+    for keyword in config["pracuj"]["keywords"]:
         for page_number in range(1, source_config["max_pages"] + 1):
             params = {"kw": keyword, "pn": page_number}
             props = next_page_props(fetch_text(f"{source_config['search_url']}?{urllib.parse.urlencode(params)}"), "Pracuj.pl")
@@ -853,7 +898,7 @@ def pracuj_enrich(role, config):
     if data is None:
         raise ValueError("Pracuj.pl job page has no ad text")
     ad_text = matching.plain_text(*section_texts(data.get("textSections")))
-    musts = expected_technologies(data) or ad_musts(ad_text, config)
+    musts = expected_technologies(data) or matching.ad_musts(ad_text, config["role"], config["cv"]["skills"])
     return {
         "musts": musts,
         "requirement_text": ad_text,
@@ -875,7 +920,7 @@ def protocol_unit(time_unit):
     return next((unit for start, unit in PROTOCOL_PERIODS.items() if long_form.startswith(start)), None)
 
 
-def protocol_contracts(entries, config):
+def protocol_contracts(entries):
     """(contract lines, monthly lower bounds in PLN) for an ad's contract entries."""
     lines, bounds = [], []
     for entry in entries or []:
@@ -885,8 +930,8 @@ def protocol_contracts(entries, config):
             continue
         if str(salary.get("currencySymbol") or salary.get("currency") or "").upper() not in ("ZŁ", "PLN"):
             continue
-        lines.append(format_contract(PROTOCOL_CONTRACTS.get(entry.get("id"), f"Contract {entry.get('id')}"), salary["from"], salary["to"], unit, config))
-        bounds.append(to_monthly(salary["from"], unit, config))
+        lines.append(format_contract(PROTOCOL_CONTRACTS.get(entry.get("id"), f"Contract {entry.get('id')}"), salary["from"], salary["to"], unit))
+        bounds.append(to_monthly(salary["from"], unit))
     return lines, bounds
 
 
@@ -894,8 +939,9 @@ def protocol_role(offer, config):
     """One ad on theprotocol.it: the listing carries pay per contract, work mode, city, level, technologies and the ad's language."""
     folded_modes = [pracuj_folded(mode) for mode in offer.get("workModes") or []]
     work_mode = next((mode for word, mode in PROTOCOL_WORK_MODES if any(word in folded for folded in folded_modes)), "onsite")
-    cities = allowed_cities([place.get("city") for place in offer.get("workplace") or []], config) if work_mode == "hybrid" else []
-    lines, bounds = protocol_contracts(offer.get("typesOfContracts"), config)
+    cities = [city for city in dict.fromkeys(place.get("city") for place in offer.get("workplace") or []) if city]
+    lines, bounds = protocol_contracts(offer.get("typesOfContracts"))
+    seniorities = [level for level in (str((item or {}).get("value") or "").title() for item in offer.get("positionLevels") or []) if level]
     role = build_role(
         source="theprotocol.it",
         source_id="tp",
@@ -903,23 +949,24 @@ def protocol_role(offer, config):
         title=offer["title"],
         company=offer.get("employer") or "theprotocol.it offer",
         work_mode=work_mode,
-        cities=cities,
-        seniorities=[level for level in (str((item or {}).get("value") or "").title() for item in offer.get("positionLevels") or []) if level],
+        cities=[] if work_mode == "remote" else cities,
+        seniorities=seniorities,
         salary_from=max(bounds) if bounds else None,
         salary_text="; ".join(lines),
-        url=config["theprotocol"]["job_url_format"].format(slug=offer["offerUrlName"]),
+        url=board_settings(config, "theprotocol")["job_url_format"].format(slug=offer["offerUrlName"]),
         detail_ref=offer["offerUrlName"],
         musts=offer.get("technologies") or [],
     )
+    role["levels"] = set().union(*(vocab.levels_of_tag(level) for level in seniorities)) if seniorities else set()
     role["posted_on"] = iso_date(offer.get("publicationDateUtc"))
     return role
 
 
 def protocol_listings(config, is_first_run):
     """Search for each keyword and read its result pages. Only the keyword narrows the list; a page holds 50 ads."""
-    source_config = config["theprotocol"]
+    source_config = board_settings(config, "theprotocol")
     offers, notes = {}, []
-    for keyword in source_config["keywords"]:
+    for keyword in config["theprotocol"]["keywords"]:
         for page_number in range(1, source_config["max_pages"] + 1):
             params = {"kw": keyword, "pageNumber": page_number}
             props = next_page_props(fetch_text(f"{source_config['search_url']}?{urllib.parse.urlencode(params)}"), "theprotocol.it")
@@ -944,7 +991,7 @@ def protocol_listings(config, is_first_run):
 
 def protocol_enrich(role, config):
     """Return a theprotocol.it job page's data: the whole ad, the expected technologies and the closing date."""
-    offer = next_page_props(fetch_text(config["theprotocol"]["job_url_format"].format(slug=role["detail_ref"])), "theprotocol.it job").get("offer")
+    offer = next_page_props(fetch_text(board_settings(config, "theprotocol")["job_url_format"].format(slug=role["detail_ref"])), "theprotocol.it job").get("offer")
     if not isinstance(offer, dict):
         raise ValueError("theprotocol.it job page has no ad")
     ad_text = matching.plain_text(*section_texts(offer.get("textSections")))
@@ -979,27 +1026,28 @@ def luxoft_cards(html):
 
 def luxoft_role(job, config):
     """A Luxoft ad card: title, subtitle (the stack), city. Cards carry no date and do not say hybrid or on-site."""
+    source_config = board_settings(config, "luxoft")
     subtitle = (job.get("subtitle") or "").strip()
     title = f"{job['title']} ({subtitle})" if subtitle else job["title"]
     city = (job.get("city") or "").strip()
     location_text = f"{city} {job.get('location') or ''}"
     if re.search(r"remot", city, re.IGNORECASE):
-        work_mode, cities = feed_work_mode("remote", location_text, config["eligible_location_words"]), []
+        work_mode, cities = feed_work_mode("remote", location_text, config), []
     else:
-        cities = allowed_cities([city], config) or ([city] if city else [])
+        cities = [city] if city else []
         work_mode = "hybrid" if allowed_cities(cities, config) else "onsite"
     return build_role(
         source="Luxoft",
         source_id="lx",
         listing_id=job["url"],
         title=title,
-        company=config["luxoft"]["company"],
+        company=source_config["company"],
         work_mode=work_mode,
         cities=cities,
-        seniorities=feed_seniority(title, config),
+        seniorities=[],
         salary_from=None,
         salary_text="",
-        url=config["luxoft"]["job_url_format"].format(path=job["url"]),
+        url=source_config["job_url_format"].format(path=job["url"]),
         detail_ref=job["url"],
         musts=[],
     )
@@ -1007,9 +1055,9 @@ def luxoft_role(job, config):
 
 def luxoft_listings(config, is_first_run):
     """Search the list for each keyword. Cards carry no date, so a new ad is known by its address."""
-    source_config = config["luxoft"]
+    source_config = board_settings(config, "luxoft")
     jobs, notes = {}, []
-    for keyword in source_config["keywords"]:
+    for keyword in config["luxoft"]["keywords"]:
         for page_number in range(1, source_config["max_pages"] + 1):
             params = {"perPage": source_config["page_size"], "page": page_number, "keyword": keyword}
             page = luxoft_cards(fetch_text(f"{source_config['listing_url']}?{urllib.parse.urlencode(params)}"))
@@ -1038,14 +1086,14 @@ def luxoft_posting(html):
 
 def luxoft_enrich(role, config):
     """Return a Luxoft job page's data: the ad text, the posting date and, for a remote ad, where it may be done from."""
-    posting = luxoft_posting(fetch_text(config["luxoft"]["job_url_format"].format(path=role["detail_ref"])))
+    posting = luxoft_posting(fetch_text(board_settings(config, "luxoft")["job_url_format"].format(path=role["detail_ref"])))
     ad_text = matching.plain_text(
         *(posting.get(field) for field in ("description", "responsibilities", "skills", "experienceRequirements"))
     )
     posted = iso_date(posting.get("datePosted"))
     notes = [f"posted {posted.day} {posted:%b %Y}"] if posted else []
     details = {
-        "musts": ad_musts(ad_text, config),
+        "musts": matching.ad_musts(ad_text, config["role"], config["cv"]["skills"]),
         "requirement_text": ad_text,
         "ad_text": ad_text,
         "contracts": [],
@@ -1055,7 +1103,7 @@ def luxoft_enrich(role, config):
     }
     if posting.get("jobLocationType") == "TELECOMMUTE":
         allowed_from = (posting.get("applicantLocationRequirements") or {}).get("name") or ""
-        details.update(work_mode=feed_work_mode("remote", allowed_from, config["eligible_location_words"]), cities=[])
+        details.update(work_mode=feed_work_mode("remote", allowed_from, config), cities=[])
     elif role["work_mode"] == "hybrid":
         notes.append(f"office in {role['cities'][0]}; Luxoft states neither hybrid nor on-site")
     return details
@@ -1080,9 +1128,9 @@ def career_mode(workplace, location_text):
 
 
 def career_cities(location_text, config):
-    """The allowed hybrid cities a location text names, matched without accents ("Krakow, Poland" names Kraków)."""
-    folded = matching.fold_ascii(location_text or "").lower()
-    return [city for city in config["hybrid_cities"] if re.search(rf"(?<![a-z]){re.escape(matching.fold_ascii(city).lower())}(?![a-z])", folded)]
+    """The hybrid cities the owner accepts that a location text names, matched without accents ("Krakow, Poland" names Kraków)."""
+    folded = vocab.fold(location_text)
+    return [city for city in config["location"]["hybrid_cities"] if re.search(vocab.WHOLE_WORD.format(re.escape(vocab.fold(city))), folded)]
 
 
 def career_salary(currency, lower, upper, interval, config):
@@ -1091,7 +1139,7 @@ def career_salary(currency, lower, upper, interval, config):
     rate = config["exchange_rates"].get(str(currency or "").upper())
     if lower is None or unit is None or rate is None:
         return None, None
-    monthly = to_monthly(lower, unit, config)
+    monthly = to_monthly(lower, unit)
     text = (
         f"{currency} {matching.format_amount(lower)}–{matching.format_amount(upper)}/{unit}"
         f" (≈{matching.format_amount(monthly * rate)} PLN/mo)"
@@ -1101,10 +1149,10 @@ def career_salary(currency, lower, upper, interval, config):
 
 def career_role(source, source_id, company, title, location_text, workplace, posted, url, listing_id, salaries, closes_on, ad_text, detail_ref, config):
     """A role on a company's own career page: no level field (the title gives it), and a remote role counts only
-    when its location is open to Poland."""
+    when its location is open to an accepted region."""
     work_mode = career_mode(workplace, location_text)
     if work_mode == "remote":
-        work_mode = feed_work_mode("remote", location_text, config["eligible_location_words"])
+        work_mode = feed_work_mode("remote", location_text, config)
     posted_note = [f"posted {posted.day} {posted:%b %Y}"] if posted else []
     bounds = [bound for bound, _ in salaries if bound is not None]
     return dict(
@@ -1116,7 +1164,7 @@ def career_role(source, source_id, company, title, location_text, workplace, pos
             company=company,
             work_mode=work_mode,
             cities=career_cities(location_text, config) if work_mode == "hybrid" else [],
-            seniorities=feed_seniority(title, config),
+            seniorities=[],
             salary_from=max(bounds) if bounds else None,
             salary_text="; ".join(text for _, text in salaries if text),
             url=url,
@@ -1148,11 +1196,12 @@ def greenhouse_listings(config, is_first_run):
 def greenhouse_enrich(role, config):
     """Read the job page: Greenhouse lists titles and places only, the ad text is on each job's own page."""
     token, job_id = role["detail_ref"]
-    job = fetch_json(f"{config['career_pages']['greenhouse']['api_url']}/{token}/jobs/{job_id}?content=true")
+    job = fetch_json(f"{board_settings(config, 'greenhouse')['api_url']}/{token}/jobs/{job_id}?content=true")
+    ad_text = matching.plain_text(job.get("content"))
     return {
-        "musts": [],
-        "requirement_text": matching.plain_text(job.get("content")),
-        "ad_text": matching.plain_text(job.get("content")),
+        "musts": matching.ad_musts(ad_text, config["role"], config["cv"]["skills"]),
+        "requirement_text": ad_text,
+        "ad_text": ad_text,
         "contracts": role["contracts"],
         "languages": [],
         "notes": [],
@@ -1195,7 +1244,7 @@ def lever_listings(config, is_first_run):
 def lever_enrich(role, config):
     """The listing already carries the whole ad, so no job page is opened."""
     return {
-        "musts": [],
+        "musts": matching.ad_musts(role["ad_text"], config["role"], config["cv"]["skills"]),
         "requirement_text": role["ad_text"],
         "ad_text": role["ad_text"],
         "contracts": role["contracts"],
@@ -1228,7 +1277,7 @@ def ashby_listings(config, is_first_run):
 def ashby_enrich(role, config):
     """The listing already carries the whole ad, so no job page is opened."""
     return {
-        "musts": [],
+        "musts": matching.ad_musts(role["ad_text"], config["role"], config["cv"]["skills"]),
         "requirement_text": role["ad_text"],
         "ad_text": role["ad_text"],
         "contracts": role["contracts"],
@@ -1239,7 +1288,7 @@ def ashby_enrich(role, config):
 
 def career_listings(kind, source, to_role, config):
     """Read every company's own job board. A company page that cannot be read is reported; the others still run."""
-    source_config = config["career_pages"][kind]
+    source_config = board_settings(config, kind)
     roles, notes, read = [], [], 0
     for token, company in source_config["companies"].items():
         suffix = f"{source_config.get('path', '')}{source_config.get('query', '')}"
@@ -1289,11 +1338,12 @@ def to_career_jobs(kind, payload):
     raise ValueError("unexpected page format")
 
 
+# What a run needs of the search rules. The settings of the owner are one row per board that has some, and one row
+# per section of the general rules. A board's address and page limits are constants (BOARD_CONSTANTS) that such a
+# row may override, and exchange_rates is added by the run from what the bank published.
 SETTINGS_KEYS = (
-    "nofluffjobs", "justjoin", "onlyfrontendjobs", "solidjobs", "bulldogjob", "pracuj", "theprotocol", "luxoft", "career_pages",
-    "eligible_location_words", "accepted_languages", "other_language_names", "min_listings_expected", "exchange_rates_url",
-    "salary_min_monthly", "hybrid_cities", "seniorities",
-    "hours_per_month_for_hourly_rates", "days_per_month_for_daily_rates", "months_per_year_for_annual_rates",
+    "nofluffjobs", "justjoin", "solidjobs", "pracuj", "theprotocol", "luxoft", "greenhouse", "lever", "ashby",
+    "role", "location", "pay", "level", "languages", "cv", "freshness", "companies",
 )
 
 # "opens_job_page" is False for a board whose listing already holds the whole ad: the run then waits between no job pages.

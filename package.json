@@ -17,7 +17,7 @@
     "stylelint": "stylelint \"src/**/*.{css,astro}\"",
     "stylelint:fix": "stylelint \"src/**/*.{css,astro}\" --fix",
     "check:code-quality-setup": "bash tools/check-code-quality-setup.sh",
-    "test:run": "vitest run",
+    "test:run": "vitest run && python3 -m unittest discover -s script -p \"test_*.py\"",
     "db:up": "podman machine inspect --format '{{.State}}' | grep -qx running || podman machine start; podman compose up -d --wait",
     "db:down": "podman compose stop",
     "db:migrate": "dbmate --no-dump-schema --migration-lock up",

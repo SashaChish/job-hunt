@@ -1,7 +1,13 @@
-"""Matching rules shared by every job board: title, work mode, salary, stack, years, language, role identity."""
+"""Matching rules shared by every job board: title, level, work mode, pay, stack, years, language, role identity.
+
+Each rule reads what it needs of the search rules: config["role"] says what to look for, and the other sections say
+what suits the owner. A rule that fails returns (stage, reason); the stage tells the dashboard which rule dropped a
+role. The words of each level and language are in vocab.py.
+"""
 import re
-import unicodedata
 from html import unescape
+
+import vocab
 
 MIN_WORDS_FOR_LANGUAGE = 20
 POLISH_WORD_SHARE = 0.1
@@ -17,29 +23,32 @@ EXPERIENCE_CUE_PATTERN = re.compile(
     re.IGNORECASE,
 )
 CONTEXT_AFTER = 60
-LANGUAGE_NAMES = {
-    "pl": "Polish", "en": "English", "de": "German", "ua": "Ukrainian", "ru": "Russian", "fr": "French", "es": "Spanish",
-    "it": "Italian", "nl": "Dutch", "cs": "Czech", "sk": "Slovak", "hu": "Hungarian", "ro": "Romanian", "tr": "Turkish",
-    "pt": "Portuguese", "sv": "Swedish", "no": "Norwegian", "da": "Danish", "fi": "Finnish", "zh": "Chinese", "ja": "Japanese",
-    "ar": "Arabic", "hi": "Hindi", "be": "Belarusian", "lt": "Lithuanian", "lv": "Latvian", "bg": "Bulgarian", "el": "Greek",
-}
-LANGUAGE_CODE_ALIASES = {"uk": "ua"}
+LISTING_STAGES = ("closed", "age", "title", "language", "level", "company", "location", "pay")
 
 
-def normalize_skill(value, aliases):
-    lowered = value.lower().strip()
-    return re.sub(r"[^a-z0-9+#/]", "", aliases.get(lowered, lowered))
+def fold_ascii(text):
+    return vocab.fold_text(text)
 
 
-def normalized_set(values, aliases):
-    return {normalize_skill(value, aliases) for value in values}
+def normalize_skill(value, aliases=None):
+    """A technology as skills are compared: without case, accents or punctuation, so "Next.js" is "nextjs".
+    An alias is read once the punctuation is gone, so "ReactJS" and "React.js" are both "react"."""
+    stripped = re.sub(r"[^a-z0-9+#/ ]", "", vocab.fold((value or "").strip()))
+    aliased = (vocab.SKILL_ALIASES if aliases is None else aliases).get(stripped, stripped)
+    return re.sub(r"[^a-z0-9+#/]", "", aliased)
+
+
+def normalized_set(values):
+    return {normalize_skill(value) for value in values}
 
 
 def terms_mentioned(text, terms):
-    """Return the terms that appear in the text as whole words, longest first."""
+    """Return the terms that appear in the text as whole words, longest first and then from a to z, so the same ad
+    gives the same list in every run. A term at the end of a sentence counts; the dot of another name does not make
+    one, so "React.js" does not say React."""
     mentioned = []
-    for term in sorted(set(terms), key=len, reverse=True):
-        if re.search(rf"(?<![\w+#.]){re.escape(term)}(?![\w+#.])", text, re.IGNORECASE):
+    for term in sorted(set(terms), key=lambda term: (-len(term), term)):
+        if re.search(rf"(?<![\w+#.]){re.escape(term)}(?![\w+#]|\.\w)", text, re.IGNORECASE):
             mentioned.append(term)
     return mentioned
 
@@ -52,52 +61,151 @@ def format_amount(value):
     return f"{value:,.0f}".replace(",", " ")
 
 
-def title_names_other_language(title, config):
-    """The title names a language that is not accepted: "with German", or a Polish adjective such as "niemieckim"."""
-    folded = fold_ascii(title).lower()
-    if any(title_has(title, word) for word in config.get("other_language_names", [])):
-        return True
-    return any(stem in folded for stem in config.get("other_language_title_stems", []))
-
-
 def title_has(title, word):
-    """Whole-word match, so "react" does not match "Reactivations" and "intern" does not match "International"."""
-    return re.search(rf"(?<![a-z]){re.escape(word)}(?![a-z])", title.lower()) is not None
+    return vocab.title_has(title, word)
 
 
-def passes_title_rules(title, config):
-    has_banned_word = any(title_has(title, word) for word in config["excluded_title_words"]) or title_names_other_language(title, config)
-    has_required_word = any(title_has(title, word) for word in config["required_title_words_any"])
-    return has_required_word and not has_banned_word
+def title_failure(title, role):
+    """Why a title names no looked-for role: (stage, reason), or None."""
+    banned = vocab.first_word_in(title, role["titles_none"])
+    if banned:
+        return "title", f"title contains '{banned}'"
+    if not any(title_has(title, word) for word in role["titles_any"]):
+        return "title", "no looked-for word in the title"
+    return None
 
 
-def passes_seniority(seniorities, config):
-    wanted = {level.lower() for level in config["seniorities"]}
-    return bool({level.lower() for level in seniorities} & wanted)
+def role_levels(role):
+    """The levels a role names: those its board gives it and those in its title."""
+    return set(role.get("levels") or ()) | vocab.levels_of_title(role["title"])
 
 
-def passes_work_mode(work_mode, cities, config):
-    """Remote from anywhere; hybrid only when at least one office is in an allowed city."""
+def level_failure(role, accepted):
+    """Why the level of a role is not accepted. A role that names no level passes."""
+    stated = role_levels(role)
+    if stated and not stated & set(accepted):
+        return "level", "level is " + ", ".join(word for word in vocab.LEVELS if word in stated)
+    return None
+
+
+def folded_places(names):
+    return {vocab.fold(name) for name in names if name}
+
+
+def passes_work_mode(work_mode, cities, location):
+    """Remote from an accepted region passes; hybrid and on-site pass with an office in a city accepted for that mode."""
     if work_mode == "remote":
         return True
-    return work_mode == "hybrid" and bool(set(cities) & set(config["hybrid_cities"]))
+    accepted = location["hybrid_cities"] if work_mode == "hybrid" else location["onsite_cities"]
+    return bool(folded_places(cities) & folded_places(accepted))
 
 
-def assess_stack(main_musts, title, config):
-    """Return (matched, missing) CV skills, or None when the role is not a React-family frontend role."""
+def work_mode_failure(role, location):
+    """Why the place of a role does not suit the owner, or None."""
+    mode = role["work_mode"]
+    if mode == "remote":
+        return None
+    if mode == "restricted":
+        accepted = set(location["remote_regions"])
+        open_for = [name for region, (name, _) in vocab.REGIONS.items() if region in accepted]
+        open_for += list(location["remote_words"])
+        return "location", "remote, but not open to " + (", ".join(open_for) or "any accepted region")
+    cities = role["cities"]
+    if passes_work_mode(mode, cities, location):
+        return None
+    if mode == "hybrid":
+        if not cities:
+            return "location", "hybrid, office city not stated"
+        if not location["hybrid_cities"]:
+            return "location", "hybrid, and no city is accepted for a hybrid role"
+        return "location", f"hybrid in {', '.join(cities)} (no office in {', '.join(location['hybrid_cities'])})"
+    place = f" in {', '.join(cities)}" if cities else ""
+    return "location", f"{mode or 'on-site'}{place}"
+
+
+def pay_failure(salary_from, pay):
+    if salary_from is not None and salary_from < pay["min_monthly"]:
+        return "pay", f"offers from {format_amount(salary_from)} PLN/mo (floor {format_amount(pay['min_monthly'])})"
+    return None
+
+
+def skipped_company(company, companies):
+    return company_key(company) in {company_key(name) for name in companies["excluded"]}
+
+
+def listing_failure(role, config, today=None):
+    """Where a listing stops and why: (stage, reason), or None when the role is worth a job-page request.
+
+    A listing with no stated salary passes; the job page may state one.
+    """
+    closes_on = role.get("closes_on")
+    if closes_on and today and closes_on < today:
+        return "closed", f"closed on {closes_on.day} {closes_on:%b %Y}"
+    posted_on, max_age = role.get("posted_on"), config["freshness"]["max_days"]
+    if posted_on and max_age and today and (today - posted_on).days > max_age:
+        return "age", f"posted {posted_on.day} {posted_on:%b %Y} (more than {max_age} days ago)"
+    failure = title_failure(role["title"], config["role"])
+    if failure:
+        return failure
+    named = language_in_title(role["title"], config["languages"]["spoken"])
+    if named:
+        return "language", f"title names {named}"
+    failure = level_failure(role, config["level"]["accepted"])
+    if failure:
+        return failure
+    if skipped_company(role["company"], config["companies"]):
+        return "company", f"{role['company']} is on the list of companies to skip"
+    failure = work_mode_failure(role, config["location"])
+    if failure:
+        return failure
+    return pay_failure(role["salary_from"], config["pay"])
+
+
+def role_failure(copies, config, today=None):
+    """Why a role cannot be listed: the reason from the listing that got furthest, or None when one listing passes."""
+    failures = [failure for failure in (listing_failure(copy, config, today) for copy in copies) if failure]
+    if len(failures) < len(copies):
+        return None
+    return max(failures, key=lambda failure: LISTING_STAGES.index(failure[0]))
+
+
+def is_polish_text(text):
+    """True when enough of the words are Polish small words ("i", "w", "z", "na", "do"); city names alone do not trigger it."""
+    words = re.findall(r"\w+", text)
+    if len(words) < MIN_WORDS_FOR_LANGUAGE:
+        return False
+    return len(POLISH_WORD_PATTERN.findall(text)) / len(words) >= POLISH_WORD_SHARE
+
+
+def names_a_language(normalized):
+    return any(
+        stem in normalized or any(name in normalized for name in names)
+        for names, stem in vocab.LANGUAGES.values()
+    )
+
+
+def is_soft_skill(must):
+    """A must that says nothing about a stack: a way of working, or a language, which the language rule judges."""
+    normalized = normalize_skill(must)
+    return normalized in vocab.SOFT_SKILLS or names_a_language(normalized)
+
+
+def assess_stack(main_musts, title, role, cv_skills):
+    """(matched, missing) CV skills among the musts of a role, or None when the role is not the kind looked for.
+
+    A role with defining skills is of that kind when one of them is among its musts or in its title. A role with no
+    defining skills is never dropped here: its title alone decides.
+    """
     if not main_musts:
         return [], []
-    aliases = config["skill_aliases"]
-    normalized_musts = normalized_set(main_musts, aliases)
-    has_core_stack = bool(normalized_musts & normalized_set(config["core_stack"], aliases))
-    title_has_core_stack = any(word in title.lower() for word in config["core_title_words"])
-    uses_stack_not_on_cv = bool(normalized_musts & normalized_set(config["stacks_not_on_cv"], aliases))
-    if not has_core_stack and (uses_stack_not_on_cv or not title_has_core_stack):
-        return None
-    ignored = normalized_set(config["ignored_musts"], aliases)
-    cv_skills = normalized_set(config["cv_skills"], aliases)
-    counted = [must for must in main_musts if normalize_skill(must, aliases) not in ignored]
-    matched = [must for must in counted if normalize_skill(must, aliases) in cv_skills]
+    core = normalized_set(role["skills_core"])
+    if core and not normalized_set(main_musts) & core:
+        other = normalized_set(main_musts) & normalized_set(role["skills_other"])
+        if other or not any(title_has(title, word) for word in role["skills_core"]):
+            return None
+    wanted_cv = normalized_set(cv_skills)
+    counted = [must for must in main_musts if not is_soft_skill(must)]
+    matched = [must for must in counted if normalize_skill(must) in wanted_cv]
     return matched, [must for must in counted if must not in matched]
 
 
@@ -115,117 +223,69 @@ def minimum_years_asked(text):
     return min(asked) if asked else None
 
 
-def passes_experience_requirement(requirement_text, config):
-    """Accept roles that ask for 3-6 years, or that state no number at all."""
+def experience_failure(requirement_text, accepted):
+    """Why the experience a role asks for is more than accepted, or None. Zero accepted years means no limit."""
     years_asked = minimum_years_asked(requirement_text)
-    if years_asked is None:
-        return True
-    return config["required_years_min"] <= years_asked <= config["required_years_max"]
-
-
-def excluded_languages_listed(languages, config):
-    """Names of the languages a role lists that are not among the accepted ones, for example ["German"]."""
-    accepted = set(config["accepted_languages"])
-    listed = {LANGUAGE_CODE_ALIASES.get((language.get("code") or "").lower(), (language.get("code") or "").lower()) for language in languages}
-    return sorted(LANGUAGE_NAMES.get(code, code) for code in listed - accepted if code)
-
-
-def requires_excluded_language(languages, config):
-    """True when a role lists a language other than the accepted ones, even as optional (for example Polish or German)."""
-    return bool(excluded_languages_listed(languages, config))
-
-
-def is_polish_text(text):
-    """True when enough of the words are Polish small words ("i", "w", "z", "na", "do"); city names alone do not trigger it."""
-    words = re.findall(r"\w+", text)
-    if len(words) < MIN_WORDS_FOR_LANGUAGE:
-        return False
-    return len(POLISH_WORD_PATTERN.findall(text)) / len(words) >= POLISH_WORD_SHARE
-
-
-def stack_failure(main_musts, title, config):
-    """Why a role is not a React-family frontend role, or None when it is one."""
-    if assess_stack(main_musts, title, config) is not None:
+    maximum = accepted["max_years_asked"]
+    if years_asked is None or not maximum or years_asked <= maximum:
         return None
-    aliases = config["skill_aliases"]
-    other_stacks = [
-        must for must in main_musts if normalize_skill(must, aliases) in normalized_set(config["stacks_not_on_cv"], aliases)
-    ]
-    if other_stacks:
-        return f"stack is {', '.join(dict.fromkeys(other_stacks))}, not React"
-    return "no React, Next.js, TypeScript or JavaScript in the role"
+    return "experience", f"asks for {years_asked}+ years of experience"
+
+
+def stack_failure(main_musts, title, role, cv_skills):
+    """Why a role is not the kind looked for, or None when it is."""
+    if assess_stack(main_musts, title, role, cv_skills) is not None:
+        return None
+    other = [must for must in main_musts if normalize_skill(must) in normalized_set(role["skills_other"])]
+    if other:
+        return "skills", f"the role is about {', '.join(dict.fromkeys(other))}, not {', '.join(role['skills_core'])}"
+    return "skills", f"none of {', '.join(role['skills_core'])} in the role"
 
 
 def requirement_failure(title, main_musts, requirement_text, config):
-    """Why a role's requirements cannot be met, or None when they can: the stack rule, then the years rule."""
-    not_react_role = stack_failure(main_musts, title, config)
-    if not_react_role:
-        return not_react_role
-    years_asked = minimum_years_asked(requirement_text)
-    if years_asked is not None and not passes_experience_requirement(requirement_text, config):
-        return f"asks for {years_asked}+ years of experience"
+    """Why a role's requirements cannot be met, or None when they can: the kind of role, then the years."""
+    failure = stack_failure(main_musts, title, config["role"], config["cv"]["skills"])
+    if failure:
+        return failure
+    return experience_failure(requirement_text, config["level"])
+
+
+def ad_musts(ad_text, role, cv_skills):
+    """The skills an ad names among those that can decide a role, for a board that lists no musts of its own."""
+    return terms_mentioned(ad_text, list(cv_skills) + list(role["skills_other"]) + list(role["skills_core"]))
+
+
+def languages_not_spoken(languages, spoken):
+    """Names of the languages a role lists that are not among the ones spoken, for example ["German"]."""
+    listed = {
+        vocab.language_of_code((language.get("code") or "").lower()) for language in languages
+    } - set(spoken)
+    return sorted(vocab.language_name(code) for code in listed if code)
+
+
+def listed_language_failure(languages, spoken):
+    names = languages_not_spoken(languages, spoken)
+    if names:
+        return "language", ", ".join(names) + " listed as required"
     return None
 
 
-LISTING_STAGES = ("title", "seniority", "work mode", "salary", "age", "closed")
+def language_in_title(title, spoken):
+    """A language the title names that is not spoken ("with German", "niemieckim"), or None.
 
-
-def listing_failure(role, config, today=None):
-    """Where a listing stops and why: (stage, reason), or None when it is worth a job-page request.
-
-    A listing with no stated salary passes; those go to their own section.
+    Polish is named by its English name only: "polski" in a title says more often what the project is than what the
+    candidate must speak.
     """
-    closes_on = role.get("closes_on")
-    if closes_on and today and closes_on < today:
-        return "closed", f"closed on {closes_on.day} {closes_on:%b %Y}"
-    posted_on, max_age = role.get("posted_on"), config.get("max_posting_age_days")
-    if posted_on and max_age and today and (today - posted_on).days > max_age:
-        return "age", f"posted {posted_on.day} {posted_on:%b %Y} (more than {max_age} days ago)"
-    banned = [word for word in config["excluded_title_words"] if title_has(role["title"], word)]
-    if not banned and title_names_other_language(role["title"], config):
-        return "title", "title names another language"
-    if banned:
-        return "title", f"title contains '{banned[0]}'"
-    if not any(title_has(role["title"], word) for word in config["required_title_words_any"]):
-        return "title", "no frontend or React word in the title"
-    if not passes_seniority(role["seniorities"], config) and not mid_level_allowed(role, config):
-        return "seniority", f"level is {', '.join(role['seniorities']) or 'none'}"
-    if not passes_work_mode(role["work_mode"], role["cities"], config):
-        mode = role["work_mode"] or "on-site"
-        if mode == "restricted":
-            return "work mode", "remote, but not open to Poland"
-        if mode == "hybrid" and not role["cities"]:
-            return "work mode", "hybrid, office city not stated"
-        place = f" in {', '.join(role['cities'])}" if role["cities"] else ""
-        detail = f" (no office in {config['hybrid_cities'][0]})" if mode == "hybrid" else ""
-        return "work mode", f"{mode}{place}{detail}"
-    salary = role["salary_from"]
-    if salary is not None and salary < config["salary_min_monthly"]:
-        return "salary", f"offers from {format_amount(salary)} PLN/mo (floor {format_amount(config['salary_min_monthly'])})"
+    for code, (names, stem) in vocab.LANGUAGES.items():
+        if code in spoken:
+            continue
+        if any(title_has(title, name) for name in names):
+            return vocab.language_name(code)
+        if code != "pl" and re.search(vocab.polish_pattern(stem), vocab.fold(title)):
+            return vocab.language_name(code)
     return None
 
 
-MID_LEVELS = {"mid", "regular", "medium"}
-
-
-def mid_level_allowed(role, config):
-    """A role that does not state its pay is kept at mid level; the ad may say more than the board's level tag."""
-    return (
-        role["salary_from"] is None
-        and config.get("mid_level_without_salary", False)
-        and bool({level.lower() for level in role["seniorities"]} & MID_LEVELS)
-    )
-
-
-def role_failure(copies, config, today=None):
-    """Why a role cannot be listed: the reason from the listing that got furthest, or None when one listing passes."""
-    failures = [failure for failure in (listing_failure(copy, config, today) for copy in copies) if failure]
-    if len(failures) < len(copies):
-        return None
-    return max(failures, key=lambda failure: LISTING_STAGES.index(failure[0]))
-
-
-POLISH_IN_ENGLISH = re.compile(r"\bpolish\b", re.IGNORECASE)
 LANGUAGE_CUE = re.compile(
     r"\b(?:language|languages|speak\w*|spoken|fluen\w*|communicat\w*|proficien\w*|command|knowledge|native|bilingual|"
     r"written|writing|literacy|talk\w*|conversation\w*|level|plus|bonus|advantage|nice to have|preferred|desirable)\b"
@@ -258,37 +318,57 @@ POLISH_NOT_REQUIRED = re.compile(
     re.IGNORECASE,
 )
 POLISH_CUE_WINDOW = 70
+# How each language is named where a page asks for it: in a Polish ad, and by its English name.
+POLISH_LANGUAGE_PATTERNS = {
+    code: re.compile(rf"\bj[eę]zyk(?:a|u|i|iem)?\s+{vocab.polish_pattern(stem)}\w*", re.IGNORECASE)
+    for code, (_, stem) in vocab.LANGUAGES.items()
+}
+ENGLISH_NAME_PATTERNS = {
+    code: re.compile(r"\b(?:" + "|".join(re.escape(name) for name in names) + r")\b", re.IGNORECASE)
+    for code, (names, _) in vocab.LANGUAGES.items()
+}
 
 
-OTHER_LANGUAGES_IN_POLISH = re.compile(
-    r"\bj[eę]zyk(?:a|u|i|iem)?\s+(?:niemieck\w*|francusk\w*|hiszpa[sń]sk\w*|w[lł]osk\w*|niderlandzk\w*|czesk\w*|"
-    r"s[lł]owack\w*|w[eę]giersk\w*|rumu[nń]sk\w*|tureck\w*|portugalsk\w*|szwedzk\w*|norwesk\w*|du[nń]sk\w*|finsk\w*)",
-    re.IGNORECASE,
-)
+def polish_required_in_text(text):
+    """A quote of where a job page asks for Polish, or None when it does not or says it is not needed."""
+    if POLISH_NOT_REQUIRED.search(text):
+        return None
+    for pattern in POLISH_IN_POLISH:
+        match = pattern.search(text)
+        if match:
+            return quote_around(text, match.start(), match.end())
+    return english_name_required_in_text(text, ENGLISH_NAME_PATTERNS["pl"])
 
 
-def language_required_in_text(text, config):
-    """A short quote of the place a job page asks for a language that is not accepted, or None when it does not.
+def english_name_required_in_text(text, pattern):
+    """A quote of where an English ad asks for a language: its name near words about languages, not "the German market"."""
+    for match in pattern.finditer(text):
+        if NOT_A_LANGUAGE_NOUN.match(text, match.end()):
+            continue
+        start, end = max(0, match.start() - POLISH_CUE_WINDOW), match.end() + POLISH_CUE_WINDOW
+        if LANGUAGE_CUE.search(text[start:end]):
+            return quote_around(text, match.start(), match.end())
+    return None
 
-    In English only the language's name next to language words counts, so "Polish clients" or "the German market"
+
+def language_required_in_text(text, spoken):
+    """A short quote of the place a job page asks for a language that is not spoken, or None when it does not.
+
+    In English the language's name next to language words counts, so "Polish clients" or "the German market"
     do not trigger it. In Polish only explicit wording counts, because "polski" there also means any Polish thing.
     """
     if not text:
         return None
-    for pattern in (OTHER_LANGUAGES_IN_POLISH, *POLISH_IN_POLISH):
-        match = pattern.search(text)
+    for code in vocab.LANGUAGES:
+        if code in spoken or code in ("pl", "en"):
+            continue
+        match = POLISH_LANGUAGE_PATTERNS[code].search(text)
         if match:
             return quote_around(text, match.start(), match.end())
-    if POLISH_NOT_REQUIRED.search(text):
-        return None
-    for name in config.get("other_language_names", []):
-        for match in re.finditer(rf"\b{name}\b", text, re.IGNORECASE):
-            if NOT_A_LANGUAGE_NOUN.match(text, match.end()):
-                continue
-            start, end = max(0, match.start() - POLISH_CUE_WINDOW), match.end() + POLISH_CUE_WINDOW
-            if LANGUAGE_CUE.search(text[start:end]):
-                return quote_around(text, match.start(), match.end())
-    return None
+        found = english_name_required_in_text(text, ENGLISH_NAME_PATTERNS[code])
+        if found:
+            return found
+    return polish_required_in_text(text) if "pl" not in spoken else None
 
 
 def quote_around(text, start, end):
@@ -296,26 +376,19 @@ def quote_around(text, start, end):
     return ("…" if start > 45 else "") + re.sub(r"\s+", " ", window) + ("…" if end + 45 < len(text) else "")
 
 
-def fold_ascii(text):
-    return "".join(character for character in unicodedata.normalize("NFKD", text) if character.isascii())
-
+IGNORED_TITLE_TOKENS = {"with", "and", "for", "the", "of", "in"} | vocab.PLACE_WORDS
+TITLE_ALIASES = {"reactjs": "react"}
+TITLE_SYNONYMS = vocab.TITLE_SYNONYMS
 
 COMPANY_SUFFIX = re.compile(
     r"(?:^|\s)(?:sp\.?\s*z\s*o\.?\s*o\.?|sp\.?\s*z\s*o\.?\s*o\.?\s*k\.?|sp\.?\s*k\.?|spolka\s+akcyjna|s\.?a\.?|ltd\.?|llc|inc\.?|"
     r"limited|gmbh|co\.?)\s*$"
 )
-LEVEL_WORDS = ("junior", "mid", "middle", "regular", "senior", "lead", "staff", "principal", "expert")
-TITLE_ALIASES = {"react.js": "react", "reactjs": "react", "next.js": "nextjs", "nextjs": "nextjs"}
-TITLE_SYNONYMS = {"developer": "engineer", "programmer": "engineer", "programista": "engineer", "inzynier": "engineer"}
-PLACE_TOKENS = {"remote", "poland", "polska", "krakow", "warsaw", "warszawa", "wroclaw", "hybrid", "onsite", "office"}
-
-
-IGNORED_TITLE_TOKENS = {"with", "and", "for", "the", "of", "in"} | PLACE_TOKENS
 
 
 def company_key(company):
     """A company name without case, accents, punctuation and legal endings, so "Sii Polska Sp. z o.o." is "sii polska"."""
-    key = " ".join(re.findall(r"[a-z0-9]+", fold_ascii(company or "").lower()))
+    key = " ".join(re.findall(r"[a-z0-9]+", fold_ascii((company or "").lower())))
     while True:
         shorter = COMPANY_SUFFIX.sub("", key).strip()
         if not shorter or shorter == key:
@@ -326,8 +399,9 @@ def company_key(company):
 def role_identity(company, title):
     """What makes a role the same role on two boards: the company, the words of the title and the level it names.
 
-    Title words ignore gender endings ("Developer/ka", "Developerka"), location tags, "developer" versus
+    Title words ignore gender endings ("Developer/ka"), location tags, "developer" versus
     "engineer" and punctuation, so "Senior Front-end Developer (React)" equals "Senior Frontend Engineer (React)".
+    The level is the ladder word of vocab.py, whatever language the title is in.
     """
     folded = fold_ascii(title or "").lower()
     for spelling in ("front-end", "front end", "front_end"):
@@ -340,7 +414,8 @@ def role_identity(company, title):
         if token.endswith("ka") and len(token) > 6:
             token = token[:-2]
         token = TITLE_SYNONYMS.get(token, token)
-        (levels if token in LEVEL_WORDS else tokens).add(token)
+        level = vocab.LEVEL_WORDS_IN_TITLE.get(token)
+        (levels if level else tokens).add(level or token)
     return {"company": company_key(company), "tokens": tokens, "levels": frozenset(levels)}
 
 
@@ -367,3 +442,13 @@ def reported_before(identity, identities):
         if same_role(identity, identity_from_json(stored)):
             return stored["date"]
     return None
+
+
+def is_listed_drop(stage, dropped_before, is_first_run):
+    """Whether a role that a listing drops goes into the list of the filtered-out roles of the day.
+
+    A first run judges the whole window of every board: it counts the roles dropped by the title rule and lists them from the next run on.
+    A role dropped before the search rules last changed and dropped again from its listing is not news either. The run lists it when it
+    opens its job page, because the role then passed every rule of the listing.
+    """
+    return not dropped_before and not (is_first_run and stage == "title")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find today's new frontend vacancies from the configured job boards.
+"""Find today's new vacancies of the looked-for role on the configured job boards.
 
 Listing rules run on every new posting; each role that passes is then checked
 against its own job page (required skills, years, language). The dashboard is the memory of the shortlist: a run takes
@@ -48,18 +48,18 @@ def enabled_sources(config):
 def load_exchange_rates(config, cached):
     """Today's central-bank rates (PLN per currency), and whether they are today's. Otherwise the last ones the dashboard kept."""
     try:
-        table = sources.fetch_json(config["exchange_rates_url"])[0]
+        table = sources.fetch_json(config.get("exchange_rates_url") or sources.EXCHANGE_RATES_URL)[0]
         return {rate["code"]: rate["mid"] for rate in table["rates"]}, True
     except NETWORK_ERRORS:
         return dict(cached), False
 
 
 def representative_copy(copies, config):
-    """Pick the copy of a role to show: remote first, then one with an office in an allowed hybrid city."""
+    """Pick the copy of a role to show: remote first, then one with an office in a city accepted for a hybrid role."""
 
     def distance_from_preferred(role):
-        has_allowed_city = bool(set(role["cities"]) & set(config["hybrid_cities"]))
-        return (role["work_mode"] != "remote", not has_allowed_city, role["id"])
+        has_accepted_city = matching.passes_work_mode("hybrid", role["cities"], config["location"])
+        return (role["work_mode"] != "remote", not has_accepted_city, role["id"])
 
     return min(copies, key=distance_from_preferred)
 
@@ -69,7 +69,7 @@ def past_deadline(deadline):
 
 
 def assess_role(source, role, config, today, unreadable_pages):
-    """Check a role against its job page: (role, None) to list it, (None, reason) when it cannot be listed.
+    """Check a role against its job page: (role, None) to list it, (None, (stage, reason)) when it cannot be listed.
     A page in a shape the reader does not expect lists the role too, and adds its error name to unreadable_pages."""
     try:
         details = source["enrich"](role, config)
@@ -80,89 +80,106 @@ def assess_role(source, role, config, today, unreadable_pages):
     except NETWORK_ERRORS as error:
         role["notes"].append(f"details unavailable ({type(error).__name__})")
         return role, None
-    if not matching.passes_seniority(role["seniorities"], config):
-        role["notes"].append(f"board level: {', '.join(role['seniorities']) or 'not stated'}")
     role.update(work_mode=details.get("work_mode") or role["work_mode"], cities=details.get("cities") or role["cities"])
     role["closes_on"] = details.get("closes_on") or role["closes_on"]
     role["salary_from"] = details.get("salary_from") if details.get("salary_from") is not None else role["salary_from"]
     role["posted_on"] = details.get("posted_on") or role.get("posted_on")
     failure = matching.listing_failure(role, config, today)
     if failure:
-        return None, failure[1]
-    if matching.requires_excluded_language(details["languages"], config):
-        listed = ", ".join(matching.excluded_languages_listed(details["languages"], config))
-        return None, f"{listed} listed as required"
-    other_language = matching.language_required_in_text(details["ad_text"], config)
+        return None, failure
+    if role["salary_from"] is None and not config["pay"]["keep_without_pay"]:
+        return None, ("pay", "no pay stated")
+    spoken = config["languages"]["spoken"]
+    failure = matching.listed_language_failure(details["languages"], spoken)
+    if failure:
+        return None, failure
+    other_language = matching.language_required_in_text(details["ad_text"], spoken)
     if other_language:
-        return None, f"job page asks for another language: “{other_language}”"
+        return None, ("language", f"job page asks for another language: “{other_language}”")
     failure = matching.requirement_failure(role["title"], details["musts"], details["requirement_text"], config)
     if failure:
         return None, failure
-    matched, missing = matching.assess_stack(details["musts"], role["title"], config)
+    matched, missing = matching.assess_stack(details["musts"], role["title"], config["role"], config["cv"]["skills"])
     is_polish = matching.is_polish_text(details["ad_text"]) if details.get("ad_in_polish") is None else details["ad_in_polish"]
+    if "pl" in spoken:
+        is_polish = False
     role["notes"] += details["notes"] + ["ad in Polish"] * is_polish
     role.update(contracts=details["contracts"], matched=matched, missing=missing, is_polish=is_polish)
     return role, None
 
 
 def assess_source(source_name, source, config, memory, is_first_run, today, deadline):
-    """Return (matching roles, rejected roles with their reason, ids of judged postings, a short report on the board)."""
+    """Return (matching roles, the dropped roles the day lists with their stage and reason, how many new roles the title rule dropped, ids of judged postings, a short report on the board)."""
     listings, notes = source["listings"](config, is_first_run)
     groups = {}
     for listing in listings:
         if listing["id"] not in memory["postings"] and listing["id"] not in memory["dismissed"]:
             groups.setdefault(listing["role_key"], []).append(listing)
-    board = {"name": source_name, "listings": len(listings), "fresh": sum(len(copies) for copies in groups.values()), "notes": notes}
+    # What the board gave: its new postings, without the ones dropped before that this run judges again.
+    board = {
+        "name": source_name,
+        "listings": len(listings),
+        "fresh": sum(1 for copies in groups.values() for copy in copies if copy["id"] not in memory["rejudged"]),
+        "notes": notes,
+    }
 
-    matches, rejected, listed_ids, rejected_ids = [], [], [], {}
+    matches, rejected, title_drops, listed_ids, rejected_ids = [], [], 0, [], {}
     unreadable_pages, left_for_next_run = [], 0
     for copies in groups.values():
         role = representative_copy(copies, config)
+        # Every posting of the role was dropped before the search rules last changed, so this run judges it again.
+        dropped_before = all(copy["id"] in memory["rejudged"] for copy in copies)
         failure = matching.role_failure(copies, config, today)
         if failure:
-            rejected.append((role, failure[1]))
             rejected_ids.update({copy["id"]: failure[1] for copy in copies})
+            title_drops += failure[0] == "title" and not dropped_before
+            if matching.is_listed_drop(failure[0], dropped_before, is_first_run):
+                rejected.append((role, failure))
             continue
         passing = [copy for copy in copies if matching.listing_failure(copy, config, today) is None]
         role["ids"] = [copy["id"] for copy in passing]
         rejected_ids.update({copy["id"]: "another location" for copy in copies if copy["id"] not in role["ids"]})
         reported_on = matching.reported_before(role["identity"], memory["identities"])
         if reported_on:
-            reason = f"already reported on {reported_on}"
-            rejected.append((role, reason))
-            rejected_ids.update({copy_id: reason for copy_id in role["ids"]})
+            failure = ("duplicate", f"already reported on {reported_on}")
+            rejected_ids.update({copy_id: failure[1] for copy_id in role["ids"]})
+            if matching.is_listed_drop(failure[0], dropped_before, is_first_run):
+                rejected.append((role, failure))
             continue
         failure = listing_precheck_failure(role, config)
         if failure:
-            rejected.append((role, failure))
-            rejected_ids.update({copy_id: failure for copy_id in role["ids"]})
+            rejected_ids.update({copy_id: failure[1] for copy_id in role["ids"]})
+            if matching.is_listed_drop(failure[0], dropped_before, is_first_run):
+                rejected.append((role, failure))
             continue
         if past_deadline(deadline):
             left_for_next_run += 1
             continue
         if source.get("opens_job_page", True):
             time.sleep(DETAIL_REQUEST_PAUSE_SECONDS)
-        assessment, reason = assess_role(source, role, config, today, unreadable_pages)
+        assessment, failure = assess_role(source, role, config, today, unreadable_pages)
         if assessment is None:
-            rejected.append((role, reason))
-            rejected_ids.update({copy_id: reason for copy_id in role["ids"]})
+            rejected.append((role, failure))
+            rejected_ids.update({copy_id: failure[1] for copy_id in role["ids"]})
             continue
         matches.append(assessment)
         listed_ids.extend(role["ids"])
+    if not board["listings"]:
+        board["notes"].append("returned no listings; the site may have changed")
     if unreadable_pages:
         errors = ", ".join(sorted(set(unreadable_pages)))
         board["notes"].append(f"{len(unreadable_pages)} job pages could not be read: {errors}")
     if left_for_next_run:
         board["notes"].append(f"stopped at the run deadline; {left_for_next_run} roles left for the next run")
-    return matches, rejected, listed_ids, rejected_ids, board
+    return matches, rejected, title_drops, listed_ids, rejected_ids, board
 
 
 def listing_precheck_failure(role, config):
     """What the listing itself already says against a role, before its job page is opened."""
-    if matching.requires_excluded_language(role.get("languages") or [], config):
-        listed = ", ".join(matching.excluded_languages_listed(role["languages"], config))
-        return f"{listed} listed as required"
-    return matching.stack_failure(role["musts"], role["title"], config)
+    failure = matching.listed_language_failure(role.get("languages") or [], config["languages"]["spoken"])
+    if failure:
+        return failure
+    return matching.stack_failure(role["musts"], role["title"], config["role"], config["cv"]["skills"])
 
 
 def match_ratio(role):
@@ -178,27 +195,20 @@ def collect_new_roles(config, memory, is_first_run, today, deadline):
             unread_boards.append(f"{source_name}: not started, the run deadline had passed")
             continue
         try:
-            board_roles, board_rejected, listed_ids, rejected_ids, board = assess_source(
+            board_roles, board_rejected, board_title_drops, listed_ids, rejected_ids, board = assess_source(
                 source_name, source, config, memory, is_first_run, today, deadline
             )
         except NETWORK_ERRORS as error:
             unread_boards.append(f"{source_name}: {type(error).__name__}: {error}")
             continue
-        expected = config["min_listings_expected"].get(source_name, 0)
-        if board["listings"] < expected:
-            board["notes"].insert(0, f"returned only {board['listings']} listings (at least {expected} expected); the site may have changed")
         memory["postings"].update(listed_ids)
         memory["dismissed"].update(rejected_ids)
         roles.extend(board_roles)
         rejected.extend(board_rejected)
-        other_titles += sum(not matching.passes_title_rules(role["title"], config) for role, _ in board_rejected)
+        other_titles += board_title_drops
         boards.append(board)
     roles.sort(key=lambda role: (role["is_polish"], -match_ratio(role), -(role["salary_from"] or 0), role["source"]))
-    # Only frontend-titled roles are worth a line: with eleven boards the rest would bury them.
-    rejected = sorted(
-        (item for item in rejected if matching.passes_title_rules(item[0]["title"], config)),
-        key=lambda item: (item[0]["source"], item[0]["title"]),
-    )
+    rejected = sorted(rejected, key=lambda item: (item[0]["source"], item[0]["title"]))
     return merge_copies(roles, config), rejected, other_titles, unread_boards, boards
 
 
@@ -293,7 +303,9 @@ def match_to_json(role):
     }
 
 
-def drop_to_json(role, reason):
+def drop_to_json(role, failure):
+    """A dropped role as the day's report stores it: what is shown, why it was dropped, and by which rule."""
+    stage, reason = failure
     return {
         "source": role["source"],
         "title": role["title"],
@@ -301,6 +313,7 @@ def drop_to_json(role, reason):
         "contracts": role["contracts"],
         "reason": reason,
         "url": role["url"],
+        "stage": stage,
     }
 
 
@@ -308,11 +321,13 @@ def memory_from(judged):
     """What the dashboard sent as memory, in the shape the run grows: a copy, so the number judged this run can be counted.
 
     The dashboard sends only the last 90 days of it, and only the ids of the dismissed postings; their reasons are not read.
+    A posting dismissed since the search rules last changed is not judged again; one dismissed before that is, and comes as "rejudged".
     """
     return {
         "postings": set(judged["postings"]),
         "identities": list(judged["identities"]),
         "dismissed": dict.fromkeys(judged["dismissed"], ""),
+        "rejudged": set(judged["rejudged"]),
     }
 
 
@@ -337,24 +352,35 @@ def run(start):
     roles, rejected, other_titles, unread_boards, boards = collect_new_roles(settings, memory, start["isFirstRun"], today, deadline)
     if len(unread_boards) == len(enabled_sources(settings)):
         raise RunFailed("; ".join(unread_boards))
-    checked_posting_count = len(memory["postings"]) - len(known_postings) + len(memory["dismissed"]) - len(known_dismissed)
+    # A posting dropped before the search rules last changed was judged again this run, so it is not a new posting.
+    judged_again = ((memory["postings"] - known_postings) | (set(memory["dismissed"]) - known_dismissed)) & memory["rejudged"]
+    checked_posting_count = (
+        len(memory["postings"]) - len(known_postings) + len(memory["dismissed"]) - len(known_dismissed) - len(judged_again)
+    )
     # Every role this run lists counts as reported, so that a later run does not list it again.
     memory["identities"].extend(dict(matching.identity_to_json(role["identity"]), date=today.isoformat()) for role in roles)
+    # How the headline ends: with the number judged again when the rules changed since they were dropped.
+    headline_end = f". {len(judged_again)} postings dropped before the search rules last changed were judged again." if judged_again else "."
 
     for line in unread_boards:
         print("Could not read: " + line)
     for line in board_warnings(boards):
         print("Warning: " + line)
     print(render_boards(boards))
+    listed_by_title = sum(stage == "title" for _, (stage, _) in rejected)
+    if judged_again:
+        print(f"Judged again after a change of the search rules: {len(judged_again)} postings that were dropped before.")
+    if other_titles > listed_by_title:
+        print(f"{other_titles - listed_by_title} roles with other titles were counted and not listed: a first run judges the whole window of every board.")
     if rejected:
-        print(f"Filtered out today ({len(rejected)} frontend-titled roles; {other_titles} roles with other titles ignored):")
-        for role, reason in rejected:
+        print(f"Filtered out today ({len(rejected)} roles, {listed_by_title} of them by title):")
+        for role, (_, reason) in rejected:
             print(f"- [{role['source']}] {role['title']} — {role['company']} — {reason}")
     if not roles:
-        headline = f"No new matches. {checked_posting_count} new postings checked."
+        headline = f"No new matches. {checked_posting_count} new postings checked" + headline_end
     else:
         stated, unstated = split_by_salary_disclosure(roles)
-        headline = f"{len(stated)} new match{'es' if len(stated) != 1 else ''} and {len(unstated)} with no stated salary"
+        headline = f"{len(stated)} new match{'es' if len(stated) != 1 else ''} and {len(unstated)} with no stated salary" + headline_end
         print(headline)
         print("\n".join(summary_lines(role) for role in stated))
         if unstated:
