@@ -2,6 +2,7 @@
 import { ROUTES } from '@/core/constants/routes';
 import { axisMax, axisTicks, formatTick } from '@/core/utils/axis';
 import { dayOfMonth, formatLongDate, formatShortDate } from '@/core/utils/formatDate';
+import { chartPeak, hasRunOn } from '@/features/history/utils/chartPeak';
 
 interface ChartSeries {
   name: string;
@@ -25,12 +26,9 @@ const widestValue = Math.max(
 const maximum = axisMax(widestValue);
 const ticks = axisTicks(maximum);
 
-const widestDateIndex = series[0]?.values.findIndex((value) => value === widestValue) ?? -1;
-const labelledSeriesIndex = series.findIndex(
-  (item) => item.values[widestDateIndex] === widestValue,
-);
+const peak = chartPeak(series);
 const isLabelled = (dateIndex: number, seriesIndex: number): boolean =>
-  widestValue > 0 && dateIndex === widestDateIndex && seriesIndex === labelledSeriesIndex;
+  peak !== null && dateIndex === peak.dateIndex && seriesIndex === peak.seriesIndex;
 
 const lastDateIndex = dates.length - 1;
 const hasLabel = (date: string, dateIndex: number): boolean =>
@@ -70,38 +68,43 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
           {formatTick(tick)}
         </span>
       ))}
-      {dates.map((date, dateIndex) => (
-        <a
-          class="band"
-          href={ROUTES.day(date)}
-          data-tooltip={tooltipFor(date, dateIndex)}
-          aria-label={tooltipFor(date, dateIndex).replaceAll('|', ', ')}
-        >
-          <span class={`columns ${series.length > 1 ? 'with-gap' : ''}`}>
+      {dates.map((date, dateIndex) => {
+        const Band = hasRunOn(series, dateIndex) ? 'a' : 'span';
+        return (
+          <Band
+            class="band"
+            href={Band === 'a' ? ROUTES.day(date) : undefined}
+            data-tooltip={tooltipFor(date, dateIndex)}
+            aria-label={
+              Band === 'a' ? tooltipFor(date, dateIndex).replaceAll('|', ', ') : undefined
+            }
+          >
+            <span class={`columns ${series.length > 1 ? 'with-gap' : ''}`}>
+              {series.map((item, seriesIndex) => {
+                const value = item.values[dateIndex];
+                return (
+                  value !== null && (
+                    <span
+                      class={`bar series-${seriesIndex + 1}`}
+                      style={`--share:${value / maximum}`}
+                    />
+                  )
+                );
+              })}
+            </span>
             {series.map((item, seriesIndex) => {
-              const value = item.values[dateIndex];
+              const value = item.values[dateIndex] ?? 0;
               return (
-                value !== null && (
-                  <span
-                    class={`bar series-${seriesIndex + 1}`}
-                    style={`--share:${value / maximum}`}
-                  />
+                isLabelled(dateIndex, seriesIndex) && (
+                  <span class="cap-label" style={`--top:${value / maximum}`}>
+                    {value}
+                  </span>
                 )
               );
             })}
-          </span>
-          {series.map((item, seriesIndex) => {
-            const value = item.values[dateIndex] ?? 0;
-            return (
-              isLabelled(dateIndex, seriesIndex) && (
-                <span class="cap-label" style={`--top:${value / maximum}`}>
-                  {value}
-                </span>
-              )
-            );
-          })}
-        </a>
-      ))}
+          </Band>
+        );
+      })}
     </div>
     <div class="x-labels">
       {dates.map((date, dateIndex) => (
@@ -194,7 +197,7 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
     --max-bar: calc(var(--plot-height) - var(--cap-room));
   }
 
-  /* One band per day; hover shows every value of that day and links to its page */
+  /* One band per day; hover shows every value of that day, and a day with a run links to its page */
   .bands {
     position: relative;
     display: flex;
@@ -239,7 +242,7 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
     text-decoration: none;
   }
 
-  .band:hover,
+  a.band:hover,
   .band:focus-visible {
     background: var(--hover-wash);
   }
