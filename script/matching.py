@@ -385,18 +385,21 @@ def quote_around(text, start, end):
 
 
 IGNORED_TITLE_TOKENS = {"with", "and", "for", "the", "of", "in"} | vocab.PLACE_WORDS
-# A word of a title as the identity of a role keeps it: its punctuation out, and reactjs is react. The identity does
-# not follow the rules of matching: it names the statuses stored in the dashboard, so it changes only with them.
+# A word of a title as the identity of a role keeps it: its punctuation out, and reactjs is react. A word under three
+# letters is left out, unless it is one of SHORT_TITLE_WORDS of vocab.py. The identity does not follow the rules of
+# matching: it names the statuses stored in the dashboard, so it changes only with them.
 TITLE_ALIASES = {"reactjs": "react"}
 
+# A legal ending of a company name, in the words company_key keeps: without punctuation, so "S.A." is "s a".
 COMPANY_SUFFIX = re.compile(
-    r"(?:^|\s)(?:sp\.?\s*z\s*o\.?\s*o\.?|sp\.?\s*z\s*o\.?\s*o\.?\s*k\.?|sp\.?\s*k\.?|spolka\s+akcyjna|s\.?a\.?|ltd\.?|llc|inc\.?|"
-    r"limited|gmbh|co\.?)\s*$"
+    r"(?:^|\s)(?:sp\s*z\s*o\s*o\s*k?|sp\s*k|s\s*a|spolka\s+akcyjna|spolka\s+z\s+ograniczona\s+odpowiedzialnoscia|"
+    r"ltd|llc|inc|limited|gmbh|co)$"
 )
 
 
 def company_key(company):
-    """A company name without case, accents, punctuation and legal endings, so "Sii Polska Sp. z o.o." is "sii polska"."""
+    """A company name without case, accents, punctuation and legal endings, so "Sii Polska Sp. z o.o." is "sii polska"
+    and "Comarch S.A." is "comarch"."""
     key = " ".join(re.findall(r"[a-z0-9]+", vocab.fold(company)))
     while True:
         shorter = COMPANY_SUFFIX.sub("", key).strip()
@@ -410,7 +413,9 @@ def role_identity(company, title):
 
     Title words ignore gender endings ("Developer/ka"), location tags, "developer" versus
     "engineer" and punctuation, so "Senior Front-end Developer (React)" equals "Senior Frontend Engineer (React)".
-    The level is the ladder word of vocab.py, whatever language the title is in.
+    A word under three letters counts only when it says what the role is (SHORT_TITLE_WORDS: JS, QA, C, C#), so
+    "Senior JS Developer" and "Senior QA Engineer" are two roles, and "CSharp" is "C#". The level is the ladder word of
+    vocab.py, whatever language the title is in.
     """
     folded = vocab.fold(title)
     for spelling in ("front-end", "front end", "front_end"):
@@ -419,7 +424,7 @@ def role_identity(company, title):
     for word in re.findall(r"[a-z0-9+#.]+", folded):
         token = re.sub(r"[^a-z0-9+#/]", "", word)
         token = TITLE_ALIASES.get(token, token)
-        if len(token) < 3 or token in IGNORED_TITLE_TOKENS:
+        if (len(token) < 3 and token not in vocab.SHORT_TITLE_WORDS) or token in IGNORED_TITLE_TOKENS:
             continue
         if token.endswith("ka") and len(token) > 6:
             token = token[:-2]

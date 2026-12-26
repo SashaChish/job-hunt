@@ -106,7 +106,13 @@ PLACE_WORDS = (
     | {word for _, words in REGIONS.values() for word in words}
 )
 
-TITLE_SYNONYMS = {"developer": "engineer", "programmer": "engineer", "programista": "engineer", "inzynier": "engineer"}
+TITLE_SYNONYMS = {
+    "developer": "engineer", "programmer": "engineer", "programista": "engineer", "inzynier": "engineer", "csharp": "c#",
+}
+# The words of a title under three letters that the identity of a role keeps, as they say what the role is: "Senior JS
+# Developer" and "Senior QA Engineer" at one company are two roles. The identity names the statuses stored, so a change
+# here goes with a migration of the stored identities.
+SHORT_TITLE_WORDS = {"3d", "ai", "ar", "bi", "c", "c#", "go", "js", "ml", "qa", "ts", "ui", "ux", "vr"}
 
 # How each board writes the period of a pay figure, as the periods of pay.py: "mo", "h", "day" and "yr". Pracuj.pl
 # and theprotocol.it are read by how their word starts, a career page by a word its interval holds ("per-year-salary",

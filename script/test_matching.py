@@ -385,9 +385,27 @@ class Identity(unittest.TestCase):
         self.assertEqual(matching.reported_before(matching.role_identity("Netguru", "Senior Frontend Engineer (React)"), stored), "2026-12-21")
         self.assertIsNone(matching.reported_before(matching.role_identity("Sii", "Senior Frontend Developer (React)"), stored))
 
+    def test_a_short_word_that_says_what_the_role_is_tells_two_roles_apart(self):
+        js = matching.role_identity("Netguru", "Senior JS Developer")
+        qa = matching.role_identity("Netguru", "Senior QA Engineer")
+        self.assertEqual(matching.identity_to_json(js)["tokens"], ["engineer", "js"])
+        self.assertFalse(matching.same_role(js, qa))
+        self.assertFalse(matching.same_role(matching.role_identity("Acme", "Embedded C Developer"), matching.role_identity("Acme", "Embedded C++ Developer")))
+        self.assertEqual(matching.role_identity("Acme", "C# Developer"), matching.role_identity("Acme", "CSharp Developer"))
+        self.assertEqual(matching.identity_to_json(matching.role_identity("Acme", "C# Developer"))["tokens"], ["c#", "engineer"])
+
+    def test_another_short_word_is_left_out(self):
+        self.assertEqual(matching.identity_to_json(matching.role_identity("Acme", "Frontend Developer (m/f/d)"))["tokens"], ["engineer", "frontend"])
+        self.assertEqual(matching.identity_to_json(matching.role_identity("Acme", "Programista/ka React"))["tokens"], ["engineer", "react"])
+
     def test_a_company_without_its_legal_ending(self):
         self.assertEqual(matching.company_key("Sii Polska Sp. z o.o."), "sii polska")
-        self.assertEqual(matching.company_key("PHOENIX CONTACT BUSINESS SERVICES SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ"), "phoenix contact business services spolka z ograniczona odpowiedzialnoscia")
+        self.assertEqual(matching.company_key("PHOENIX CONTACT BUSINESS SERVICES SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ"), "phoenix contact business services")
+        self.assertEqual(matching.company_key("Comarch S.A."), "comarch")
+        self.assertEqual(matching.company_key("Asseco Poland SA"), "asseco poland")
+        self.assertEqual(matching.company_key("Dataart Solutions Sp. z o.o. Sp. k."), "dataart solutions")
+        self.assertEqual(matching.company_key("Visa"), "visa")
+        self.assertEqual(matching.company_key("SA"), "sa")
         self.assertEqual(matching.company_key(""), "")
 
 
