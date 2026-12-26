@@ -12,7 +12,7 @@ The page that runs the daily shortlist, decides when the dashboard runs it, and 
 - No field asks for the word of a board or of a language: a level, a language and a region are chips, and a company page lists a token and a name. A stored value that the chips no longer offer is refused on Save and shown as it is stored.
 - A word is typed once. The search reads it without case, accents or whatever separates its letters, with the words of one name written together or apart, so frontend, front-end, front end and FrontEnd are one word. A list keeps one entry of several spelled the same, when it is read and when it is saved, and the field refuses another spelling of an entry it holds.
 - A role family fills the four lists of the Role section in the draft. Nothing is saved until Save, and Discard changes puts the lists back.
-- A save stores when the rules last changed. The next run judges again the postings dismissed before that, so a rule that was widened shows what it opened.
+- A save of the General tab that changes a value stores when the rules last changed. The next run judges again the postings dismissed before that, so a rule that was widened shows what it opened. A board's switch, search or companies decide only what a run reads, so they judge nothing again.
 - The address, the page limits and the pay conversion of a board are constants of the script, not rules. A row of a board holds only what the owner set, and a board with nothing to set has no row.
 - The scheduler is the dashboard's own, not a launchd job. One job for the whole Mac could be replaced from any copy of the project, and it did not survive a deploy.
 - The schedule may be changed while a run is going on. It takes effect at the next time of the day.

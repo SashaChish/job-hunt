@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Pool } from 'pg';
 import { EDITABLE_SECTIONS } from '@/core/schemas/boards';
-import type { RuleSection, SectionValues } from '@/core/schemas/ruleSections';
+import { RULE_SECTIONS, type RuleSection, type SectionValues } from '@/core/schemas/ruleSections';
 import { uniqueSorted } from '@/core/utils/formatDate';
 import { describeIssue } from '@/core/utils/errors';
 import { inTransaction, type Queryable } from '@/server/db/database';
@@ -64,9 +64,18 @@ export const readRules = async (db: Queryable, userId: string): Promise<Rules> =
 export const RULES_CHANGED_KEY = 'rules_changed_at';
 
 /**
+ * The keys of the general sections: the rules a posting is judged by. The switch of the boards and the search and the
+ * companies of a board decide only what a run reads, so a change to them judges nothing again.
+ */
+const JUDGING_KEYS: ReadonlySet<string> = new Set(
+  RULE_SECTIONS.flatMap(({ fields }) => fields.map(({ id }) => id.split('.')[0])),
+);
+
+/**
  * Writes the fields of one section as they are given, in one transaction, so that a section is saved as a whole.
  * A field the values do not hold is left as it is, and every other key is carried through unchanged and never checked.
- * The time of the change is taken from the clock of the database, the clock that stamps every judged posting.
+ * A save that changes a rule a posting is judged by notes the time of the change, from the clock of the database, the
+ * clock that stamps every judged posting; a save that changes nothing else, or the same values saved again, does not.
  */
 export const writeRuleSection = async (
   pool: Pool,
@@ -77,6 +86,7 @@ export const writeRuleSection = async (
   const fields = section.fields.filter(({ id }) => values[id] !== undefined);
   const keys = uniqueSorted(fields.map(({ id }) => id.split('.')[0]));
   await inTransaction(pool, async (client) => {
+    let hasJudgingChange = false;
     for (const key of keys) {
       const { rows } = await client.query(
         'select value from settings where user_id = $1 and key = $2 for update',
@@ -90,12 +100,14 @@ export const writeRuleSection = async (
           (current, field) => withValueAt(current, field.id.split('.').slice(1), values[field.id]),
           stored,
         );
-      await client.query(
-        'insert into settings (user_id, key, value) values ($1, $2, $3::jsonb) on conflict (user_id, key) do update set value = excluded.value',
+      const { rowCount } = await client.query(
+        `insert into settings (user_id, key, value) values ($1, $2, $3::jsonb)
+         on conflict (user_id, key) do update set value = excluded.value where settings.value is distinct from excluded.value`,
         [userId, key, JSON.stringify(value)],
       );
+      if (rowCount !== 0 && JUDGING_KEYS.has(key)) hasJudgingChange = true;
     }
-    if (keys.length > 0) {
+    if (hasJudgingChange) {
       await client.query(
         'insert into settings (user_id, key, value) values ($1, $2, to_jsonb(now())) on conflict (user_id, key) do update set value = excluded.value',
         [userId, RULES_CHANGED_KEY],

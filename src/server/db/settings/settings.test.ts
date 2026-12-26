@@ -288,6 +288,28 @@ describe('the search rules', () => {
     ).toBe(true);
   });
 
+  it('notes no change of the rules for the same values, a board or the switch of the boards', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(makeScriptConfig());
+    const stored = await storedRules();
+    const nofluffjobs = BOARDS.find(({ key }) => key === 'nofluffjobs');
+    if (nofluffjobs === undefined) throw new Error('No Fluff Jobs is a board.');
+
+    await writeRuleSection(database.pool, OWNER_ID, section('pay'), {
+      'pay.min_monthly': valueAt(stored, ['pay', 'min_monthly']),
+      'pay.keep_without_pay': valueAt(stored, ['pay', 'keep_without_pay']),
+    });
+    await writeRuleSection(database.pool, OWNER_ID, section('nofluffjobs'), {
+      'nofluffjobs.categories': ['backend'],
+    });
+    await writeRuleSection(database.pool, OWNER_ID, section('boards'), {
+      disabled_boards: ['Pracuj.pl'],
+    });
+
+    expect((await storedRules())['rules_changed_at']).toBeUndefined();
+    expect(valueAt(await storedRules(), ['nofluffjobs', 'categories'])).toEqual(['backend']);
+  });
+
   it('converts the rules a run read before into the sections of today', async () => {
     await emptyTables(database.pool);
     await storeConfig(RULES_BEFORE);

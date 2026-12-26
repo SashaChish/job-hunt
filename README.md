@@ -32,7 +32,7 @@ Open Settings and press **Run now**. The page shows that the run is going on, an
 
 The search rules are kept in the database, and the Settings page edits the ones that change the results. The Boards tab decides which boards are read and what each is asked for. The General tab edits the role to look for, then where the role may be, the pay, the level, the languages, the CV skills, how old a posting may be and the companies to skip.
 
-The role starts from a role family on the General tab (frontend, backend, full-stack, mobile, data, DevOps, QA, and others), so any IT role can be set from the page. The words of each board are not typed: a level, a language and a region are ticked, and the categories of a board are picked from its own list. A save makes the next run judge again the postings that were dropped before it.
+The role starts from a role family on the General tab (frontend, backend, full-stack, mobile, data, DevOps, QA, and others), so any IT role can be set from the page. The words of each board are not typed: a level, a language and a region are ticked, and the categories of a board are picked from its own list. A save that changes a rule makes the next run judge again the postings that were dropped before it.
 
 ## Where the data comes from
 
