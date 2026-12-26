@@ -79,3 +79,27 @@
 .settings-time {
   width: 110px;
 }
+
+/* The lines under the fields of a board: what a run searches for, and what else it asks the board for. */
+.board-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.board-facts-term {
+  color: var(--ink-secondary);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.board-facts-text {
+  margin: 0;
+  color: var(--ink-secondary);
+}
+
+.board-facts-link {
+  color: var(--link);
+}

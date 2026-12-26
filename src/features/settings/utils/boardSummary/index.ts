@@ -7,15 +7,19 @@ import {
   toStringList,
   toStringRecord,
 } from '@/core/utils/fieldValues';
+import { uniqueSpellings } from '@/core/utils/wordKey';
 import type { BoardValues } from '@/features/settings/types';
 
 /** How many entries of a list its line shows before it counts the rest. The list of the Boards tab is narrow. */
 const SHOWN_ENTRIES = 2;
 
-const listLine = (entries: readonly string[]): string =>
-  entries.length <= SHOWN_ENTRIES
-    ? entries.join(', ')
-    : `${entries.slice(0, SHOWN_ENTRIES).join(', ')} +${entries.length - SHOWN_ENTRIES}`;
+/** A list as its line shows it: entries spelled the same count once. */
+const listLine = (entries: readonly string[]): string => {
+  const spelled = uniqueSpellings(entries);
+  return spelled.length <= SHOWN_ENTRIES
+    ? spelled.join(', ')
+    : `${spelled.slice(0, SHOWN_ENTRIES).join(', ')} +${spelled.length - SHOWN_ENTRIES}`;
+};
 
 /** A value of a picker as it is shown there; a stored value the picker no longer offers is shown as it is stored. */
 const optionLabel = (field: RuleField, value: string): string =>
@@ -25,11 +29,10 @@ const optionLabel = (field: RuleField, value: string): string =>
 const fieldLine = (field: RuleField, value: unknown): string => {
   switch (field.kind) {
     case 'stringList':
+    case 'searchWords':
       return listLine(toStringList(value));
     case 'choiceList':
       return listLine(toStringList(value).map((entry) => optionLabel(field, entry)));
-    case 'select':
-      return optionLabel(field, toText(value));
     case 'pairs':
       return String(Object.keys(toStringRecord(value)).length);
     case 'text':
@@ -48,8 +51,9 @@ const fieldLine = (field: RuleField, value: unknown): string => {
 };
 
 /**
- * One line on what a board is asked for, for its row in the list: "Categories: frontend", "Keywords: react, frontend +2".
- * A board that is off starts with "Off. ", and one whose stored settings are not in the expected shape says so.
+ * One line on what a board is asked for, for its row in the list: "Search for: Frontend", "Search for: react,
+ * frontend +2", "Companies to read: 16". A board that cannot be asked for anything says what a run reads: "Levels
+ * only". A board that is off starts with "Off. ", and one whose stored settings are not in the expected shape says so.
  */
 export const boardSummary = (
   board: Board,
@@ -57,7 +61,9 @@ export const boardSummary = (
   isOn: boolean,
 ): string => {
   const state = isOn ? '' : 'Off. ';
-  if (board.fields.length === 0) return `${state}Nothing to set`;
+  if (board.fields.length === 0) {
+    return state + (board.search.kind === 'none' ? board.search.summary : 'Nothing to set');
+  }
   if (problem !== null) return `${state}Settings cannot be read`;
   const asked = board.fields
     .map((field) => ({ label: field.label, text: fieldLine(field, values[field.id]) }))

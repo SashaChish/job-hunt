@@ -8,6 +8,7 @@ import { useBoardSwitches } from '@/features/settings/hooks/useBoardSwitches';
 import type { BoardRow, BoardValues } from '@/features/settings/types';
 import { boardSummary } from '@/features/settings/utils/boardSummary';
 import '@/features/settings/styles/settings-split.css';
+import { BoardFacts } from './BoardFacts';
 import { BoardPlaceholder } from './BoardPlaceholder';
 import { BoardsList } from './BoardsList';
 import { RuleSectionCard } from './RuleSectionCard';
@@ -21,6 +22,8 @@ interface BoardsPanelProps {
   switchesProblem: string | null;
   /** The settings of every board as stored, by key. */
   settingsByBoard: Readonly<Record<string, BoardValues>>;
+  /** The titles of the Role section: the words offered to a board that is asked for free words. */
+  searchWords: readonly string[];
 }
 
 /**
@@ -32,6 +35,7 @@ export const BoardsPanel = ({
   disabledBoards,
   switchesProblem,
   settingsByBoard,
+  searchWords,
 }: BoardsPanelProps) => {
   const {
     disabledBoards: switchedOff,
@@ -98,17 +102,13 @@ export const BoardsPanel = ({
             text="It is not read at the next run, so these settings are not used. Switch it on in the list to change what it is asked for."
           />
         )}
-        {open !== null && open.isOn && open.board.fields.length === 0 && (
-          <BoardPlaceholder
-            title={`${open.board.name} has nothing to set`}
-            text={open.board.note ?? 'A run reads it as it comes.'}
-          />
-        )}
-        {open !== null && open.isOn && open.board.fields.length > 0 && (
+        {open !== null && open.isOn && (
           <RuleSectionCard
             sectionId={open.board.key}
             initialValues={open.values}
             problem={open.problem}
+            offered={{ label: 'From the Role section', entries: searchWords }}
+            footer={<BoardFacts board={open.board} />}
             onSaved={handleSaved}
           />
         )}

@@ -44,6 +44,13 @@ const MIGRATION = readFileSync(
 );
 const CONVERSION_UP = (MIGRATION.split('-- migrate:down')[0] ?? '').replace('-- migrate:up', '');
 
+const CATEGORIES_MIGRATION = readFileSync(
+  new URL('../../../../db/migrations/20261225235900_solidjobs_categories.sql', import.meta.url),
+  'utf8',
+);
+const [CATEGORIES_UP = '', CATEGORIES_DOWN = ''] = CATEGORIES_MIGRATION.split('-- migrate:down');
+const upOf = (sql: string): string => sql.replace('-- migrate:up', '');
+
 /** The rules as a run read them before they stopped naming one role: the values of the owner, cut to what matters. */
 const RULES_BEFORE = {
   nofluffjobs: {
@@ -53,7 +60,7 @@ const RULES_BEFORE = {
   },
   justjoin: { categories: ['javascript'], lookback_days: 10 },
   onlyfrontendjobs: { feed_url: 'https://www.onlyfrontendjobs.com/feed.xml' },
-  solidjobs: { category: 'Developer', page_size: 500 },
+  solidjobs: { categories: ['Developer'], page_size: 500 },
   bulldogjob: { levels: ['senior', 'lead', 'Middle'], max_pages: 12 },
   pracuj: { keywords: ['senior frontend', 'react developer'] },
   theprotocol: { keywords: ['frontend'] },
@@ -142,7 +149,7 @@ describe('the search rules', () => {
       'nofluffjobs.categories': ['frontend'],
     });
     expect(sections.find(({ id }) => id === 'solidjobs')?.values).toEqual({
-      'solidjobs.category': 'Developer',
+      'solidjobs.categories': ['Developer'],
     });
     expect(sections.find(({ id }) => id === 'greenhouse')?.values).toEqual({
       'greenhouse.companies': { boxinc: 'Box' },
@@ -290,6 +297,7 @@ describe('the search rules', () => {
     );
 
     await database.pool.query(CONVERSION_UP);
+    await database.pool.query(upOf(CATEGORIES_UP));
 
     const { sections } = await readRules(database.pool, OWNER_ID);
     expect(sections.map(({ problem }) => problem)).toEqual(sections.map(() => null));
@@ -307,8 +315,9 @@ describe('the search rules', () => {
       'location.hybrid_cities': ['Kraków'],
       'location.onsite_cities': [],
     });
+    // Two entries spelled the same are one to the search: the page keeps the first.
     expect(await valuesOf('role')).toEqual({
-      'role.titles_any': ['frontend', 'front-end', 'react'],
+      'role.titles_any': ['frontend', 'react'],
       'role.titles_none': ['intern', 'angular'],
       'role.skills_core': ['React', 'Next.js'],
       'role.skills_other': ['Angular', 'Vue', 'Python'],
@@ -355,6 +364,39 @@ describe('the search rules', () => {
     );
     expect(started.kind === 'started' && started.crawl.memory.rejudged).toEqual(['nfj:1']);
     expect(started.kind === 'started' && started.crawl.memory.dismissed).toEqual([]);
+  });
+});
+
+describe('the categories of solid.jobs', () => {
+  it('turns the one category a row held into a list of one, and back, leaving the rest of the row', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(makeScriptConfig({ solidjobs: { category: 'Tester', page_size: 500 } }));
+
+    await database.pool.query(upOf(CATEGORIES_UP));
+
+    expect(valueAt(await storedRules(), ['solidjobs'])).toEqual({
+      categories: ['Tester'],
+      page_size: 500,
+    });
+    expect((await sectionOf('solidjobs'))?.values).toEqual({
+      'solidjobs.categories': ['Tester'],
+    });
+
+    await database.pool.query(CATEGORIES_DOWN);
+
+    expect(valueAt(await storedRules(), ['solidjobs'])).toEqual({
+      category: 'Tester',
+      page_size: 500,
+    });
+  });
+
+  it('leaves a row that holds a list already alone', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(makeScriptConfig());
+
+    await database.pool.query(upOf(CATEGORIES_UP));
+
+    expect(valueAt(await storedRules(), ['solidjobs'])).toEqual(makeScriptConfig().solidjobs);
   });
 });
 

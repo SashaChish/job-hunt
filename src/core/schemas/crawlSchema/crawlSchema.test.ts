@@ -81,7 +81,7 @@ describe('what the script sends', () => {
     expect(parsed.report).toBeUndefined();
   });
 
-  it('builds the memory of a run from a start response, with the dismissed ids as a dict of empty reasons', () => {
+  it('builds the memory of a run from a start response: a posting is either known or judged again', () => {
     const response = crawlStartResponseSchema.parse({
       runId: 7,
       rules: {},
@@ -102,15 +102,14 @@ describe('what the script sends', () => {
         'import find_jobs',
         'start = json.load(sys.stdin)',
         'memory = find_jobs.memory_from(start["memory"])',
-        'print(json.dumps(dict(postings=sorted(memory["postings"]), identities=memory["identities"], dismissed=memory["dismissed"], rejudged=sorted(memory["rejudged"]))))',
+        'print(json.dumps(dict(known=sorted(memory["known"]), identities=memory["identities"], rejudged=sorted(memory["rejudged"]))))',
       ].join('\n'),
       JSON.stringify(response),
     );
 
     expect(built).toEqual({
-      postings: ['nfj:1'],
+      known: ['nfj:1', 'nfj:2', 'nfj:4'],
       identities: response.memory.identities,
-      dismissed: { 'nfj:2': '', 'nfj:4': '' },
       rejudged: ['nfj:5'],
     });
   });

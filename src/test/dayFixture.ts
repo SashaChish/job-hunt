@@ -67,7 +67,7 @@ export const makeScriptConfig = (
 ): Record<string, unknown> => ({
   nofluffjobs: { categories: ['frontend'] },
   justjoin: { categories: ['javascript'] },
-  solidjobs: { category: 'Developer' },
+  solidjobs: { categories: ['Developer'] },
   pracuj: { keywords: ['senior frontend'] },
   theprotocol: { keywords: ['frontend developer'] },
   luxoft: { keywords: ['React'] },

@@ -27,16 +27,14 @@ describe('boardSummary', () => {
         { ...stored, values: storedValuesOf('nofluffjobs') },
         true,
       ),
-    ).toBe('Categories: Frontend');
+    ).toBe('Search for: Frontend');
     expect(
       boardSummary(board('solidjobs'), { ...stored, values: storedValuesOf('solidjobs') }, true),
-    ).toBe('Category: Developer');
+    ).toBe('Search for: Developer');
     expect(
       boardSummary(board('greenhouse'), { ...stored, values: storedValuesOf('greenhouse') }, true),
     ).toBe('Companies to read: 1');
-    expect(boardSummary(board('bulldogjob'), { ...stored, values: {} }, true)).toBe(
-      'Nothing to set',
-    );
+    expect(boardSummary(board('bulldogjob'), { ...stored, values: {} }, true)).toBe('Levels only');
   });
 
   it('names the options of a picker as the page shows them, and a value it no longer offers as it is stored', () => {
@@ -46,11 +44,11 @@ describe('boardSummary', () => {
         { ...stored, values: { 'justjoin.categories': categories } },
         true,
       );
-    expect(justjoin(['javascript', 'testing'])).toBe('Categories: JavaScript, Testing');
+    expect(justjoin(['javascript', 'testing'])).toBe('Search for: JavaScript, Testing');
     expect(justjoin(['javascript', 'devops', 'ai', 'pm'])).toBe(
-      'Categories: JavaScript, DevOps +2',
+      'Search for: JavaScript, DevOps +2',
     );
-    expect(justjoin(['cobol'])).toBe('Categories: cobol');
+    expect(justjoin(['cobol'])).toBe('Search for: cobol');
     expect(
       boardSummary(
         board('greenhouse'),
@@ -64,11 +62,12 @@ describe('boardSummary', () => {
     const keywords = ['senior frontend', 'frontend developer', 'react developer', 'react'];
     const summaryOf = (entries: readonly string[]) =>
       boardSummary(board('pracuj'), { ...stored, values: { 'pracuj.keywords': entries } }, true);
-    expect(summaryOf(keywords)).toBe('Keywords: senior frontend, frontend developer +2');
+    expect(summaryOf(keywords)).toBe('Search for: senior frontend, frontend developer +2');
+    expect(summaryOf(['React', 'Frontend', 'Front-end'])).toBe('Search for: React, Frontend');
     expect(summaryOf(keywords.slice(0, 3))).toBe(
-      'Keywords: senior frontend, frontend developer +1',
+      'Search for: senior frontend, frontend developer +1',
     );
-    expect(summaryOf(keywords.slice(0, 2))).toBe('Keywords: senior frontend, frontend developer');
+    expect(summaryOf(keywords.slice(0, 2))).toBe('Search for: senior frontend, frontend developer');
   });
 
   it('joins the lines of a board with more than one field', () => {
@@ -101,10 +100,17 @@ describe('boardSummary', () => {
     ).toBe('Feed: rss');
   });
 
-  it('says when there is nothing to set', () => {
+  it('says what a run reads when a board cannot be asked for anything', () => {
     expect(boardSummary(board('onlyfrontendjobs'), { ...stored, values: {} }, true)).toBe(
-      'Nothing to set',
+      'Frontend feed',
     );
+    expect(
+      boardSummary(
+        board('greenhouse'),
+        { ...stored, values: { 'greenhouse.companies': {} } },
+        true,
+      ),
+    ).toBe('Companies to read: 0');
   });
 
   it('starts with Off. for a board that is off', () => {
@@ -114,9 +120,9 @@ describe('boardSummary', () => {
         { ...stored, values: storedValuesOf('nofluffjobs') },
         false,
       ),
-    ).toBe('Off. Categories: Frontend');
+    ).toBe('Off. Search for: Frontend');
     expect(boardSummary(board('onlyfrontendjobs'), { ...stored, values: {} }, false)).toBe(
-      'Off. Nothing to set',
+      'Off. Frontend feed',
     );
   });
 

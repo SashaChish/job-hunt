@@ -1,7 +1,8 @@
-import { useState, type SubmitEvent } from 'react';
+import { useState, type ReactNode, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
+import type { OfferedEntries } from '@/components/PillInput/PillInput';
 import type { RolePreset } from '@/core/constants/rolePresets';
 import { saveRuleSection } from '@/core/requests/saveRuleSection';
 import { ruleSectionOf } from '@/core/schemas/boards';
@@ -20,15 +21,21 @@ interface RuleSectionCardProps {
   initialValues: SectionValues;
   /** Null unless the values are not in the expected shape; the form is then replaced by the problem. */
   problem: string | null;
+  /** For a section with words to search a board for: the entries offered to pick. */
+  offered?: OfferedEntries;
+  /** What stands under the fields of the card and is not saved, as the lines of a board that say what else a run asks it for. */
+  footer?: ReactNode;
   /** Called with the values the server stored, for what shows them beside the form. */
   onSaved?: (values: SectionValues) => void;
 }
 
-/** Edits one section of the script's settings and saves it as a whole. */
+/** Edits one section of the script's settings and saves it as a whole. A section with no field shows its lines only. */
 export const RuleSectionCard = ({
   sectionId,
   initialValues,
   problem,
+  offered,
+  footer,
   onSaved,
 }: RuleSectionCardProps) => {
   const [saved, setSaved] = useState<SectionValues>(initialValues);
@@ -47,7 +54,10 @@ export const RuleSectionCard = ({
   const section = ruleSectionOf(sectionId);
   if (section === undefined) throw new Error(`There is no settings section ${sectionId}.`);
   const starter = section.starter;
-  const hasPills = section.fields.some(({ kind }) => kind === 'stringList');
+  const hasPills = section.fields.some(
+    ({ kind }) => kind === 'stringList' || kind === 'searchWords',
+  );
+  const hasForm = section.fields.length > 0;
 
   const handleFieldChange = (id: string, value: unknown): void => {
     setDraft((current) => ({ ...current, [id]: value }));
@@ -116,47 +126,51 @@ export const RuleSectionCard = ({
       <p className="section-note">{section.note}</p>
       {hasPills && (
         <p className="section-note settings-hint">
-          Click an entry to edit it; its cross removes it. Enter or comma adds one.
+          Click an entry to edit it; its cross removes it. Enter or comma adds one. A word is found
+          however it is spelled: front-end, front end and FrontEnd are one word.
         </p>
       )}
-      {problem !== null ? (
-        <ErrorNotice
-          text={`These settings cannot be changed: ${problem} Set them by hand in the database, then reload this page.`}
-        />
-      ) : (
-        // A new key builds the form again from the draft: after a save, a discard or a role family, which is how
-        // the lists that keep rows of their own (pills, company rows) take the values they are given.
-        <form
-          className="settings-form"
-          key={formVersion}
-          onSubmit={handleSubmit}
-          onReset={handleReset}
-        >
-          <div className="settings-fields">
-            {starter !== undefined && (
-              <RoleStarter starter={starter} isDisabled={isSaving} onStart={handleStart} />
-            )}
-            {section.fields.map((field) => (
-              <RuleFieldInput
-                key={field.id}
-                field={field}
-                value={draft[field.id]}
-                isDisabled={isSaving}
-                onChange={(value) => handleFieldChange(field.id, value)}
-              />
-            ))}
-          </div>
-          <div className="settings-actions">
-            <Button type="submit" isDisabled={!canSave}>
-              {isSaving ? 'Saving…' : 'Save'}
-            </Button>
-            <Button type="reset" variant="quiet" isDisabled={!isChanged || isSaving}>
-              Discard changes
-            </Button>
-            <SaveMessage text={errorMessage} />
-          </div>
-        </form>
-      )}
+      {hasForm &&
+        (problem !== null ? (
+          <ErrorNotice
+            text={`These settings cannot be changed: ${problem} Set them by hand in the database, then reload this page.`}
+          />
+        ) : (
+          // A new key builds the form again from the draft: after a save, a discard or a role family, which is how
+          // the lists that keep rows of their own (pills, company rows) take the values they are given.
+          <form
+            className="settings-form"
+            key={formVersion}
+            onSubmit={handleSubmit}
+            onReset={handleReset}
+          >
+            <div className="settings-fields">
+              {starter !== undefined && (
+                <RoleStarter starter={starter} isDisabled={isSaving} onStart={handleStart} />
+              )}
+              {section.fields.map((field) => (
+                <RuleFieldInput
+                  key={field.id}
+                  field={field}
+                  value={draft[field.id]}
+                  isDisabled={isSaving}
+                  offered={offered}
+                  onChange={(value) => handleFieldChange(field.id, value)}
+                />
+              ))}
+            </div>
+            <div className="settings-actions">
+              <Button type="submit" isDisabled={!canSave}>
+                {isSaving ? 'Saving…' : 'Save'}
+              </Button>
+              <Button type="reset" variant="quiet" isDisabled={!isChanged || isSaving}>
+                Discard changes
+              </Button>
+              <SaveMessage text={errorMessage} />
+            </div>
+          </form>
+        ))}
+      {footer}
     </section>
   );
 };

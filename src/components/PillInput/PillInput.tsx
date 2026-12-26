@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
-import { joinEntries, mergeEntries } from './pillEntries';
+import { wordKey } from '@/core/utils/wordKey';
+import { duplicateNote, mergeEntries } from './pillEntries';
 import { Pill, type PillEditResult } from './Pill';
 import './pill-input.css';
 
@@ -8,26 +9,42 @@ interface PillRow {
   readonly text: string;
 }
 
+export interface OfferedEntries {
+  /** What the offered entries are, in a few words: "From the Role section". */
+  readonly label: string;
+  readonly entries: readonly string[];
+}
+
 interface PillInputProps {
   label: string;
   values: readonly string[];
   isDisabled: boolean;
   /** The most characters an entry may have. A longer one is refused with a note and stays in the add field. */
   maxLength?: number;
+  /** Entries offered to pick, shown as chips under the field. A click adds one; those in the list already are not offered. */
+  offered?: OfferedEntries;
   onChange: (values: string[]) => void;
 }
 
 const toRow = (text: string): PillRow => ({ id: crypto.randomUUID(), text });
 
-const duplicateNote = (entries: readonly string[]): string =>
-  `${joinEntries(entries)} ${entries.length === 1 ? 'is' : 'are'} already in the list.`;
+const isSpelledLike = (first: string, second: string): boolean =>
+  wordKey(first) === wordKey(second);
 
 /**
  * Edits a list of short entries as pills: click one to edit it, its cross removes it, and the field at the end adds
- * one. The rows are local state with an id of their own, so a key never depends on the text being typed; the parent
- * builds the input again, through key, to reset the rows.
+ * one. An entry is known by its spelling, so front-end is not added beside frontend. The rows are local state with an
+ * id of their own, so a key never depends on the text being typed; the parent builds the input again, through key, to
+ * reset the rows.
  */
-export const PillInput = ({ label, values, isDisabled, maxLength, onChange }: PillInputProps) => {
+export const PillInput = ({
+  label,
+  values,
+  isDisabled,
+  maxLength,
+  offered,
+  onChange,
+}: PillInputProps) => {
   const labelId = useId();
   const addInputRef = useRef<HTMLInputElement>(null);
   const labelButtons = useRef(new Map<string, HTMLButtonElement>());
@@ -82,15 +99,17 @@ export const PillInput = ({ label, values, isDisabled, maxLength, onChange }: Pi
   const handleEditEnd = (row: PillRow, { text, isByKey }: PillEditResult): void => {
     const trimmed = text?.trim() ?? '';
     const isEmpty = text !== null && trimmed === '';
-    const isDuplicate =
-      text !== null && rows.some((current) => current.id !== row.id && current.text === trimmed);
+    const existing =
+      text !== null && trimmed !== ''
+        ? rows.find((current) => current.id !== row.id && isSpelledLike(current.text, trimmed))
+        : undefined;
     // The field makes room for the button again, or the whole pill goes, so the focus needs a place before that.
     if (isByKey && isEmpty) focusAfterRow(row.id);
     else if (isByKey) focusAfterEdit.current = row.id;
     setEditingId(null);
     if (text === null) return;
-    if (isDuplicate) {
-      setNote(duplicateNote([trimmed]));
+    if (existing !== undefined) {
+      setNote(duplicateNote([{ typed: trimmed, existing: existing.text }]));
       return;
     }
     setNote(null);
@@ -155,6 +174,10 @@ export const PillInput = ({ label, values, isDisabled, maxLength, onChange }: Pi
     if (newText.trim() !== '') addFromText(newText);
   };
 
+  const notInList = (offered?.entries ?? []).filter(
+    (entry) => !rows.some(({ text }) => isSpelledLike(text, entry)),
+  );
+
   return (
     <div className="field">
       <span className="field-label" id={labelId}>
@@ -195,6 +218,25 @@ export const PillInput = ({ label, values, isDisabled, maxLength, onChange }: Pi
           onBlur={handleAddBlur}
         />
       </div>
+      {offered !== undefined && notInList.length > 0 && (
+        <div className="pill-input-offered">
+          <span className="pill-input-offered-label">{offered.label}</span>
+          <ul className="pill-input-offered-list">
+            {notInList.map((entry) => (
+              <li key={entry}>
+                <button
+                  type="button"
+                  className="pill-offer"
+                  disabled={isDisabled}
+                  onClick={() => addFromText(entry)}
+                >
+                  {entry}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {note !== null && (
         <p className="pill-input-note" role="status">
           {note}

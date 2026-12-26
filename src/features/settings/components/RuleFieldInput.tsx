@@ -1,9 +1,8 @@
 import { Checkbox } from '@/components/Checkbox/Checkbox';
-import { ChoiceList } from '@/components/ChoiceList/ChoiceList';
+import { ChipGroup } from '@/components/ChipGroup/ChipGroup';
 import { NumberField } from '@/components/NumberField/NumberField';
 import { PairInput, type NamedEntry } from '@/components/PairInput/PairInput';
-import { PillInput } from '@/components/PillInput/PillInput';
-import { SelectField } from '@/components/SelectField/SelectField';
+import { PillInput, type OfferedEntries } from '@/components/PillInput/PillInput';
 import { TextField } from '@/components/TextField/TextField';
 import { MAX_RULE_ENTRY_LENGTH } from '@/core/constants/limits';
 import type { RuleField } from '@/core/schemas/ruleSections';
@@ -19,6 +18,8 @@ interface RuleFieldInputProps {
   field: RuleField;
   value: unknown;
   isDisabled: boolean;
+  /** For words to search a board for: the entries offered to pick. */
+  offered?: OfferedEntries;
   onChange: (value: unknown) => void;
 }
 
@@ -29,18 +30,26 @@ const toNamedEntries = (value: unknown): NamedEntry[] =>
 const toLowerCase = (key: string): string => key.toLowerCase();
 
 /**
- * The editor that fits a field: pills, a text, a number, a checkbox, ticks among a fixed set, a picker of one value,
+ * The editor that fits a field: pills, words to search a board for, a text, a number, a checkbox, chips of a fixed set,
  * or rows of a token and a name. An emptied number field holds null, which the schema refuses.
  */
-export const RuleFieldInput = ({ field, value, isDisabled, onChange }: RuleFieldInputProps) => {
+export const RuleFieldInput = ({
+  field,
+  value,
+  isDisabled,
+  offered,
+  onChange,
+}: RuleFieldInputProps) => {
   switch (field.kind) {
     case 'stringList':
+    case 'searchWords':
       return (
         <PillInput
           label={field.label}
           values={toStringList(value)}
           isDisabled={isDisabled}
           maxLength={MAX_RULE_ENTRY_LENGTH}
+          offered={field.kind === 'searchWords' ? offered : undefined}
           onChange={onChange}
         />
       );
@@ -76,20 +85,10 @@ export const RuleFieldInput = ({ field, value, isDisabled, onChange }: RuleField
       );
     case 'choiceList':
       return (
-        <ChoiceList
+        <ChipGroup
           label={field.label}
           options={field.options ?? []}
           values={toStringList(value)}
-          isDisabled={isDisabled}
-          onChange={onChange}
-        />
-      );
-    case 'select':
-      return (
-        <SelectField
-          label={field.label}
-          options={field.options ?? []}
-          value={toText(value)}
           isDisabled={isDisabled}
           onChange={onChange}
         />

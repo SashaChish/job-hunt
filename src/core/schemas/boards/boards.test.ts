@@ -6,6 +6,7 @@ import {
   BOARD_SWITCH_SECTION,
   EDITABLE_SECTIONS,
   boardOf,
+  generalFieldOf,
   isBoardOn,
   ruleSectionOf,
 } from '@/core/schemas/boards';
@@ -98,10 +99,15 @@ describe('boards', () => {
   });
 
   it('refuses a category that is empty or not one of the board, and a list a board cannot work without', () => {
-    expect(problemIn(ruleSectionOf('solidjobs'), { 'solidjobs.category': '  ' })).toBe(
-      'solidjobs.category: Choose one of the listed values.',
+    expect(problemIn(ruleSectionOf('solidjobs'), { 'solidjobs.categories': [] })).toBe(
+      'solidjobs.categories: Tick at least one category.',
     );
-    expect(problemIn(ruleSectionOf('solidjobs'), { 'solidjobs.category': 'Developer' })).toBe('');
+    expect(
+      problemIn(ruleSectionOf('solidjobs'), { 'solidjobs.categories': ['Developer', 'Tester'] }),
+    ).toBe('');
+    expect(problemIn(ruleSectionOf('solidjobs'), { 'solidjobs.categories': ['Frontend'] })).toBe(
+      'solidjobs.categories.0: Choose one of the listed values.',
+    );
     expect(problemIn(ruleSectionOf('nofluffjobs'), { 'nofluffjobs.categories': [] })).toBe(
       'nofluffjobs.categories: Tick at least one category.',
     );
@@ -116,20 +122,13 @@ describe('boards', () => {
     );
   });
 
-  it('offers the words of its board in a picker, each once, and nothing to type where the board has none', () => {
+  it('offers the words of its board as chips, each once, and takes several of them', () => {
     for (const board of BOARDS) {
-      for (const field of board.fields.filter(
-        ({ kind }) => kind === 'choiceList' || kind === 'select',
-      )) {
+      for (const field of board.fields.filter(({ kind }) => kind === 'choiceList')) {
         const values = (field.options ?? []).map(({ value }) => value);
         expect(values.length > 0, field.id).toBe(true);
         expect(new Set(values).size, field.id).toBe(values.length);
-        expect(
-          problemIn(ruleSectionOf(board.key), {
-            [field.id]: field.kind === 'select' ? values[0] : [values[0]],
-          }),
-          field.id,
-        ).toBe('');
+        expect(problemIn(ruleSectionOf(board.key), { [field.id]: values }), field.id).toBe('');
       }
     }
     expect(boardOf('nofluffjobs')?.fields[0]?.options?.map(({ value }) => value)).toContain(
@@ -157,6 +156,41 @@ describe('boards', () => {
     expect(
       ['greenhouse', 'lever', 'ashby'].map((key) => ruleSectionOf(key)?.fields[0]?.id),
     ).toEqual(['greenhouse.companies', 'lever.companies', 'ashby.companies']);
+  });
+
+  it('gives every board the same card: a search, then at most the companies, under the same two labels', () => {
+    for (const board of BOARDS) {
+      const labels = [
+        ...(board.search.kind === 'none' ? [] : ['Search for']),
+        ...(board.companies === undefined ? [] : ['Companies to read']),
+      ];
+      expect(
+        board.fields.map(({ label }) => label),
+        board.key,
+      ).toEqual(labels);
+      expect(
+        board.fields.map(({ id }) => id.split('.')[0]),
+        board.key,
+      ).toEqual(board.fields.map(() => board.key));
+      if (board.search.kind === 'categories') {
+        expect(board.search.field.kind, board.key).toBe('choiceList');
+        expect(board.search.field.id.startsWith(`${board.key}.`), board.key).toBe(true);
+      }
+      if (board.search.kind === 'words')
+        expect(board.search.field.kind, board.key).toBe('searchWords');
+    }
+  });
+
+  it('names the fields of the General tab that a run also asks a board for', () => {
+    expect(boardOf('nofluffjobs')?.alsoAsked).toEqual(['level.accepted', 'location.hybrid_cities']);
+    expect(boardOf('bulldogjob')?.alsoAsked).toEqual(['level.accepted', 'location.hybrid_cities']);
+    expect(boardOf('justjoin')?.alsoAsked).toEqual([]);
+    expect(generalFieldOf('level.accepted')).toEqual({
+      id: 'level.accepted',
+      label: 'Levels accepted',
+      href: '/settings/general/level',
+    });
+    expect(generalFieldOf('nowhere')).toBeUndefined();
   });
 
   it('is a section with no field for a board that has nothing to set', () => {

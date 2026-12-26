@@ -1,0 +1,48 @@
+.chip-group-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* The shape of a pill. On: a tick and a pale fill of the palette. */
+.chip-group-option {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chip-group-option:hover:not(:disabled) {
+  border-color: var(--axis);
+}
+
+.chip-group-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.chip-group-option[aria-pressed='true'] {
+  border-color: var(--axis);
+  background: var(--seq-fill-2);
+  font-weight: 600;
+}
+
+.chip-group-tick {
+  flex: none;
+}
+
+.chip-group-option:disabled {
+  cursor: default;
+  opacity: 0.55;
+}

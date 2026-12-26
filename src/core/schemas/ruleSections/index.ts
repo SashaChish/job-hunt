@@ -3,6 +3,7 @@ import { LANGUAGES } from '@/core/constants/languages';
 import { LEVEL_LABELS, LEVELS } from '@/core/constants/levels';
 import { MAX_RULE_ENTRY_LENGTH } from '@/core/constants/limits';
 import { REMOTE_REGIONS } from '@/core/constants/remoteRegions';
+import { uniqueSpellings } from '@/core/utils/wordKey';
 
 /**
  * The general sections of the search rules: what the shortlist looks for in a role, wherever the role was found. The
@@ -25,10 +26,11 @@ export type SectionId = (typeof SECTION_IDS)[number];
 /** A section's values keyed by field id. Zod checks them, so the type stays open. */
 export type SectionValues = Record<string, unknown>;
 
+/** How a field is edited: pills to type, words to search a board for, a text, a number, a checkbox, chips of a fixed set, rows of a token and a name. */
 export type FieldKind =
-  'stringList' | 'text' | 'number' | 'checkbox' | 'choiceList' | 'select' | 'pairs';
+  'stringList' | 'searchWords' | 'text' | 'number' | 'checkbox' | 'choiceList' | 'pairs';
 
-/** One value a choiceList or a select may hold, and how it is shown. */
+/** One value a choiceList may hold, and how it is shown. */
 export interface FieldOption {
   readonly value: string;
   readonly label: string;
@@ -40,7 +42,7 @@ export interface RuleField {
   readonly label: string;
   readonly kind: FieldKind;
   readonly schema: z.ZodType;
-  /** The values a choiceList or a select may hold. */
+  /** The values a choiceList may hold. */
   readonly options?: readonly FieldOption[];
 }
 
@@ -86,7 +88,10 @@ const entry = z
   .min(1, 'An entry cannot be empty.')
   .max(MAX_RULE_ENTRY_LENGTH, `An entry has at most ${MAX_RULE_ENTRY_LENGTH} characters.`);
 
-/** Entries are trimmed and empty ones dropped, so a row left empty in the form disappears on save. */
+/**
+ * Entries are trimmed and empty ones dropped, so a row left empty in the form disappears on save. Two that are spelled
+ * the same to the search are kept once, the first: it runs when a section is read and when it is saved.
+ */
 const trimmedEntries = () =>
   z
     .array(z.string(), {
@@ -95,7 +100,9 @@ const trimmedEntries = () =>
           ? 'This setting has not been set.'
           : 'This setting is not a list.',
     })
-    .transform((entries) => entries.map((text) => text.trim()).filter((text) => text !== ''));
+    .transform((entries) =>
+      uniqueSpellings(entries.map((text) => text.trim()).filter((text) => text !== '')),
+    );
 
 const entryList = trimmedEntries().pipe(z.array(entry));
 const requiredEntryList = trimmedEntries().pipe(z.array(entry).min(1, 'Add at least one entry.'));
@@ -164,12 +171,13 @@ export const choiceListField = (
   options: readonly FieldOption[],
   schema: z.ZodType = someOf(options),
 ): RuleField => ({ id, label, kind: 'choiceList', schema, options });
-export const selectField = (
-  id: string,
-  label: string,
-  options: readonly FieldOption[],
-  schema: z.ZodType = oneOf(options),
-): RuleField => ({ id, label, kind: 'select', schema, options });
+/** Words to search a board for. The words of the Role section are offered to pick. */
+export const searchWordsField = (id: string, label: string): RuleField => ({
+  id,
+  label,
+  kind: 'searchWords',
+  schema: requiredEntryList,
+});
 export const pairsField = (id: string, label: string): RuleField => ({
   id,
   label,

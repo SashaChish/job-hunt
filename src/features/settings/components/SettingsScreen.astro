@@ -40,7 +40,7 @@ const runTabOf = async (pool: Pool, userId: string) => ({
   schedule: await readSchedule(pool, userId),
 });
 
-/** The Boards tab: the switch, the settings of every board, and the board that is open by name, if any. */
+/** The Boards tab: the switch, the settings of every board, the board that is open by name if any, and the titles of the role, offered to the boards that are asked for free words. */
 const boardsTabOf = async (pool: Pool, userId: string, boardKey: string | undefined) => {
   const { sections } = await readRules(pool, userId);
   const switches = snapshotOf(sections, BOARD_SWITCH_SECTION.id);
@@ -50,6 +50,7 @@ const boardsTabOf = async (pool: Pool, userId: string, boardKey: string | undefi
     openKey: open?.key ?? null,
     disabledBoards: toStringList(switches.values['disabled_boards']),
     switchesProblem: switches.problem,
+    searchWords: toStringList(snapshotOf(sections, 'role').values['role.titles_any']),
     settingsByBoard: Object.fromEntries(
       BOARDS.map((board) => {
         const { values, problem } = snapshotOf(sections, board.key);
@@ -112,6 +113,7 @@ const title = openTab === null ? 'Settings' : openTab.title;
       disabledBoards={boardsTab.disabledBoards}
       switchesProblem={boardsTab.switchesProblem}
       settingsByBoard={boardsTab.settingsByBoard}
+      searchWords={boardsTab.searchWords}
     />
   )}
 

@@ -4,6 +4,7 @@ import { LEVELS } from '@/core/constants/levels';
 import { MAX_RULE_ENTRY_LENGTH } from '@/core/constants/limits';
 import { ROLE_PRESETS, rolePresetOf } from '@/core/constants/rolePresets';
 import { describeIssue } from '@/core/utils/errors';
+import { uniqueSpellings } from '@/core/utils/wordKey';
 import { valueAt } from '@/server/db/settings';
 import { makeScriptConfig } from '@/test/dayFixture';
 import { RULE_SECTIONS, SECTION_IDS, settingsChangeSchema, type SectionId } from './index';
@@ -74,6 +75,22 @@ describe('rule sections', () => {
       'location.remote_words': ['polska'],
       'location.hybrid_cities': ['Kraków', 'Warszawa'],
       'location.onsite_cities': [],
+    });
+  });
+
+  it('keeps one entry of several that are spelled the same, the first', () => {
+    const role = section('role').valuesSchema.parse({
+      'role.titles_any': ['frontend', 'Front-end', 'front end', 'React'],
+      'role.titles_none': ['intern'],
+      'role.skills_core': ['Next.js', 'Next JS', 'React.js'],
+      'role.skills_other': [],
+    });
+    expect(role).toEqual({
+      'role.titles_any': ['frontend', 'React'],
+      'role.titles_none': ['intern'],
+      // A short name is the script's to know: React.js stays beside React, Next JS does not beside Next.js.
+      'role.skills_core': ['Next.js', 'React.js'],
+      'role.skills_other': [],
     });
   });
 
@@ -247,6 +264,19 @@ describe('role presets', () => {
         'role.skills_other': preset.skillsOther,
       });
       expect(parsed.success, preset.id).toBe(true);
+    }
+  });
+
+  it('holds one spelling of a word in each of its lists', () => {
+    for (const preset of ROLE_PRESETS) {
+      for (const list of [
+        preset.titlesAny,
+        preset.titlesNone,
+        preset.skillsCore,
+        preset.skillsOther,
+      ]) {
+        expect(uniqueSpellings(list), preset.id).toEqual(list);
+      }
     }
   });
 

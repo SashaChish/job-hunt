@@ -130,6 +130,59 @@
   background: var(--page);
 }
 
+/* Entries offered to pick, under the field: the shape of a pill with the dashed edge of the add field. */
+.pill-input-offered {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  min-width: 0;
+}
+
+.pill-input-offered-label {
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+/* The list and its items take no room of their own, so the offered chips share the row of their label. */
+.pill-input-offered-list,
+.pill-input-offered-list > li {
+  display: contents;
+}
+
+.pill-offer {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px dashed var(--axis);
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.pill-offer:hover:not(:disabled) {
+  border-style: solid;
+  border-color: var(--ink-secondary);
+}
+
+.pill-offer:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pill-offer:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
 .pill-input-note {
   margin: 0;
   color: var(--ink-secondary);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joinEntries, mergeEntries, splitEntries } from './pillEntries';
+import { duplicateNote, joinEntries, mergeEntries, splitEntries } from './pillEntries';
 
 describe('pill entries', () => {
   it('splits a text at line breaks, commas and semicolons, trims the pieces and drops the empty ones', () => {
@@ -16,7 +16,10 @@ describe('pill entries', () => {
   it('adds what the list does not hold yet and names what it holds already', () => {
     expect(mergeEntries(['react'], 'react, redux\nredux, vue')).toEqual({
       entries: ['redux', 'vue'],
-      duplicates: ['react', 'redux'],
+      duplicates: [
+        { typed: 'react', existing: 'react' },
+        { typed: 'redux', existing: 'redux' },
+      ],
       isTooLong: false,
     });
     expect(mergeEntries(['react'], '  ')).toEqual({
@@ -24,6 +27,33 @@ describe('pill entries', () => {
       duplicates: [],
       isTooLong: false,
     });
+  });
+
+  it('knows an entry by its spelling, so another spelling of it is not added', () => {
+    expect(mergeEntries(['frontend', 'full stack'], 'Front-end, FULLSTACK, React')).toEqual({
+      entries: ['React'],
+      duplicates: [
+        { typed: 'Front-end', existing: 'frontend' },
+        { typed: 'FULLSTACK', existing: 'full stack' },
+      ],
+      isTooLong: false,
+    });
+  });
+
+  it('names what the list holds already, and which entry another spelling is of', () => {
+    expect(duplicateNote([{ typed: 'react', existing: 'react' }])).toBe(
+      'react is already in the list.',
+    );
+    expect(
+      duplicateNote([
+        { typed: 'react', existing: 'react' },
+        { typed: 'redux', existing: 'redux' },
+      ]),
+    ).toBe('react and redux are already in the list.');
+    expect(duplicateNote([{ typed: 'front-end', existing: 'frontend' }])).toBe(
+      'front-end is another spelling of frontend, which is already in the list.',
+    );
+    expect(duplicateNote([])).toBe('');
   });
 
   it('adds nothing when an entry is too long, so the text stays to be corrected', () => {
