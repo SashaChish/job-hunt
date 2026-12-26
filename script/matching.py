@@ -26,31 +26,34 @@ CONTEXT_AFTER = 60
 LISTING_STAGES = ("closed", "age", "title", "language", "level", "company", "location", "pay")
 
 
-def fold_ascii(text):
-    return vocab.fold_text(text)
+def key_set(words):
+    """The keys of a list of technologies, as vocab.key reads them."""
+    return {vocab.key(word) for word in words}
 
 
-def normalize_skill(value, aliases=None):
-    """A technology as skills are compared: without case, accents or punctuation, so "Next.js" is "nextjs".
-    An alias is read once the punctuation is gone, so "ReactJS" and "React.js" are both "react"."""
-    stripped = re.sub(r"[^a-z0-9+#/ ]", "", vocab.fold((value or "").strip()))
-    aliased = (vocab.SKILL_ALIASES if aliases is None else aliases).get(stripped, stripped)
-    return re.sub(r"[^a-z0-9+#/]", "", aliased)
+def must_key(must):
+    """The key of a must as a board writes it. What stands in brackets says the same name in other words, so
+    "Amazon Web Services (AWS)" is AWS."""
+    return vocab.key(vocab.BRACKETS.sub(" ", must or ""))
 
 
-def normalized_set(values):
-    return {normalize_skill(value) for value in values}
+def must_keys(musts):
+    return {must_key(must) for must in musts}
 
 
-def terms_mentioned(text, terms):
-    """Return the terms that appear in the text as whole words, longest first and then from a to z, so the same ad
-    gives the same list in every run. A term at the end of a sentence counts; the dot of another name does not make
-    one, so "React.js" does not say React."""
-    mentioned = []
-    for term in sorted(set(terms), key=lambda term: (-len(term), term)):
-        if re.search(rf"(?<![\w+#.]){re.escape(term)}(?![\w+#]|\.\w)", text, re.IGNORECASE):
-            mentioned.append(term)
-    return mentioned
+def is_on_cv(must, cv_keys, longest):
+    """Whether the CV covers a must: every word of it belongs to a skill of the CV, so "CSS / HTML" is on a CV that
+    holds CSS and HTML, and "React Native" is not on a CV that holds React alone. `longest` is the most words a skill
+    of the CV has; a name of fewer words may be written with more, as "Amazon Web Services" is AWS."""
+    words = vocab.tokens(vocab.BRACKETS.sub(" ", must or ""))
+    join = max(vocab.JOINED_WORDS, longest)
+    covered = [True] + [False] * len(words)
+    for end in range(1, len(words) + 1):
+        covered[end] = any(
+            covered[start] and vocab.key("".join(words[start:end])) in cv_keys
+            for start in range(max(0, end - join), end)
+        )
+    return len(words) > 0 and covered[-1]
 
 
 def plain_text(*html_fragments):
@@ -61,16 +64,12 @@ def format_amount(value):
     return f"{value:,.0f}".replace(",", " ")
 
 
-def title_has(title, word):
-    return vocab.title_has(title, word)
-
-
 def title_failure(title, role):
     """Why a title names no looked-for role: (stage, reason), or None."""
     banned = vocab.first_word_in(title, role["titles_none"])
     if banned:
         return "title", f"title contains '{banned}'"
-    if not any(title_has(title, word) for word in role["titles_any"]):
+    if not vocab.title_has_any(title, role["titles_any"]):
         return "title", "no looked-for word in the title"
     return None
 
@@ -89,7 +88,7 @@ def level_failure(role, accepted):
 
 
 def folded_places(names):
-    return {vocab.fold(name) for name in names if name}
+    return {vocab.spell_key(name) for name in names if name}
 
 
 def passes_work_mode(work_mode, cities, location):
@@ -121,6 +120,23 @@ def work_mode_failure(role, location):
         return "location", f"hybrid in {', '.join(cities)} (no office in {', '.join(location['hybrid_cities'])})"
     place = f" in {', '.join(cities)}" if cities else ""
     return "location", f"{mode or 'on-site'}{place}"
+
+
+# No role is paid this much an hour, and none is paid this little a month or a year.
+HOURLY_BELOW_PLN = 1000
+
+
+def period_of(amount, stated, default, rate=1.0):
+    """The period of a pay figure: "mo", "h", "day" or "yr". A period a board states in other words than hourly counts
+    as stated. Otherwise the size of the figure in PLN decides: under HOURLY_BELOW_PLN it is an hourly rate, and from
+    there on it is not one, for JustJoin.it writes a monthly B2B pay as the hours of a month. `default` is what a
+    figure without a period is: monthly in PLN, yearly in another currency."""
+    if stated not in (None, "h"):
+        return stated
+    is_hourly = amount * rate < HOURLY_BELOW_PLN
+    if stated is None:
+        return "h" if is_hourly else default
+    return "h" if is_hourly else "mo"
 
 
 def pay_failure(salary_from, pay):
@@ -186,7 +202,7 @@ def names_a_language(normalized):
 
 def is_soft_skill(must):
     """A must that says nothing about a stack: a way of working, or a language, which the language rule judges."""
-    normalized = normalize_skill(must)
+    normalized = must_key(must)
     return normalized in vocab.SOFT_SKILLS or names_a_language(normalized)
 
 
@@ -198,14 +214,15 @@ def assess_stack(main_musts, title, role, cv_skills):
     """
     if not main_musts:
         return [], []
-    core = normalized_set(role["skills_core"])
-    if core and not normalized_set(main_musts) & core:
-        other = normalized_set(main_musts) & normalized_set(role["skills_other"])
-        if other or not any(title_has(title, word) for word in role["skills_core"]):
+    core = key_set(role["skills_core"])
+    if core and not must_keys(main_musts) & core:
+        other = must_keys(main_musts) & key_set(role["skills_other"])
+        if other or not vocab.title_has_any(title, role["skills_core"]):
             return None
-    wanted_cv = normalized_set(cv_skills)
     counted = [must for must in main_musts if not is_soft_skill(must)]
-    matched = [must for must in counted if normalize_skill(must) in wanted_cv]
+    cv_keys = key_set(cv_skills)
+    longest = max([len(vocab.tokens(skill)) for skill in cv_skills] + [1])
+    matched = [must for must in counted if is_on_cv(must, cv_keys, longest)]
     return matched, [must for must in counted if must not in matched]
 
 
@@ -236,7 +253,7 @@ def stack_failure(main_musts, title, role, cv_skills):
     """Why a role is not the kind looked for, or None when it is."""
     if assess_stack(main_musts, title, role, cv_skills) is not None:
         return None
-    other = [must for must in main_musts if normalize_skill(must) in normalized_set(role["skills_other"])]
+    other = [must for must in main_musts if must_key(must) in key_set(role["skills_other"])]
     if other:
         return "skills", f"the role is about {', '.join(dict.fromkeys(other))}, not {', '.join(role['skills_core'])}"
     return "skills", f"none of {', '.join(role['skills_core'])} in the role"
@@ -251,8 +268,9 @@ def requirement_failure(title, main_musts, requirement_text, config):
 
 
 def ad_musts(ad_text, role, cv_skills):
-    """The skills an ad names among those that can decide a role, for a board that lists no musts of its own."""
-    return terms_mentioned(ad_text, list(cv_skills) + list(role["skills_other"]) + list(role["skills_core"]))
+    """The skills an ad names among those that can decide a role, for a board that lists no musts of its own. A skill
+    is found however the ad spells it: "ReactJS" says React, "TailwindCSS" says Tailwind CSS."""
+    return vocab.names_in(ad_text, list(cv_skills) + list(role["skills_other"]) + list(role["skills_core"]))
 
 
 def languages_not_spoken(languages, spoken):
@@ -279,7 +297,7 @@ def language_in_title(title, spoken):
     for code, (names, stem) in vocab.LANGUAGES.items():
         if code in spoken:
             continue
-        if any(title_has(title, name) for name in names):
+        if vocab.title_has_any(title, names):
             return vocab.language_name(code)
         if code != "pl" and re.search(vocab.polish_pattern(stem), vocab.fold(title)):
             return vocab.language_name(code)
@@ -377,8 +395,9 @@ def quote_around(text, start, end):
 
 
 IGNORED_TITLE_TOKENS = {"with", "and", "for", "the", "of", "in"} | vocab.PLACE_WORDS
+# A word of a title as the identity of a role keeps it: its punctuation out, and reactjs is react. The identity does
+# not follow the rules of matching: it names the statuses stored in the dashboard, so it changes only with them.
 TITLE_ALIASES = {"reactjs": "react"}
-TITLE_SYNONYMS = vocab.TITLE_SYNONYMS
 
 COMPANY_SUFFIX = re.compile(
     r"(?:^|\s)(?:sp\.?\s*z\s*o\.?\s*o\.?|sp\.?\s*z\s*o\.?\s*o\.?\s*k\.?|sp\.?\s*k\.?|spolka\s+akcyjna|s\.?a\.?|ltd\.?|llc|inc\.?|"
@@ -388,7 +407,7 @@ COMPANY_SUFFIX = re.compile(
 
 def company_key(company):
     """A company name without case, accents, punctuation and legal endings, so "Sii Polska Sp. z o.o." is "sii polska"."""
-    key = " ".join(re.findall(r"[a-z0-9]+", fold_ascii((company or "").lower())))
+    key = " ".join(re.findall(r"[a-z0-9]+", vocab.fold(company)))
     while True:
         shorter = COMPANY_SUFFIX.sub("", key).strip()
         if not shorter or shorter == key:
@@ -403,17 +422,18 @@ def role_identity(company, title):
     "engineer" and punctuation, so "Senior Front-end Developer (React)" equals "Senior Frontend Engineer (React)".
     The level is the ladder word of vocab.py, whatever language the title is in.
     """
-    folded = fold_ascii(title or "").lower()
+    folded = vocab.fold(title)
     for spelling in ("front-end", "front end", "front_end"):
         folded = folded.replace(spelling, "frontend")
     tokens, levels = set(), set()
     for word in re.findall(r"[a-z0-9+#.]+", folded):
-        token = normalize_skill(word, TITLE_ALIASES)
+        token = re.sub(r"[^a-z0-9+#/]", "", word)
+        token = TITLE_ALIASES.get(token, token)
         if len(token) < 3 or token in IGNORED_TITLE_TOKENS:
             continue
         if token.endswith("ka") and len(token) > 6:
             token = token[:-2]
-        token = TITLE_SYNONYMS.get(token, token)
+        token = vocab.TITLE_SYNONYMS.get(token, token)
         level = vocab.LEVEL_WORDS_IN_TITLE.get(token)
         (levels if level else tokens).add(level or token)
     return {"company": company_key(company), "tokens": tokens, "levels": frozenset(levels)}

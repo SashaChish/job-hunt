@@ -22,7 +22,7 @@ import vocab
 REQUEST_TIMEOUT_SECONDS = 120
 REQUEST_RETRIES = 3
 RETRY_PAUSE_SECONDS = 5
-DETAIL_REQUEST_PAUSE_SECONDS = 1
+REQUEST_PAUSE_SECONDS = 1
 USER_AGENT = "job-shortlist/1.0"
 # socket.timeout is TimeoutError only from Python 3.10 on.
 CONNECTION_ERRORS = (urllib.error.URLError, TimeoutError, socket.timeout, http.client.HTTPException, ConnectionError)
@@ -37,7 +37,8 @@ CONTRACT_LABELS = {
 }
 NOFLUFFJOBS_PERIODS = {"Month": "mo", "Hour": "h", "Day": "day", "Year": "yr"}
 NOFLUFFJOBS_STATE_PATTERN = re.compile(r'<script id="serverApp-state" type="application/json">(.*?)</script>', re.S)
-JUSTJOIN_HOURLY_MISLABELLED_ABOVE = 1000
+# How a feed of jobs writes the period of a pay figure after it; nothing when the figure says none.
+FEED_PERIODS = {"/hr": "h", "/hour": "h", "/h": "h", "/day": "day", "/yr": "yr", "/year": "yr", "/mo": "mo", "/month": "mo"}
 DATE_PREFIX = re.compile(r"\d{4}-\d{2}-\d{2}")
 CURRENCY_SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "₹": "INR"}
 FOREIGN_SALARY_PATTERN = re.compile(
@@ -350,17 +351,16 @@ def nofluffjobs_enrich(role, config):
 def justjoin_monthly_lower_bound(entry):
     """Return (monthly lower bound, is hourly, mislabelled).
 
-    JustJoin.it returns some monthly B2B salaries (hourly rate x 168) with the unit "Hour"; those are recognised by size.
+    JustJoin.it returns some monthly B2B salaries (hourly rate x 168) with the unit "Hour"; the size of the figure
+    tells them apart (matching.period_of).
     """
-    unit = (entry.get("unit") or "").lower()
     lower_bound = entry.get("from")
     if lower_bound is None:
         return None, False, False
-    is_hourly = unit == "hour"
-    taken_as_monthly = is_hourly and lower_bound >= JUSTJOIN_HOURLY_MISLABELLED_ABOVE
-    if taken_as_monthly:
-        return lower_bound, is_hourly, True
-    return to_monthly(lower_bound, "h" if is_hourly else "mo"), is_hourly, False
+    is_hourly = (entry.get("unit") or "").lower() == "hour"
+    period = matching.period_of(lower_bound, "h" if is_hourly else "mo", "mo")
+    taken_as_monthly = is_hourly and period == "mo"
+    return (lower_bound if taken_as_monthly else to_monthly(lower_bound, period)), is_hourly, taken_as_monthly
 
 
 def justjoin_contracts(entries):
@@ -430,7 +430,7 @@ def justjoin_listings(config, is_first_run):
         if not page.get("data") or not next_cursor:
             break
         offset = next_cursor["cursor"]
-        time.sleep(DETAIL_REQUEST_PAUSE_SECONDS)
+        time.sleep(REQUEST_PAUSE_SECONDS)
     return rows_to_roles(offers, lambda offer: justjoin_role(offer, config))
 
 
@@ -452,10 +452,10 @@ def feed_work_mode(tag, location, config):
     """Remote counts only when the location says the role is open to an accepted region; other tags keep their name."""
     if tag != "remote":
         return tag
-    lowered = location.lower()
-    if any(re.search(vocab.WHOLE_WORD.format(re.escape(word)), vocab.fold(location)) for word in vocab.region_words(config["location"]["remote_regions"])):
+    accepted = set(vocab.region_words(config["location"]["remote_regions"]))
+    if accepted.intersection(vocab.tokens(location)) or vocab.names_in(location, config["location"]["remote_words"]):
         return "remote"
-    return "remote" if any(word in lowered for word in config["location"]["remote_words"]) else "restricted"
+    return "restricted"
 
 
 def feed_title(title, location):
@@ -475,7 +475,8 @@ def feed_salary_amount(digits, thousands_marker):
 
 
 def foreign_salary_monthly_pln(salary_text, config):
-    """Return (monthly lower bound in PLN, display text) for "USD 110000 – 120000" or "€60k – €80k"; PLN amounts are monthly."""
+    """Return (monthly lower bound in PLN, display text) for "USD 110000 – 120000", "€60k – €80k" or "USD 65 – 120"
+    (an hourly rate of a contract, as the feed writes it without a period)."""
     match = FOREIGN_SALARY_PATTERN.search(salary_text)
     if not match:
         return None, None
@@ -485,20 +486,10 @@ def foreign_salary_monthly_pln(salary_text, config):
         return None, None
     lower = feed_salary_amount(match["lower"], match["lower_k"])
     upper = feed_salary_amount(match["upper"], match["upper_k"])
-    period = (match["period"] or "").lower()
-    if period in ("/hr", "/hour", "/h"):
-        period_label = "h"
-    elif period == "/day":
-        period_label = "day"
-    elif period in ("/yr", "/year"):
-        period_label = "yr"
-    elif period in ("/mo", "/month"):
-        period_label = "mo"
-    else:
-        period_label = "yr" if currency != "PLN" else "mo"
-    monthly = to_monthly(lower, period_label) * rate
+    unit = matching.period_of(lower, FEED_PERIODS.get((match["period"] or "").lower()), "yr" if currency != "PLN" else "mo", rate)
+    monthly = to_monthly(lower, unit) * rate
     display = (
-        f"{currency} {matching.format_amount(lower)}–{matching.format_amount(upper)}/{period_label}"
+        f"{currency} {matching.format_amount(lower)}–{matching.format_amount(upper)}/{unit}"
         f" (≈{matching.format_amount(monthly)} PLN/mo)"
     )
     return monthly, display
@@ -550,7 +541,7 @@ def onlyfrontendjobs_enrich(role, config):
 
 
 SOLIDJOBS_LANGUAGE_CODES = {
-    "polski": "pl", "angielski": "en", "niemiecki": "de", "francuski": "fr", "hiszpansinski": "es", "wloski": "it",
+    "polski": "pl", "angielski": "en", "niemiecki": "de", "francuski": "fr", "hiszpanski": "es", "wloski": "it",
     "niderlandzki": "nl", "czeski": "cs", "slowacki": "sk", "wegierski": "hu", "rumunski": "ro", "turecki": "tr",
     "portugalski": "pt", "szwedzki": "sv", "norweski": "no", "dunski": "da", "finski": "fi", "chinski": "zh",
     "japonski": "ja", "arabski": "ar", "ukrainski": "ua", "rosyjski": "ru", "bialoruski": "be",
@@ -588,7 +579,7 @@ def solidjobs_role(job, config):
         detail_ref="",
         musts=[skill["name"] for skill in job.get("skills") or []],
     )
-    languages = [{"code": SOLIDJOBS_LANGUAGE_CODES.get(matching.fold_ascii(language.get("name") or "").lower(), "")} for language in job.get("languages") or []]
+    languages = [{"code": SOLIDJOBS_LANGUAGE_CODES.get(vocab.fold(language.get("name") or ""), "")} for language in job.get("languages") or []]
     role.update(
         levels=vocab.levels_of_tag(seniority) if seniority else set(),
         languages=languages, closes_on=iso_date(job.get("validTo")), posted_on=iso_date(job.get("validFrom")),
@@ -598,21 +589,27 @@ def solidjobs_role(job, config):
 
 
 def solidjobs_listings(config, is_first_run):
-    """Read all developer offers in one request; SolidJobs documents this API for public use."""
+    """Read the offers of every category the owner chose, one request for each; SolidJobs documents this API for
+    public use. An offer that several categories list is read once."""
     source_config = board_settings(config, "solidjobs")
-    params = {
-        "campaign": source_config["campaign"],
-        "pageIndex": 0,
-        "pageSize": source_config["page_size"],
-        "sortActive": "validFrom",
-        "sortDirection": "desc",
-        "search.categories": config["solidjobs"]["category"],
-    }
-    url = f"{source_config['api_url']}?{urllib.parse.urlencode(params)}"
-    jobs = fetch_json(url).get("jobs")
-    if not isinstance(jobs, list):
-        raise ValueError("SolidJobs returned no offers list")
-    return rows_to_roles(jobs, lambda job: solidjobs_role(job, config))
+    offers = {}
+    for category in config["solidjobs"]["categories"]:
+        if offers:
+            time.sleep(REQUEST_PAUSE_SECONDS)
+        params = {
+            "campaign": source_config["campaign"],
+            "pageIndex": 0,
+            "pageSize": source_config["page_size"],
+            "sortActive": "validFrom",
+            "sortDirection": "desc",
+            "search.categories": category,
+        }
+        jobs = fetch_json(f"{source_config['api_url']}?{urllib.parse.urlencode(params)}").get("jobs")
+        if not isinstance(jobs, list):
+            raise ValueError("SolidJobs returned no offers list")
+        for job in jobs:
+            offers.setdefault(job.get("jobOfferKey") or len(offers), job)
+    return rows_to_roles(list(offers.values()), lambda job: solidjobs_role(job, config))
 
 
 def solidjobs_enrich(role, config):
@@ -629,8 +626,7 @@ def solidjobs_enrich(role, config):
 
 def bulldogjob_listing(html):
     """The offers of one Bulldogjob listing page and how many the search has in total."""
-    match = NEXT_DATA_PATTERN.search(html)
-    page = json.loads(match.group(1)).get("props", {}).get("pageProps", {}) if match else {}
+    page = next_page_props(html, "Bulldogjob listing")
     if not isinstance(page.get("jobs"), list):
         raise ValueError("Bulldogjob listing page has no offers")
     return page["jobs"], page.get("totalCount") or 0
@@ -653,8 +649,8 @@ def bulldogjob_role(job, config):
     salary = job.get("denominatedSalaryLong") or {}
     bounds = bulldogjob_bounds(salary.get("money"))
     cities = [city.strip() for city in (job.get("city") or "").split(",") if city.strip()]
-    allowed = {matching.fold_ascii(city).lower() for city in config["location"]["hybrid_cities"]}
-    hybrid_here = any(matching.fold_ascii(city).lower() in allowed for city in cities)
+    allowed = {vocab.spell_key(city) for city in config["location"]["hybrid_cities"]}
+    hybrid_here = any(vocab.spell_key(city) in allowed for city in cities)
     slug = job["id"]
     seniority = str(job.get("experienceLevel") or "")
     role = build_role(
@@ -688,7 +684,7 @@ def bulldogjob_listings(config, is_first_run):
             jobs.extend(page_jobs)
             if len(page_jobs) < source_config["page_size"] or page_number * source_config["page_size"] >= total:
                 break
-            time.sleep(DETAIL_REQUEST_PAUSE_SECONDS)
+            time.sleep(REQUEST_PAUSE_SECONDS)
         else:
             notes.append(f"stopped at {source_config['max_pages']} pages of {level} roles; some were missed")
     roles, malformed = rows_to_roles(jobs, lambda job: bulldogjob_role(job, config))
@@ -778,11 +774,11 @@ def section_texts(sections):
 
 
 def allowed_cities(names, config):
-    """The hybrid cities the owner accepts among a list of city names, matched without accents ("Krakow" names Kraków)."""
+    """The hybrid cities the owner accepts among a list of city names, matched however they are spelled ("Krakow" names Kraków)."""
     wanted = {}
     for city in config["location"]["hybrid_cities"]:
-        wanted.setdefault(vocab.fold(city), city)
-    return sorted({wanted[vocab.fold(name)] for name in names if name and vocab.fold(name) in wanted})
+        wanted.setdefault(vocab.spell_key(city), city)
+    return sorted({wanted[vocab.spell_key(name)] for name in names if name and vocab.spell_key(name) in wanted})
 
 
 def expected_technologies(data):
@@ -798,10 +794,6 @@ PRACUJ_SALARY = re.compile(
     r"(?P<currency>zł|PLN|[A-Z]{3})\b.*?/\s*(?P<period>[a-z]+)",
     re.IGNORECASE,
 )
-
-
-def pracuj_folded(name):
-    return vocab.fold(name)
 
 
 def pracuj_levels(names):
@@ -830,7 +822,7 @@ def pracuj_salary(text):
 def pracuj_work_modes(names):
     """The work modes an ad names: "Praca hybrydowa (3 dni w tyg. stacjonarnie)" is hybrid."""
     return {
-        next((mode for start, mode in PRACUJ_WORK_MODES.items() if pracuj_folded(name).startswith(start)), "onsite")
+        next((mode for start, mode in PRACUJ_WORK_MODES.items() if vocab.fold(name).startswith(start)), "onsite")
         for name in names or []
     }
 
@@ -843,7 +835,7 @@ def pracuj_role(offer, config):
     placed = [(place, str(place.get("displayWorkplace") or "").split(",")[0].strip()) for place in places]
     city_names = list(dict.fromkeys(city for _, city in placed if city))
     salary_from, salary_line = pracuj_salary(offer.get("salaryDisplayText"))
-    label = "/".join(dict.fromkeys(PRACUJ_CONTRACTS.get(pracuj_folded(kind), kind) for kind in offer.get("typesOfContract") or []))
+    label = "/".join(dict.fromkeys(PRACUJ_CONTRACTS.get(vocab.fold(kind), kind) for kind in offer.get("typesOfContract") or []))
     if salary_line.startswith("Salary"):
         salary_line = (label or "Salary") + salary_line[len("Salary"):]
     # The link is that of the ad in a city accepted for a hybrid role, when there is one.
@@ -885,7 +877,7 @@ def pracuj_listings(config, is_first_run):
                 groups.setdefault(offer.get("groupId") or len(groups), offer)
             if len(page) < source_config["page_size"]:
                 break
-            time.sleep(DETAIL_REQUEST_PAUSE_SECONDS)
+            time.sleep(REQUEST_PAUSE_SECONDS)
         else:
             notes.append(f"“{keyword}” has more than {source_config['max_pages']} pages; some ads were missed")
     roles, malformed = rows_to_roles(list(groups.values()), lambda offer: pracuj_role(offer, config))
@@ -916,7 +908,7 @@ PROTOCOL_PERIODS = {"mies": "mo", "month": "mo", "godz": "h", "hour": "h", "dzi"
 
 def protocol_unit(time_unit):
     """"mo", "h", "day" or "yr" for a theprotocol.it time unit such as {"longForm": "miesięcznie"}, or None."""
-    long_form = pracuj_folded((time_unit or {}).get("longForm"))
+    long_form = vocab.fold((time_unit or {}).get("longForm"))
     return next((unit for start, unit in PROTOCOL_PERIODS.items() if long_form.startswith(start)), None)
 
 
@@ -937,7 +929,7 @@ def protocol_contracts(entries):
 
 def protocol_role(offer, config):
     """One ad on theprotocol.it: the listing carries pay per contract, work mode, city, level, technologies and the ad's language."""
-    folded_modes = [pracuj_folded(mode) for mode in offer.get("workModes") or []]
+    folded_modes = [vocab.fold(mode) for mode in offer.get("workModes") or []]
     work_mode = next((mode for word, mode in PROTOCOL_WORK_MODES if any(word in folded for folded in folded_modes)), "onsite")
     cities = [city for city in dict.fromkeys(place.get("city") for place in offer.get("workplace") or []) if city]
     lines, bounds = protocol_contracts(offer.get("typesOfContracts"))
@@ -982,7 +974,7 @@ def protocol_listings(config, is_first_run):
                 break
             if page_number >= int(page.get("count") or 1):
                 break
-            time.sleep(DETAIL_REQUEST_PAUSE_SECONDS)
+            time.sleep(REQUEST_PAUSE_SECONDS)
         else:
             notes.append(f"“{keyword}” has more than {source_config['max_pages']} pages; some ads were missed")
     roles, malformed = rows_to_roles(list(offers.values()), lambda offer: protocol_role(offer, config))
@@ -1067,7 +1059,7 @@ def luxoft_listings(config, is_first_run):
                 jobs.setdefault(job["url"], job)
             if len(page) < source_config["page_size"]:
                 break
-            time.sleep(DETAIL_REQUEST_PAUSE_SECONDS)
+            time.sleep(REQUEST_PAUSE_SECONDS)
         else:
             notes.append(f"“{keyword}” has more than {source_config['max_pages']} pages; some ads were missed")
     roles, malformed = rows_to_roles(list(jobs.values()), lambda job: luxoft_role(job, config))
@@ -1128,9 +1120,8 @@ def career_mode(workplace, location_text):
 
 
 def career_cities(location_text, config):
-    """The hybrid cities the owner accepts that a location text names, matched without accents ("Krakow, Poland" names Kraków)."""
-    folded = vocab.fold(location_text)
-    return [city for city in config["location"]["hybrid_cities"] if re.search(vocab.WHOLE_WORD.format(re.escape(vocab.fold(city))), folded)]
+    """The hybrid cities the owner accepts that a location text names, matched however they are spelled ("Krakow, Poland" names Kraków)."""
+    return [city for city in config["location"]["hybrid_cities"] if vocab.title_has(location_text, city)]
 
 
 def career_salary(currency, lower, upper, interval, config):
@@ -1147,13 +1138,29 @@ def career_salary(currency, lower, upper, interval, config):
     return monthly * rate, text
 
 
-def career_role(source, source_id, company, title, location_text, workplace, posted, url, listing_id, salaries, closes_on, ad_text, detail_ref, config):
+def career_role(
+    *,
+    source,
+    source_id,
+    company,
+    title,
+    location_text,
+    workplace,
+    posted,
+    url,
+    listing_id,
+    # What a pay range comes to a month in PLN, and its text, for each contract of the posting.
+    salaries,
+    closes_on,
+    ad_text,
+    detail_ref,
+    config,
+):
     """A role on a company's own career page: no level field (the title gives it), and a remote role counts only
     when its location is open to an accepted region."""
     work_mode = career_mode(workplace, location_text)
     if work_mode == "remote":
         work_mode = feed_work_mode("remote", location_text, config)
-    posted_note = [f"posted {posted.day} {posted:%b %Y}"] if posted else []
     bounds = [bound for bound, _ in salaries if bound is not None]
     return dict(
         build_role(
@@ -1174,7 +1181,7 @@ def career_role(source, source_id, company, title, location_text, workplace, pos
         posted_on=posted,
         closes_on=closes_on,
         ad_text=ad_text,
-        notes=posted_note,
+        notes=[f"posted {posted.day} {posted:%b %Y}"] if posted else [],
     )
 
 
@@ -1184,8 +1191,20 @@ def greenhouse_role(token, company, job, config):
         + [part for office in job.get("offices") or [] for part in ((office.get("name") or ""), (office.get("location") or ""))]
     )
     return career_role(
-        "Greenhouse", "gh", company, job["title"], location_text, None, iso_date(job.get("first_published")),
-        job["absolute_url"], job["id"], [], iso_date(job.get("application_deadline")), "", (token, job["id"]), config,
+        source="Greenhouse",
+        source_id="gh",
+        company=company,
+        title=job["title"],
+        location_text=location_text,
+        workplace=None,
+        posted=iso_date(job.get("first_published")),
+        url=job["absolute_url"],
+        listing_id=job["id"],
+        salaries=[],
+        closes_on=iso_date(job.get("application_deadline")),
+        ad_text="",
+        detail_ref=(token, job["id"]),
+        config=config,
     )
 
 
@@ -1232,8 +1251,20 @@ def lever_role(token, company, posting, config):
     )
     salaries = [career_salary(salary.get("currency"), salary.get("min"), salary.get("max"), salary.get("interval"), config)]
     return career_role(
-        "Lever", "lv", company, posting["text"], location_text, posting.get("workplaceType"), posted, posting["hostedUrl"], posting["id"],
-        salaries, None, ad_text, None, config,
+        source="Lever",
+        source_id="lv",
+        company=company,
+        title=posting["text"],
+        location_text=location_text,
+        workplace=posting.get("workplaceType"),
+        posted=posted,
+        url=posting["hostedUrl"],
+        listing_id=posting["id"],
+        salaries=salaries,
+        closes_on=None,
+        ad_text=ad_text,
+        detail_ref=None,
+        config=config,
     )
 
 
@@ -1265,8 +1296,20 @@ def ashby_role(token, company, job, config):
         if tier.get("compensationType") == "BaseSalary"
     ]
     return career_role(
-        "Ashby", "as", company, job["title"], location_text, job.get("workplaceType"), iso_date(job.get("publishedAt")),
-        job["jobUrl"], job["id"], salaries, None, matching.plain_text(job.get("descriptionHtml") or job.get("descriptionPlain")), None, config,
+        source="Ashby",
+        source_id="as",
+        company=company,
+        title=job["title"],
+        location_text=location_text,
+        workplace=job.get("workplaceType"),
+        posted=iso_date(job.get("publishedAt")),
+        url=job["jobUrl"],
+        listing_id=job["id"],
+        salaries=salaries,
+        closes_on=None,
+        ad_text=matching.plain_text(job.get("descriptionHtml") or job.get("descriptionPlain")),
+        detail_ref=None,
+        config=config,
     )
 
 
@@ -1346,12 +1389,13 @@ SETTINGS_KEYS = (
     "role", "location", "pay", "level", "languages", "cv", "freshness", "companies",
 )
 
-# "opens_job_page" is False for a board whose listing already holds the whole ad: the run then waits between no job pages.
+# "opens_job_page" is False for a board whose listing already holds the whole ad: the run then does not wait before
+# the enrichment, since no page is asked for.
 SOURCES = {
     "No Fluff Jobs": {"listings": nofluffjobs_listings, "enrich": nofluffjobs_enrich},
     "JustJoin.it": {"listings": justjoin_listings, "enrich": justjoin_enrich},
-    "OnlyFrontendJobs": {"listings": onlyfrontendjobs_listings, "enrich": onlyfrontendjobs_enrich},
-    "SolidJobs": {"listings": solidjobs_listings, "enrich": solidjobs_enrich},
+    "OnlyFrontendJobs": {"listings": onlyfrontendjobs_listings, "enrich": onlyfrontendjobs_enrich, "opens_job_page": False},
+    "SolidJobs": {"listings": solidjobs_listings, "enrich": solidjobs_enrich, "opens_job_page": False},
     "Bulldogjob": {"listings": bulldogjob_listings, "enrich": bulldogjob_enrich},
     "Pracuj.pl": {"listings": pracuj_listings, "enrich": pracuj_enrich},
     "theprotocol.it": {"listings": protocol_listings, "enrich": protocol_enrich},

@@ -4,10 +4,10 @@ import unittest
 import vocab
 
 
-class FoldedWords(unittest.TestCase):
+class Words(unittest.TestCase):
     def test_a_city_is_one_word_without_case_or_accents(self):
         self.assertEqual(
-            {vocab.fold("Kraków"), vocab.fold("Krakow"), vocab.fold("KRAKÓW")},
+            {vocab.spell_key("Kraków"), vocab.spell_key("Krakow"), vocab.spell_key("KRAKÓW")},
             {"krakow"},
         )
 
@@ -16,56 +16,125 @@ class FoldedWords(unittest.TestCase):
         self.assertEqual(vocab.fold("włoski"), "wloski")
         self.assertEqual(vocab.fold_text("Łódź"), "Lodz")
 
-    def test_a_hyphen_underscore_or_space_inside_a_technology_counts_for_nothing(self):
-        self.assertEqual(vocab.fold_title("Front-end Developer"), "frontend developer")
-        self.assertEqual(vocab.fold_title("Front End Developer"), "frontend developer")
-        self.assertEqual(vocab.fold_title("front_end developer"), "frontend developer")
-        self.assertEqual(vocab.fold_title("Full-stack / Full Stack / Fullstack"), "fullstack / fullstack / fullstack")
-        self.assertEqual(vocab.fold_title("React-Native Developer"), "reactnative developer")
+    def test_the_words_of_a_text(self):
+        self.assertEqual(
+            vocab.tokens("Senior Front-end Developer (Node.js, C++/C#)"),
+            ["senior", "front", "end", "developer", "node", "js", "c++", "c#"],
+        )
+        self.assertEqual(vocab.tokens(""), [])
 
-    def test_the_dots_and_pluses_of_a_name_stay(self):
-        self.assertEqual(vocab.fold_title("Node.js Developer"), "node.js developer")
-        self.assertEqual(vocab.fold_title("Node JS Developer"), "nodejs developer")
-        self.assertEqual(vocab.fold_title("C++ / C# / .NET"), "c++ / c# / .net")
+    def test_a_word_is_one_key_however_it_is_spelled(self):
+        for word in ("frontend", "Front-end", "front end", "front_end", "FrontEnd", "FRONT END"):
+            self.assertEqual(vocab.spell_key(word), "frontend", word)
+        self.assertEqual(vocab.spell_key("full stack"), vocab.spell_key("FullStack"))
+        self.assertEqual(vocab.spell_key("A/B Testing"), "abtesting")
+        self.assertEqual(vocab.spell_key("C++"), "c++")
+        self.assertEqual(vocab.spell_key(".NET"), "net")
+        self.assertEqual(vocab.spell_key("  "), "")
+
+    def test_the_short_names_of_a_technology(self):
+        for word in ("React", "React.js", "ReactJS", "react js", "REACT_JS"):
+            self.assertEqual(vocab.key(word), "react", word)
+        for word in ("Node", "Node.js", "NodeJS", "node js"):
+            self.assertEqual(vocab.key(word), "nodejs", word)
+        for word in ("Next", "Next.js", "NextJS"):
+            self.assertEqual(vocab.key(word), "nextjs", word)
+        self.assertEqual(vocab.key("JS"), "javascript")
+        self.assertEqual(vocab.key("TS"), "typescript")
+        self.assertEqual(vocab.key("K8s"), "kubernetes")
+        self.assertEqual(vocab.key("Postgres"), "postgresql")
+        self.assertEqual(vocab.key("Dot Net"), vocab.key(".NET"))
+        self.assertEqual(vocab.key("Amazon Web Services"), "aws")
+        self.assertEqual(vocab.key("CSharp"), "c#")
+        self.assertEqual(vocab.key("Express.js"), "express")
+        for word in ("Material UI", "MUI", "Material-UI"):
+            self.assertEqual(vocab.key(word), "mui", word)
+        for word in ("Vue", "Vue.js", "VueJS"):
+            self.assertEqual(vocab.key(word), "vue", word)
+        # Angular and AngularJS are two frameworks, and stay two skills.
+        self.assertNotEqual(vocab.key("Angular"), vocab.key("AngularJS"))
+
+    def test_names_that_stay_apart(self):
+        self.assertNotEqual(vocab.key("JavaScript"), vocab.key("Java"))
+        self.assertNotEqual(vocab.key("C"), vocab.key("C++"))
+        self.assertNotEqual(vocab.key("React"), vocab.key("React Native"))
 
     def test_a_skill_is_compared_without_accents(self):
-        self.assertIn(vocab.as_skill("komunikatywność"), vocab.SOFT_SKILLS)
-        self.assertIn(vocab.as_skill("język angielski"), {"jezykangielski"})
+        self.assertIn(vocab.spell_key("komunikatywność"), vocab.SOFT_SKILLS)
+        self.assertEqual(vocab.spell_key("język angielski"), "jezykangielski")
 
 
 class Titles(unittest.TestCase):
     def test_one_word_finds_every_spelling(self):
-        for title in ("Senior Frontend Developer", "Senior Front-end Developer", "Senior Front End Engineer"):
-            self.assertTrue(vocab.title_has(title, "frontend"), title)
-            self.assertTrue(vocab.title_has(title, "front end"), title)
+        titles = ("Senior Frontend Developer", "Senior Front-end Developer", "Senior Front End Engineer", "Senior front_end developer")
+        for title in titles:
+            for word in ("frontend", "front end", "front-end", "FrontEnd"):
+                self.assertTrue(vocab.title_has(title, word), f"{word} in {title}")
 
     def test_a_word_is_matched_whole(self):
         self.assertFalse(vocab.title_has("Reactivations Engineer", "react"))
         self.assertFalse(vocab.title_has("International Sales", "intern"))
         self.assertFalse(vocab.title_has("Senior Designer", "design"))
+        self.assertFalse(vocab.title_has("JavaScript Developer", "java"))
+        self.assertFalse(vocab.title_has("C++ Developer", "c"))
+        self.assertFalse(vocab.title_has("C Developer", "c++"))
+        # The words of two other words do not make one.
+        self.assertFalse(vocab.title_has("Confront Endpoint Security", "frontend"))
+        self.assertFalse(vocab.title_has("Senior More Act Developer", "react"))
 
-    def test_a_phrase_is_found_glued(self):
-        self.assertTrue(vocab.title_has("React Native Developer", "react native"))
-        self.assertTrue(vocab.title_has("Senior Full-stack Engineer", "full stack"))
-        self.assertTrue(vocab.title_has("Fullstack Developer", "full stack"))
+    def test_two_words_of_one_name_are_found_written_together_and_apart(self):
+        for title, word in (
+            ("DevOps Engineer", "dev ops"),
+            ("Helpdesk Analyst", "help desk"),
+            ("Help Desk Analyst", "helpdesk"),
+            ("Machine-Learning Engineer", "machine learning"),
+            ("Machine Learning Engineer", "machine-learning"),
+            ("Dot Net Developer", ".net"),
+            ("Fullstack Developer", "full stack"),
+            ("Senior Full-stack Engineer", "fullstack"),
+            ("CI/CD Engineer", "cicd"),
+            ("CICD Engineer", "ci/cd"),
+            ("A/B Testing Engineer", "ab testing"),
+            ("Senior Backend Developer", "back end"),
+        ):
+            self.assertTrue(vocab.title_has(title, word), f"{word} in {title}")
 
-    def test_a_dotted_name_is_found_in_a_dotted_name_and_nowhere_inside_another_word(self):
-        self.assertTrue(vocab.title_has(".NET Developer", ".net"))
-        self.assertTrue(vocab.title_has("ASP.NET Developer", ".net"))
-        self.assertFalse(vocab.title_has("Network Engineer", ".net"))
-        self.assertFalse(vocab.title_has("Internet Specialist", ".net"))
+    def test_a_technology_is_found_by_any_of_its_names(self):
+        for title in ("Node.js Developer", "NodeJS Developer", "Node JS Developer", "Node.JS Developer"):
+            for word in ("nodejs", "node.js", "node js", "node"):
+                self.assertTrue(vocab.title_has(title, word), f"{word} in {title}")
+        self.assertTrue(vocab.title_has("Next.js Developer", "javascript"))
+        self.assertTrue(vocab.title_has("Kubernetes Engineer", "k8s"))
+        self.assertTrue(vocab.title_has("React Native Developer", "react"))
+        self.assertTrue(vocab.title_has("ReactJS Developer", "react"))
+
+    def test_a_stored_name_of_three_words_or_more(self):
+        self.assertTrue(vocab.title_has("Ruby on Rails Developer", "ruby on rails"))
+        self.assertTrue(vocab.title_has("RubyOnRails Developer", "ruby on rails"))
+        self.assertTrue(vocab.title_has("Data Engineer", "dataengineer"))
+        self.assertTrue(vocab.title_has("Senior Software Engineer in Test", "software engineer in test"))
+        self.assertFalse(vocab.title_has("Senior Software Engineer", "software engineer in test"))
 
     def test_a_polish_word_matches_in_either_spelling(self):
         self.assertTrue(vocab.title_has("Frontend Developer (stażysta)", "stazysta"))
         self.assertTrue(vocab.title_has("Programista Frontend", "programista frontend"))
+        self.assertTrue(vocab.title_has("Programista Front-end", "programista frontend"))
 
     def test_the_first_word_of_a_list_that_a_title_contains(self):
         self.assertEqual(vocab.first_word_in("Senior React Native Developer", ["designer", "react native", "react"]), "react native")
+        self.assertEqual(vocab.first_word_in("Senior React Native Developer", ["react", "react native"]), "react")
         self.assertIsNone(vocab.first_word_in("Backend Developer", ["frontend", "react"]))
 
     def test_an_empty_word_matches_nothing(self):
         self.assertFalse(vocab.title_has("Senior Frontend Developer", ""))
         self.assertFalse(vocab.title_has("Senior Frontend Developer", "."))
+
+    def test_the_words_of_a_list_that_a_text_holds(self):
+        words = ["React", "Next.js", "Redux Toolkit", "Tailwind CSS", "AWS", "Angular"]
+        ad = "You know NextJS and Redux-Toolkit, TailwindCSS and Amazon Web Services (AWS)."
+        self.assertEqual(vocab.names_in(ad, words), ["Redux Toolkit", "Tailwind CSS", "Next.js", "AWS"])
+        self.assertEqual(vocab.names_in("No stack is named here.", words), [])
+        self.assertEqual(vocab.names_in("React. React and again REACT", words), ["React"])
 
 
 class Levels(unittest.TestCase):

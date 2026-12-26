@@ -1,5 +1,6 @@
-"""The words the rules share: levels, languages, skills and places. The owner ticks a level and a language, and this
-module knows how each board, each title and each ad spells them. Standard library only, like the rest of the script."""
+"""The words the rules share: how a word is read, levels, languages, skills and places. The owner ticks a level and a
+language, and this module knows how each board, each title and each ad spells them. Standard library only, like the rest
+of the script."""
 import re
 import unicodedata
 
@@ -86,33 +87,32 @@ REGIONS = {
     "worldwide": ("Worldwide", ("worldwide", "global", "anywhere", "international", "world")),
 }
 
-# What a technology is also called, as normalize_skill reads it: without case, accents or punctuation, spaces kept.
-SKILL_ALIASES = {
-    "js": "javascript", "ts": "typescript", "reactjs": "react", "react js": "react",
-    "next": "nextjs", "next js": "nextjs", "node": "nodejs", "node js": "nodejs",
-    "vuejs": "vue", "vue js": "vue", "angular js": "angularjs",
-    "html5": "html", "css3": "css", "tailwind": "tailwind css", "material ui": "mui", "materialui": "mui",
-    "rest api": "rest", "rest apis": "rest", "restful": "rest", "restapi": "rest",
+# What a technology is also called: its short name, as key reads a name. So Node is Node.js and JS is JavaScript in
+# every list, the titles of the Role section included.
+SHORT_NAMES = {
+    "js": "javascript", "ts": "typescript", "reactjs": "react",
+    "next": "nextjs", "node": "nodejs", "vuejs": "vue",
+    "html5": "html", "css3": "css", "tailwind": "tailwindcss", "materialui": "mui",
+    "restapi": "rest", "restapis": "rest", "restful": "rest",
     "postgres": "postgresql", "psql": "postgresql", "k8s": "kubernetes", "dotnet": "net",
-    "amazon web services": "aws", "google cloud platform": "gcp",
+    "amazonwebservices": "aws", "googlecloudplatform": "gcp",
+    "csharp": "c#", "expressjs": "express", "nest": "nestjs", "mongo": "mongodb",
+    "artificialintelligence": "ai", "machinelearning": "ml",
 }
 
 # Words of a title that say where a role is and not what it is.
 PLACE_WORDS = (
-    {"remote", "hybrid", "onsite", "office", "poland", "polska", "krakow", "warsaw", "warszawa", "wroclaw"}
+    {"remote", "hybrid", "onsite", "office", "poland", "polska", "krakow", "warsaw", "wroclaw"}
     | {word for _, words in REGIONS.values() for word in words}
 )
 
 TITLE_SYNONYMS = {"developer": "engineer", "programmer": "engineer", "programista": "engineer", "inzynier": "engineer"}
 
-GLUED = re.compile(r"(?<=[a-z0-9])[-_](?=[a-z0-9])")
-WHOLE_WORD = r"(?<![a-z0-9]){}(?![a-z0-9])"
-# Names of technologies that are written with and without a space or a hyphen: they count for one word.
-COMPOUNDS = (
-    "front end", "full stack", "back end", "react native", "react js", "node js", "next js", "vue js", "angular js",
-    "dot net",
-)
-COMPOUND_PATTERN = re.compile(r"(?<![a-z0-9])(?:" + "|".join(COMPOUNDS) + r")(?![a-z0-9])")
+# A word of a text: letters and digits, with the + or # stuck to its end, so C++ and C# stay whole.
+WORD = re.compile(r"[a-z0-9]+[+#]*")
+# The most words of a text that may be written as one name: front end, full stack, amazon web services.
+JOINED_WORDS = 3
+BRACKETS = re.compile(r"\([^)]*\)|\[[^\]]*\]")
 POLISH_ACCENTS = {"a": "aą", "c": "cć", "e": "eę", "l": "lł", "n": "nń", "o": "oó", "s": "sś", "z": "zźż"}
 
 
@@ -127,49 +127,78 @@ def fold(text):
     return fold_text(text).lower()
 
 
-def as_skill(word):
-    """A word as the skill rules compare it: folded, without spaces or punctuation."""
-    return re.sub(r"[^a-z0-9]", "", fold(word))
+def tokens(text):
+    """The words of a text as the rules compare them: without case or accents, and with nothing between the letters.
+    "Senior Front-end Developer (Node.js)" is senior, front, end, developer, node, js."""
+    return WORD.findall(fold(text))
 
 
-# Skills that say nothing about a stack, English and Polish. A must that names a language is read by the language
-# rule instead, so it is not listed here.
-SOFT_SKILLS = {
-    as_skill(word) for word in (
-        "communication", "communication skills", "komunikatywność", "komunikacja", "teamwork", "team player",
-        "praca w zespole", "praca zespołowa", "collaboration", "interpersonal skills", "problem solving",
-        "rozwiązywanie problemów", "analytical thinking", "analityczne myślenie", "time management",
-        "zarządzanie czasem", "attention to detail", "dokładność", "proactivity", "proactive", "samodzielność",
-        "independence", "responsibility", "odpowiedzialność", "eager to learn", "chęć uczenia się", "kreatywność",
-        "creativity",
-    )
-}
+def spell_key(word):
+    """A word as one key, however it is spelled: its words joined. front-end, front end, front_end, FrontEnd and
+    frontend are one key. src/core/utils/wordKey of the dashboard is this function, and a test compares the two."""
+    return "".join(tokens(word))
 
 
-def fold_title(text):
-    """A title as the title rules compare it: without case or accents, a hyphen or underscore inside a word counted
-    for nothing, and a technology written as one word, so front-end, front_end, front end and frontend are one word."""
-    return COMPOUND_PATTERN.sub(lambda match: match.group(0).replace(" ", ""), GLUED.sub("", fold(text)))
+def key(word):
+    """The key of a technology: its spelling key, with its short names. React.js, ReactJS, react js and React are one
+    key; so are Node and Node.js, and K8s and Kubernetes."""
+    result = spell_key(word)
+    # A short name can lead to another: react js is reactjs, which is react.
+    for _ in range(3):
+        other = SHORT_NAMES.get(result, result)
+        if other == result:
+            break
+        result = other
+    return result
+
+
+def join_of(words):
+    """How many words of a text may be one name: at least JOINED_WORDS, more when a stored word has more."""
+    return max([JOINED_WORDS] + [len(tokens(word)) for word in words])
+
+
+def keys_in(text, join):
+    """The keys of every stretch of 1 to `join` words of a text, so that "front end" and "frontend" give the same."""
+    words = tokens(text)
+    return {
+        key("".join(words[start:start + size]))
+        for size in range(1, join + 1)
+        for start in range(len(words) - size + 1)
+    }
+
+
+def names_in(text, words):
+    """The words of a list that a text holds, each once, longest first and then from a to z, so the same text gives
+    the same list in every run. A word is found however it is spelled, and by its short names."""
+    found = keys_in(text, join_of(words))
+    spelling = {}
+    for word in words:
+        spelling.setdefault(key(word), word)
+    mentioned = [spelling[k] for k in spelling if k in found]
+    return sorted(mentioned, key=lambda word: (-len(word), word))
 
 
 def title_has(title, word):
-    """Whether a title contains a word or a phrase as whole words, in any spelling fold_title accepts."""
-    phrase = fold_title(word).lstrip(".")
-    return bool(phrase) and re.search(WHOLE_WORD.format(re.escape(phrase)), fold_title(title)) is not None
+    """Whether a title contains a word or a phrase as whole words, however it is spelled."""
+    return bool(key(word)) and key(word) in keys_in(title, join_of([word]))
+
+
+def title_has_any(title, words):
+    """Whether a title contains one of the words."""
+    found = keys_in(title, join_of(words))
+    return any(key(word) in found for word in words)
 
 
 def first_word_in(title, words):
     """The first of the words that a title contains, or None."""
-    return next((word for word in words if title_has(title, word)), None)
+    found = keys_in(title, join_of(words))
+    return next((word for word in words if key(word) in found), None)
 
 
 def levels_of_title(title):
     """The levels a title names, on the ladder."""
-    folded = fold_title(title)
-    return {
-        level for level, words in LEVEL_WORDS.items()
-        if any(re.search(WHOLE_WORD.format(word), folded) for word in words)
-    }
+    words = set(tokens(title))
+    return {level for level, level_words in LEVEL_WORDS.items() if words.intersection(level_words)}
 
 
 def levels_of_tag(tag, table=()):
@@ -179,11 +208,9 @@ def levels_of_tag(tag, table=()):
     for word, level in table:
         if word in folded:
             return {level}
-    found = {
-        level for level, words in LEVEL_WORDS.items()
-        if any(re.search(WHOLE_WORD.format(word), folded) for word in words)
-    }
-    if any(re.search(WHOLE_WORD.format(word), folded) for word in MANAGEMENT_WORDS):
+    words = set(tokens(tag))
+    found = {level for level, level_words in LEVEL_WORDS.items() if words.intersection(level_words)}
+    if words.intersection(MANAGEMENT_WORDS):
         found.add("manager")
     return found
 
@@ -209,3 +236,17 @@ def polish_pattern(stem):
 def region_words(regions):
     """The words a location uses to say that a remote role is open in one of these regions."""
     return [word for region in regions for word in REGIONS.get(region, ("", ()))[1]]
+
+
+# Skills that say nothing about a stack, English and Polish. A must that names a language is read by the language
+# rule instead, so it is not listed here.
+SOFT_SKILLS = {
+    spell_key(word) for word in (
+        "communication", "communication skills", "komunikatywność", "komunikacja", "teamwork", "team player",
+        "praca w zespole", "praca zespołowa", "collaboration", "interpersonal skills", "problem solving",
+        "rozwiązywanie problemów", "analytical thinking", "analityczne myślenie", "time management",
+        "zarządzanie czasem", "attention to detail", "dokładność", "proactivity", "proactive", "samodzielność",
+        "independence", "responsibility", "odpowiedzialność", "eager to learn", "chęć uczenia się", "kreatywność",
+        "creativity",
+    )
+}

@@ -42,23 +42,44 @@ def make_role(**fields):
 
 class Skills(unittest.TestCase):
     def test_a_technology_is_compared_without_case_accents_or_punctuation(self):
-        self.assertEqual(matching.normalize_skill("Next.js"), "nextjs")
-        self.assertEqual(matching.normalize_skill("TypeScript!"), "typescript")
-        self.assertEqual(matching.normalize_skill("C++"), "c++")
-        self.assertEqual(matching.normalize_skill("A/B Testing"), "a/btesting")
-        self.assertEqual(matching.normalize_skill(None), "")
+        self.assertEqual(matching.must_key("Next.js"), "nextjs")
+        self.assertEqual(matching.must_key("TypeScript!"), "typescript")
+        self.assertEqual(matching.must_key("C++"), "c++")
+        self.assertEqual(matching.must_key("A/B Testing"), "abtesting")
+        self.assertEqual(matching.must_key(None), "")
 
     def test_an_alias_makes_two_spellings_one_skill(self):
         for spelling in ("React", "ReactJS", "React.js", "react js"):
-            self.assertEqual(matching.normalize_skill(spelling), "react", spelling)
-        self.assertEqual(matching.normalize_skill("Node"), "nodejs")
-        self.assertEqual(matching.normalize_skill("Node.js"), "nodejs")
-        self.assertEqual(matching.normalize_skill("Next"), "nextjs")
-        self.assertEqual(matching.normalize_skill("REST API"), "rest")
-        self.assertEqual(matching.normalize_skill("restapi"), "rest")
-        self.assertEqual(matching.normalize_skill("Material-UI"), "mui")
-        self.assertEqual(matching.normalize_skill("Vue.js"), "vue")
-        self.assertEqual(matching.normalize_skill("Angular"), "angular")
+            self.assertEqual(matching.must_key(spelling), "react", spelling)
+        self.assertEqual(matching.must_key("Node"), "nodejs")
+        self.assertEqual(matching.must_key("Node.js"), "nodejs")
+        self.assertEqual(matching.must_key("Next"), "nextjs")
+        self.assertEqual(matching.must_key("REST API"), "rest")
+        self.assertEqual(matching.must_key("restapi"), "rest")
+        self.assertEqual(matching.must_key("Material-UI"), "mui")
+        self.assertEqual(matching.must_key("Vue.js"), "vue")
+        self.assertEqual(matching.must_key("Angular"), "angular")
+
+    def test_what_stands_in_brackets_says_the_same_name(self):
+        self.assertEqual(matching.must_key("Amazon Web Services (AWS)"), "aws")
+        self.assertEqual(matching.must_key("Google Cloud Platform (GCP)"), "gcp")
+        self.assertEqual(matching.must_key("React (with Redux)"), "react")
+
+    def test_a_must_is_on_the_cv_when_the_cv_covers_it(self):
+        cv = ["CSS", "HTML", "React", "Redux Toolkit", "AWS", "CI/CD"]
+        cv_keys, longest = matching.key_set(cv), 2
+        for must in ("CSS / HTML", "CSS3", "Amazon Web Services (AWS)", "ReactJS", "CI/CD", "Redux-Toolkit", "AWS"):
+            self.assertTrue(matching.is_on_cv(must, cv_keys, longest), must)
+        for must in ("React Native", "CI/CD pipelines", "Redux", "Angular", "Python", ""):
+            self.assertFalse(matching.is_on_cv(must, cv_keys, longest), must)
+
+    def test_the_musts_are_counted_against_the_cv_however_they_are_spelled(self):
+        role = make_config()["role"]
+        cv = ["React", "Redux Toolkit", "CSS", "HTML"]
+        musts = ["ReactJS", "Redux-Toolkit", "CSS / HTML", "React Native", "Python"]
+        matched, missing = matching.assess_stack(musts, "Senior Frontend Developer", role, cv)
+        self.assertEqual(matched, ["ReactJS", "Redux-Toolkit", "CSS / HTML"])
+        self.assertEqual(missing, ["React Native", "Python"])
 
     def test_a_soft_skill_or_a_language_is_not_counted_as_a_missing_skill(self):
         for must in ("Communication skills", "Komunikatywność", "Team player", "Praca w zespole", "English", "Język angielski", "German", "Angielski B2"):
@@ -90,11 +111,20 @@ class TitleRules(unittest.TestCase):
         self.assertEqual(matching.ad_musts(ad, config["role"], config["cv"]["skills"] + ["Redux"]), ["Angular", "React", "Redux"])
         self.assertEqual(matching.ad_musts(ad, config["role"], config["cv"]["skills"]), ["Angular", "React"])
 
-    def test_a_skill_at_the_end_of_a_sentence_counts_and_the_dot_of_a_name_does_not(self):
-        terms = ["React", "Redux", "Node.js", "C++", "REST API"]
-        self.assertEqual(matching.terms_mentioned("Experience with Redux. You know Node.js and C++.", terms), ["Node.js", "Redux", "C++"])
-        self.assertEqual(matching.terms_mentioned("You have used React.js in production and a REST API.", terms), ["REST API"])
-        self.assertEqual(matching.terms_mentioned("React Native and Redux Toolkit.", terms), ["React", "Redux"])
+    def test_a_skill_is_found_in_an_ad_however_the_ad_spells_it(self):
+        role = make_config()["role"]
+        words = ["React", "Redux", "Node.js", "C++", "REST API", "Tailwind CSS", "Material UI"]
+        ad = "Experience with Redux. You know NodeJS, ReactJS and TailwindCSS, and a REST API. NextJS is a plus."
+        # Next.js comes from the defining skills of the role: the ad names it too.
+        self.assertEqual(
+            matching.ad_musts(ad, role, words),
+            ["Tailwind CSS", "REST API", "Next.js", "Node.js", "React", "Redux"],
+        )
+        # A word stays whole: JavaScript does not say Java, and C++ does not say C.
+        self.assertEqual(
+            matching.ad_musts("JavaScript, C++ and Redux Toolkit.", role, ["Java", "C", "Redux Toolkit"]),
+            ["Redux Toolkit", "JavaScript"],
+        )
 
 
 class LevelRules(unittest.TestCase):
@@ -183,6 +213,26 @@ class PayAndFreshness(unittest.TestCase):
         self.assertIsNone(matching.listing_failure(old, make_config(freshness={"max_days": 0}), self.today))
         closed = make_role(closes_on=datetime.date(2026, 12, 20))
         self.assertEqual(matching.listing_failure(closed, self.config, self.today), ("closed", "closed on 20 Dec 2026"))
+
+
+class PayPeriod(unittest.TestCase):
+    """The figures are those of the feed of OnlyFrontendJobs and of JustJoin.it, as a run read them."""
+
+    def test_a_figure_without_a_period_is_hourly_when_it_is_too_small_to_be_else(self):
+        self.assertEqual(matching.period_of(65, None, "yr", rate=4.15), "h")
+        self.assertEqual(matching.period_of(143700, None, "yr", rate=4.15), "yr")
+        self.assertEqual(matching.period_of(4500000, None, "yr", rate=0.0447), "yr")
+        self.assertEqual(matching.period_of(22000, None, "mo"), "mo")
+        self.assertEqual(matching.period_of(90, None, "mo"), "h")
+
+    def test_a_figure_labelled_hourly_that_is_too_big_for_an_hour_is_a_monthly_one(self):
+        self.assertEqual(matching.period_of(25000, "h", "mo"), "mo")
+        self.assertEqual(matching.period_of(110, "h", "mo"), "h")
+
+    def test_a_period_stated_in_other_words_counts_as_stated(self):
+        self.assertEqual(matching.period_of(700, "day", "mo"), "day")
+        self.assertEqual(matching.period_of(5000, "yr", "mo"), "yr")
+        self.assertEqual(matching.period_of(800, "mo", "yr"), "mo")
 
 
 class ListingRules(unittest.TestCase):
