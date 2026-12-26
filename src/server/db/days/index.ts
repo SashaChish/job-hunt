@@ -178,10 +178,17 @@ const track = <Report>(date: string, read: () => ReadReport<Report>): TrackedDay
 const runsByDate = (rows: unknown[]): Map<string, RunRow[]> =>
   Map.groupBy(z.array(runRowSchema).parse(rows), ({ day }) => day);
 
-/** Whether the text names a day of the calendar as YYYY-MM-DD; PostgreSQL refuses any other text as a date. */
-const isCalendarDate = (text: string): boolean => {
+/** The first day of year 1: JavaScript reads year 0, which PostgreSQL has not got, and refuses the query. */
+const FIRST_STORABLE_DATE = '0001-01-01';
+
+/** Whether the text names a day of the calendar as YYYY-MM-DD that PostgreSQL can hold as a date. */
+export const isCalendarDate = (text: string): boolean => {
   const moment = new Date(`${text}T00:00:00Z`);
-  return !Number.isNaN(moment.getTime()) && moment.toISOString().slice(0, 10) === text;
+  return (
+    !Number.isNaN(moment.getTime()) &&
+    moment.toISOString().slice(0, 10) === text &&
+    text >= FIRST_STORABLE_DATE
+  );
 };
 
 /**
@@ -293,7 +300,7 @@ const SEARCH_REJECTIONS_SQL = `
   with found as (
     select distinct on (r.day, x.entry ->> 'source', x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason')
       x.id::text as id, r.day as date, x.entry ->> 'title' as title, x.entry ->> 'company' as company,
-      x.entry ->> 'reason' as reason, x.entry ->> 'url' as url, r.started_at, r.id as run_id, x.position
+      coalesce(x.entry ->> 'reason', '') as reason, x.entry ->> 'url' as url, r.started_at, r.id as run_id, x.position
     from rejections x join runs r on r.id = x.run_id
     where r.user_id = $1 and r.outcome = 'ok'
       and ((x.entry ->> 'title') || ' ' || (x.entry ->> 'company')) ilike all ($2::text[])

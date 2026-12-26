@@ -47,12 +47,6 @@ export interface BoardYield {
   problem: string | null;
 }
 
-const splitUnreadLine = (line: string): [string, string] => {
-  const separator = line.indexOf(': ');
-  const name = line.slice(0, separator);
-  return [name, line.slice(separator + 2)];
-};
-
 /** One row per board, in the order the boards are listed in the reports. */
 export const summarizeBoardYield = (
   days: readonly DayHead[],
@@ -78,11 +72,10 @@ export const summarizeBoardYield = (
       problems.delete(name);
       add(newPostings, name, fresh);
     }
-    for (const line of day.unread) {
-      const [name, reason] = splitUnreadLine(line);
-      rememberName(name);
-      latestListingCounts.set(name, 0);
-      problems.set(name, reason);
+    for (const { board, reason } of day.unread) {
+      rememberName(board);
+      latestListingCounts.set(board, 0);
+      problems.set(board, reason);
     }
   }
   for (const day of days) {

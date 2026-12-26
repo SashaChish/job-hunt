@@ -31,7 +31,12 @@ describe('runNotices', () => {
     expect(
       runNotices({
         ...inOrder,
-        latest: makeDay({ unread: ['theprotocol.it: 403', 'LinkedIn: login needed'] }),
+        latest: makeDay({
+          unread: [
+            { board: 'theprotocol.it', reason: '403' },
+            { board: 'LinkedIn', reason: 'login needed' },
+          ],
+        }),
       }),
     ).toEqual(['Could not read in the last run: theprotocol.it: 403; LinkedIn: login needed.']);
   });

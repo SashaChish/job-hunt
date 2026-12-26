@@ -26,10 +26,6 @@ const [{ older, newer }, { applications, problem: applicationsProblem }] = await
   adjacentDates(db, userId, date),
   readApplications(db, userId),
 ]);
-const unread = (day?.unread ?? []).map((line) => {
-  const separator = line.indexOf(': ');
-  return { name: line.slice(0, separator), reason: line.slice(separator + 2) };
-});
 const summary =
   day === null
     ? []
@@ -107,7 +103,7 @@ const summary =
 
       <section class="card">
         <h2>Boards</h2>
-        <BoardsTable boards={day.boards} unread={unread} />
+        <BoardsTable boards={day.boards} unread={day.unread} />
       </section>
     </Fragment>
   )}

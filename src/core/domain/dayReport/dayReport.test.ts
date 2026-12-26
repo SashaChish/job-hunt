@@ -139,7 +139,7 @@ describe('foldDay', () => {
       run({ id: 2, startedAt: at(14), endedAt: at(14, 3) }),
     ]);
     expect(withLaterBareRun.warnings).toEqual(['No Fluff Jobs: a page was unreadable']);
-    expect(withLaterBareRun.unread).toEqual(['theprotocol.it: 403']);
+    expect(withLaterBareRun.unread).toEqual(unread);
 
     const withLaterRead = foldDay('2026-12-15', [
       run({ boards: [nfj], unread }),

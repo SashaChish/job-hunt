@@ -4,7 +4,7 @@ import type { Board } from '@/core/schemas/daySchema';
 interface Props {
   boards: readonly Board[];
   /** Boards that could not be read, with the reason. */
-  unread: readonly { name: string; reason: string }[];
+  unread: readonly { board: string; reason: string }[];
 }
 
 const { boards, unread } = Astro.props;
@@ -35,7 +35,7 @@ const { boards, unread } = Astro.props;
       ))}
       {unread.map((board) => (
         <tr>
-          <td>{board.name}</td>
+          <td>{board.board}</td>
           <td class="num">–</td>
           <td class="num">–</td>
           <td>

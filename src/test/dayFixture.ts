@@ -39,7 +39,7 @@ export const makeDay = (overrides: Partial<Day> = {}): Day => ({
   checked: 100,
   boards: [{ name: 'JustJoin.it', listings: 50, fresh: 9, notes: [] }],
   warnings: [],
-  unread: ['theprotocol.it: 403'],
+  unread: [{ board: 'theprotocol.it', reason: '403' }],
   updated: '13:56',
   ...overrides,
 });

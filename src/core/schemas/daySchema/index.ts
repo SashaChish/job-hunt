@@ -44,6 +44,9 @@ const boardSchema = z.object({
   notes: z.array(z.string()),
 });
 
+/** A board that could not be read in one run, and why. */
+const unreadBoardSchema = z.object({ board: z.string(), reason: z.string() });
+
 export const daySchema = z.object({
   date: z.iso.date(),
   first_run: z.boolean(),
@@ -53,7 +56,7 @@ export const daySchema = z.object({
   checked: z.number(),
   boards: z.array(boardSchema),
   warnings: z.array(z.string()),
-  unread: z.array(z.string()),
+  unread: z.array(unreadBoardSchema),
   updated: z.string(),
 });
 

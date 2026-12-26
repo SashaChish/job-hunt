@@ -7,6 +7,7 @@ import { dayHeadSchema, type Day, type Rejected } from '@/core/schemas/daySchema
 import {
   adjacentDates,
   countRejectedByDayAndBoard,
+  isCalendarDate,
   loadDay,
   loadDayHeads,
   searchRejections,
@@ -155,7 +156,7 @@ const seedHistory = async (): Promise<void> => {
   });
 };
 
-/** The report of 2026-12-15 as the rules of update_day fold it from its two runs that ended well. */
+/** The report of 2026-12-15 as foldDay() makes it from its two runs that ended well. */
 const FOLDED_DAY: Day = {
   date: '2026-12-15',
   first_run: false,
@@ -379,6 +380,29 @@ describe('searchRejections', () => {
 
     expect(found.rows.map(({ title }) => title)).toEqual(['100% remote Frontend']);
   });
+
+  it('reads a role stored without a reason as one with an empty reason', async () => {
+    await emptyTables(database.pool);
+    const runId = await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+    });
+    await database.pool.query(
+      'insert into rejections (run_id, position, entry) values ($1, 0, $2::jsonb), ($1, 1, $3::jsonb)',
+      [
+        runId,
+        '{"source": "Ashby", "title": "Role without reason", "company": "Acme", "reason": null}',
+        '{"source": "Ashby", "title": "Role missing reason", "company": "Acme"}',
+      ],
+    );
+
+    const found = await searchRejections(database.pool, OWNER_ID, 'role');
+
+    expect(found.rows.map(({ title, reason }) => [title, reason])).toEqual([
+      ['Role without reason', ''],
+      ['Role missing reason', ''],
+    ]);
+  });
 });
 
 describe('loadDayHeads and loadDay', () => {
@@ -480,7 +504,7 @@ describe('loadDayHeads and loadDay', () => {
         { name: 'Ashby', listings: 10, fresh: 1, notes: [] },
       ],
       warnings: ['No Fluff Jobs: a page was unreadable'],
-      unread: ['theprotocol.it: HTTPError: 403'],
+      unread: [{ board: 'theprotocol.it', reason: 'HTTPError: 403' }],
     };
 
     expect((await loadDayHeads(database.pool, OWNER_ID)).days[0]).toMatchObject(expected);
@@ -625,7 +649,27 @@ describe('loadDayHeads and loadDay', () => {
     await emptyTables(database.pool);
     await insertRun(database.pool, { day: '2026-12-15', startedAt: '2026-12-15T09:00:00+01:00' });
 
-    for (const address of ['2026-02-30', '2026-12-15x', 'latest', ''])
+    for (const address of ['2026-02-30', '2026-12-15x', 'latest', '', '0000-01-01'])
       expect(await loadDay(database.pool, OWNER_ID, address)).toBeNull();
+  });
+});
+
+describe('isCalendarDate', () => {
+  it('accepts the days PostgreSQL can hold', () => {
+    for (const text of ['2026-12-15', '2024-02-29', '0001-01-01', '9999-12-31'])
+      expect(isCalendarDate(text)).toBe(true);
+  });
+
+  it('refuses a day that is not on the calendar or that PostgreSQL cannot hold', () => {
+    for (const text of [
+      '2026-02-30',
+      '2026-12-15x',
+      '',
+      '0000-01-01',
+      '0000-12-31',
+      '-000001-01-01',
+      '10000-01-01',
+    ])
+      expect(isCalendarDate(text)).toBe(false);
   });
 });

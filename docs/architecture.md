@@ -41,7 +41,7 @@ Every table that belongs to a person is keyed by `user_id`; until accounts exist
 
 The search rules are declared once for the page: the sections in RULE_SECTIONS (src/core/schemas/ruleSections/), which are the role looked for and then location, pay, level, languages, CV skills, freshness and companies; the settings of each board in src/core/schemas/boards/, where a board declares its search, at most its companies, and the general fields a run also asks it for. No rule is the word of a board: the page offers levels, languages and regions as chips (src/core/constants/), and the categories a board accepts, while script/vocab.py knows how each board, each title and each ad spells them. src/core/utils/wordKey is the spelling key of a word, which is spell_key in script/vocab.py; the test of one runs the other on the same words. The role families the Role section starts from are in src/core/constants/rolePresets.ts.
 
-A day is not stored: `foldDay()` (src/core/domain/dayReport/) folds it from the runs of that day that ended well, with the rules of update_day in find_jobs.py. A role is identified by roleKey(identity) (src/core/domain/roleKey/). The loaders in src/server/db/days/ fold a day in one query, with its runs, boards, matches and, where needed, its filtered-out roles as JSON lists.
+A day is not stored: `foldDay()` (src/core/domain/dayReport/) folds it from the runs of that day that ended well. A role is identified by roleKey(identity) (src/core/domain/roleKey/). The loaders in src/server/db/days/ fold a day in one query, with its runs, boards, matches and, where needed, its filtered-out roles as JSON lists.
 
 | Loader in src/server/db/days/ | Reads | Used by |
 |---|---|---|

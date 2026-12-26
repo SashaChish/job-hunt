@@ -20,7 +20,9 @@ export const runNotices = (data: {
         `The last run was on ${formatDayDate(latest.date)} at ${latest.updated}, not today.`,
       );
     if (latest.unread.length > 0)
-      notices.push(`Could not read in the last run: ${latest.unread.join('; ')}.`);
+      notices.push(
+        `Could not read in the last run: ${latest.unread.map(({ board, reason }) => `${board}: ${reason}`).join('; ')}.`,
+      );
   }
   for (const { date, problem } of dayProblems) notices.push(`The report of ${date} is ${problem}.`);
   if (applicationsProblem !== null)

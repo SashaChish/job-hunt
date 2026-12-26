@@ -67,9 +67,10 @@ const latestEnd = (runs: readonly RunOfADay[]): Date | undefined =>
   }, undefined);
 
 /**
- * The report of one day, folded from its runs in the order they ran. It follows update_day of find_jobs.py:
- * a role found again is not added twice, the boards and the boards that could not be read are those of the latest
- * run that read any, and the postings marked new add up over the day, as do the postings checked and the other titles.
+ * The report of one day, folded from its runs in the order they ran. A role found again is not added twice. A board
+ * read in any run is listed, with the listings of the latest run that read it and its new postings added up over the
+ * day, as are the postings checked and the other titles. The warnings and the boards that could not be read are those
+ * of the latest run that read any board.
  */
 export const foldDay = (date: string, runs: readonly RunOfADay[]): Day => {
   const matches: Match[] = [];
@@ -109,7 +110,7 @@ export const foldDay = (date: string, runs: readonly RunOfADay[]): Day => {
     warnings: (latestRead?.boards ?? []).flatMap(({ name, notes }) =>
       notes.map((note) => `${name}: ${note}`),
     ),
-    unread: (latestRead?.unread ?? []).map(({ board, reason }) => `${board}: ${reason}`),
+    unread: [...(latestRead?.unread ?? [])],
     updated: lastEnd === undefined ? '' : formatClockTime(lastEnd),
   };
 };

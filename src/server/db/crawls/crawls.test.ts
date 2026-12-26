@@ -308,7 +308,7 @@ describe('finishCrawl', () => {
     expect(day?.boards).toEqual([
       { name: 'No Fluff Jobs', listings: 19, fresh: 4, notes: ['a page was unreadable'] },
     ]);
-    expect(day?.unread).toEqual(['theprotocol.it: HTTPError: 403']);
+    expect(day?.unread).toEqual([{ board: 'theprotocol.it', reason: 'HTTPError: 403' }]);
     const postings = await database.pool.query(
       'select posting_id, verdict, reason from postings order by posting_id',
     );
