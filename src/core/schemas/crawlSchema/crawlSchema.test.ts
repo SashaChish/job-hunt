@@ -142,6 +142,39 @@ describe('what the script sends', () => {
   });
 });
 
+describe('the addresses a report brings', () => {
+  it('keeps only the links that are web addresses', () => {
+    const [match] = day.matches;
+    const [drop] = day.rejected;
+    if (match === undefined || drop === undefined)
+      throw new Error('The fixture holds a match and a drop.');
+
+    const parsed = crawlResultRequestSchema.parse({
+      runId: 12,
+      outcome: 'ok',
+      detail: '',
+      report: {
+        ...report,
+        matches: [
+          {
+            ...match,
+            links: [
+              ['Ashby', "javascript:fetch('/api/settings')"],
+              ['No Fluff Jobs', 'https://nofluffjobs.com/pl/job/1'],
+            ],
+          },
+        ],
+        rejected: [{ ...drop, url: 'data:text/html,<b>hi</b>' }],
+      },
+    });
+
+    expect(parsed.report?.matches[0]?.links).toEqual([
+      ['No Fluff Jobs', 'https://nofluffjobs.com/pl/job/1'],
+    ]);
+    expect(parsed.report?.rejected[0]?.url).toBeNull();
+  });
+});
+
 describe('the day of a crawl', () => {
   it.each(['2026-02-30', '2026-13-01', '26-12-19', 'today'])('refuses %s', (day) => {
     expect(crawlStartRequestSchema.safeParse({ pid: 1, day }).success).toBe(false);

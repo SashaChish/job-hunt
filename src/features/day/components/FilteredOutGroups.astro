@@ -1,4 +1,5 @@
 ---
+import { isHttpUrl } from '@/core/utils/httpUrl';
 import { formatSalary } from '@/core/utils/formatRole';
 import { groupRejections } from '@/core/domain/rejectionGroups';
 import type { Rejected } from '@/core/schemas/daySchema';
@@ -33,7 +34,7 @@ const groups = groupRejections(roles);
               <tr>
                 <td>{role.source}</td>
                 <td class="wrap">
-                  {role.url ? (
+                  {isHttpUrl(role.url) ? (
                     <a href={role.url} target="_blank" rel="noopener noreferrer">
                       {role.title}{' '}
                       <span class="new-tab" aria-hidden="true">

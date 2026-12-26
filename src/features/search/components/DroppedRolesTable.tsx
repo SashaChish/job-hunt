@@ -2,6 +2,7 @@ import { REJECTED_SEARCH_LIMIT } from '@/core/constants/limits';
 import { ROUTES } from '@/core/constants/routes';
 import { formatDayDate } from '@/core/utils/formatDate';
 import type { DroppedRoleRow } from '@/core/schemas/droppedSearchSchema';
+import { isHttpUrl } from '@/core/utils/httpUrl';
 
 interface DroppedRolesTableProps {
   rows: readonly DroppedRoleRow[];
@@ -29,7 +30,7 @@ export const DroppedRolesTable = ({ rows, totalCount }: DroppedRolesTableProps) 
             {rows.map((row) => (
               <tr key={row.id}>
                 <td className="wrap">
-                  {row.url ? (
+                  {isHttpUrl(row.url) ? (
                     <a href={row.url} target="_blank" rel="noopener noreferrer">
                       {row.title}
                     </a>

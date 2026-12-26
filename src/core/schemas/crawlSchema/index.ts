@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { matchSchema, rejectedSchema } from '@/core/schemas/daySchema';
+import { isHttpUrl } from '@/core/utils/httpUrl';
 
 const COUNT = z.number().int().nonnegative();
 
@@ -13,6 +14,19 @@ const identitySchema = z.object({
   company: z.string(),
   tokens: z.array(z.string()),
   levels: z.array(z.string()),
+});
+
+/** A listed role as the script reports it. A link that is not a web address is dropped, so a page never opens it. */
+const reportedMatchSchema = matchSchema.extend({
+  links: matchSchema.shape.links.transform((links) => links.filter(([, url]) => isHttpUrl(url))),
+});
+/** A filtered-out role as the script reports it. An address that is not of the web is not kept. */
+const reportedRejectedSchema = rejectedSchema.extend({
+  url: z
+    .string()
+    .nullable()
+    .transform((url) => (isHttpUrl(url) ? url : null))
+    .optional(),
 });
 
 /** What the script sends when it starts: its pid, so the dashboard can tell its process, and the day of its run. */
@@ -35,8 +49,8 @@ export const crawlResultRequestSchema = z.object({
       otherTitles: COUNT,
       boards: z.array(boardSchema),
       unread: z.array(z.object({ board: z.string(), reason: z.string() })),
-      matches: z.array(matchSchema),
-      rejected: z.array(rejectedSchema),
+      matches: z.array(reportedMatchSchema),
+      rejected: z.array(reportedRejectedSchema),
       /** The postings judged in this run. */
       postings: z.object({
         listed: z.array(z.string()),
