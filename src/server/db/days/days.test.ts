@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { makeDay, makeMatch } from '@/test/dayFixture';
 import { REJECTED_SEARCH_LIMIT } from '@/core/constants/limits';
 import { collectRoles } from '@/core/domain/roles';
@@ -671,5 +671,63 @@ describe('isCalendarDate', () => {
       '10000-01-01',
     ])
       expect(isCalendarDate(text)).toBe(false);
+  });
+});
+
+describe('the history folded once for every run that ended well', () => {
+  const seedOneDay = async (): Promise<void> => {
+    await emptyTables(database.pool);
+    await insertRun(database.pool, {
+      day: '2026-12-14',
+      startedAt: '2026-12-14T09:00:00+01:00',
+      matches: [FIXTURE_MATCH],
+      rejected: [FIXTURE_DROP],
+    });
+  };
+
+  it('reads only the signature of the runs for a second request', async () => {
+    await seedOneDay();
+    const firstHeads = await loadDayHeads(database.pool, OWNER_ID);
+    const firstCounts = await countRejectedByDayAndBoard(database.pool, OWNER_ID);
+    const query = vi.spyOn(database.pool, 'query');
+
+    expect(await loadDayHeads(database.pool, OWNER_ID)).toBe(firstHeads);
+    expect(await countRejectedByDayAndBoard(database.pool, OWNER_ID)).toBe(firstCounts);
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls.every(([sql]) => String(sql).includes('count(*)'))).toBe(true);
+    query.mockRestore();
+  });
+
+  it('shows a new day on the next request after a run ended well', async () => {
+    await seedOneDay();
+    const before = await loadDayHeads(database.pool, OWNER_ID);
+    const countsBefore = await countRejectedByDayAndBoard(database.pool, OWNER_ID);
+
+    await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+      matches: [BOX_ROLE],
+      rejected: [ONSITE_DROP],
+    });
+
+    const after = await loadDayHeads(database.pool, OWNER_ID);
+    expect(after).not.toBe(before);
+    expect(after.days.map(({ date }) => date)).toEqual(['2026-12-15', '2026-12-14']);
+    const countsAfter = await countRejectedByDayAndBoard(database.pool, OWNER_ID);
+    expect(countsAfter).not.toBe(countsBefore);
+    expect([...countsAfter.keys()]).toContain('2026-12-15');
+  });
+
+  it('keeps the result when a run that did not end well appears', async () => {
+    await seedOneDay();
+    const before = await loadDayHeads(database.pool, OWNER_ID);
+
+    await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+      outcome: 'failed',
+    });
+
+    expect(await loadDayHeads(database.pool, OWNER_ID)).toBe(before);
   });
 });

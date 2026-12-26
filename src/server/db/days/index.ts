@@ -191,12 +191,51 @@ export const isCalendarDate = (text: string): boolean => {
   );
 };
 
+const runsSignatureSchema = z.object({
+  run_count: z.number().int(),
+  last_id: z.number().int().nullable(),
+});
+
+interface Folded<Value> {
+  signature: string;
+  value: Value;
+}
+
 /**
- * Every day of one person, newest first, folded from the runs of that day that ended well, without the roles it
- * filtered out: what the pages that list roles and count days need. A day whose runs or boards are not in the expected
- * shape is named in dayProblems instead, and so is a day read without the matches that are not.
+ * A run that ended well is written with its matches and filtered-out roles in one transaction and never rewritten, so
+ * the count and the newest id of such runs say whether what was folded from them is still the same.
  */
-export const loadDayHeads = async (db: Queryable, userId: string): Promise<DayHeads> => {
+const readRunsSignature = async (db: Queryable, userId: string): Promise<string> => {
+  const { rows } = await db.query(
+    `select count(*) as run_count, max(r.id) as last_id ${GOOD_RUNS}`,
+    [userId],
+  );
+  const { run_count, last_id } = runsSignatureSchema.parse(rows[0]);
+  return `${run_count}:${last_id}`;
+};
+
+/**
+ * Folding the whole history grows with every day, so the result is kept per person until a run ends well. The
+ * signature is read before the history, so a run that ends in between is read again by the next request.
+ */
+const foldedOnce = async <Value>(
+  kept: Map<string, Folded<Value>>,
+  db: Queryable,
+  userId: string,
+  fold: () => Promise<Value>,
+): Promise<Value> => {
+  const signature = await readRunsSignature(db, userId);
+  const folded = kept.get(userId);
+  if (folded?.signature === signature) return folded.value;
+  const value = await fold();
+  kept.set(userId, { signature, value });
+  return value;
+};
+
+const keptDayHeads = new Map<string, Folded<DayHeads>>();
+const keptRejectedCounts = new Map<string, Folded<RejectedCounts>>();
+
+const foldDayHeads = async (db: Queryable, userId: string): Promise<DayHeads> => {
   // The runs of one date in the order they started, which is the order foldDay() needs.
   const { rows } = await db.query(
     `select ${RUN_HEAD_COLUMNS} ${GOOD_RUNS} order by r.day desc, r.started_at, r.id`,
@@ -212,6 +251,14 @@ export const loadDayHeads = async (db: Queryable, userId: string): Promise<DayHe
     ),
   };
 };
+
+/**
+ * Every day of one person, newest first, folded from the runs of that day that ended well, without the roles it
+ * filtered out: what the pages that list roles and count days need. A day whose runs or boards are not in the expected
+ * shape is named in dayProblems instead, and so is a day read without the matches that are not.
+ */
+export const loadDayHeads = (db: Queryable, userId: string): Promise<DayHeads> =>
+  foldedOnce(keptDayHeads, db, userId, () => foldDayHeads(db, userId));
 
 /** One day with everything it reported, or why it could not be read; null when no run of that date ended well. */
 export const loadDay = async (
@@ -257,15 +304,7 @@ const rejectedCountSchema = z.object({
   count: z.number().int(),
 });
 
-/**
- * How many roles each board filtered out on each day of the runs that ended well. A role counts once per day for
- * each reason, as foldDay() keeps it: the distinct board, title, company and reason. A role dropped by the title rule
- * is not counted: it never was a candidate, and the chart would show little else. An entry without a board is left out.
- */
-export const countRejectedByDayAndBoard = async (
-  db: Queryable,
-  userId: string,
-): Promise<RejectedCounts> => {
+const countRejected = async (db: Queryable, userId: string): Promise<RejectedCounts> => {
   const { rows } = await db.query(
     `select r.day, x.entry ->> 'source' as board,
        count(distinct (x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason')) as count
@@ -283,6 +322,17 @@ export const countRejectedByDayAndBoard = async (
     ]),
   );
 };
+
+/**
+ * How many roles each board filtered out on each day of the runs that ended well. A role counts once per day for
+ * each reason, as foldDay() keeps it: the distinct board, title, company and reason. A role dropped by the title rule
+ * is not counted: it never was a candidate, and the chart would show little else. An entry without a board is left out.
+ */
+export const countRejectedByDayAndBoard = (
+  db: Queryable,
+  userId: string,
+): Promise<RejectedCounts> =>
+  foldedOnce(keptRejectedCounts, db, userId, () => countRejected(db, userId));
 
 /** What ILIKE reads as a wildcard or an escape. */
 const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;
