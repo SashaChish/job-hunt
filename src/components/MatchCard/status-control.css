@@ -15,3 +15,8 @@
   color: var(--critical);
   font-size: 12px;
 }
+
+/* The message stays in the page while it is empty, so a screen reader announces it when it appears. */
+.status-control-message:empty {
+  margin-top: -8px;
+}

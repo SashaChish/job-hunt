@@ -15,3 +15,9 @@
 .search-filters input {
   min-width: 200px;
 }
+
+.search-board-message {
+  display: block;
+  color: var(--critical);
+  font-size: 12px;
+}

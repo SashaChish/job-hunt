@@ -35,7 +35,7 @@ const { title, company, notes, posted_on: postedOn } = match;
   </div>
   <div>
     <JobLinkList links={match.links} />
-    <StatusControl client:load roleKey={roleKey} application={application} />
+    <StatusControl client:load roleKey={roleKey} roleTitle={title} application={application} />
   </div>
 </article>
 

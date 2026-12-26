@@ -43,6 +43,14 @@ describe('isWaitingTooLong', () => {
   });
 });
 
+describe('a note kept without a status', () => {
+  it('is never flagged', () => {
+    expect(
+      isWaitingTooLong({ status: null, note: 'call on Friday', updated: DAYS_AGO(20) }, NOW),
+    ).toBe(false);
+  });
+});
+
 describe('formatTimeInStatus', () => {
   it('names the status and how long it has been set', () => {
     expect(

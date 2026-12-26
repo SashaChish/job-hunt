@@ -20,8 +20,7 @@ interface SearchBoardProps {
 export const SearchBoard = ({ roles, initialApplications }: SearchBoardProps) => {
   const [filters, setFilters] = useState<RowFilters>(INITIAL_FILTERS);
   const [sort, setSort] = useState<Sort>(INITIAL_SORT);
-  const { applications, savingKey, errorMessage, changeStatus } =
-    useApplications(initialApplications);
+  const { applications, savingKeys, errors, changeStatus } = useApplications(initialApplications);
   const visibleRoles = sortRoles(filterRoles(roles, filters, applications), sort);
   const { found: dropped, errorMessage: searchErrorMessage } = useDroppedSearch(filters.query);
 
@@ -34,7 +33,6 @@ export const SearchBoard = ({ roles, initialApplications }: SearchBoardProps) =>
     <>
       <section className="card">
         <SearchFilters filters={filters} rows={roles} onChange={handleFilterChange} />
-        {errorMessage !== '' && <ErrorNotice text={errorMessage} />}
         <p className="section-note">
           {visibleRoles.length} of {roles.length} listed roles. Typing two or more letters also
           searches the filtered-out roles.
@@ -44,7 +42,8 @@ export const SearchBoard = ({ roles, initialApplications }: SearchBoardProps) =>
           rows={visibleRoles}
           sort={sort}
           applications={applications}
-          savingKey={savingKey}
+          savingKeys={savingKeys}
+          errors={errors}
           onSort={setSort}
           onStatusChange={handleStatusChange}
         />

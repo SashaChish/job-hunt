@@ -30,7 +30,12 @@ describe('statusChangeSchema', () => {
 
   it('refuses a status outside the list', () => {
     expect(statusChangeSchema.safeParse({ ...validChange, status: 'hired' }).success).toBe(false);
-    expect(statusChangeSchema.safeParse({ ...validChange, status: undefined }).success).toBe(false);
+  });
+
+  it('accepts a change of the status alone or of the note alone, and refuses one of neither', () => {
+    expect(statusChangeSchema.safeParse({ key: validChange.key, status: null }).success).toBe(true);
+    expect(statusChangeSchema.safeParse({ key: validChange.key, note: '' }).success).toBe(true);
+    expect(statusChangeSchema.safeParse({ key: validChange.key }).success).toBe(false);
   });
 
   it('refuses a key with characters roleKey() cannot produce', () => {
@@ -60,5 +65,15 @@ describe('applicationSchema', () => {
     });
 
     expect(parsed.since).toBeUndefined();
+  });
+
+  it('reads a note kept without a status', () => {
+    expect(
+      applicationSchema.parse({
+        status: null,
+        note: 'call on Friday',
+        updated: '2026-12-10T10:00:00.000Z',
+      }).status,
+    ).toBeNull();
   });
 });

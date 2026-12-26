@@ -35,7 +35,7 @@ A screen takes the pool from appDatabase() and the person from currentUserId() a
 | `matches`, `rejections` | the roles a run listed and filtered out, each one JSON entry; a filtered-out role names the rule that dropped it. `matches.role_key` is a column PostgreSQL computes from the entry |
 | `postings` | the postings already judged, with the verdict, the reason and `judged_at`, the time it was last judged |
 | `reported_roles` | the roles reported before, and the day each was reported on |
-| `applications` | the status and the note of each role |
+| `applications` | the status and the note of each role; a role whose status was cleared keeps its note with no status |
 
 Every table that belongs to a person is keyed by `user_id`; until accounts exist, `currentUserId()` in src/server/db/users/ gives the one person.
 
@@ -66,7 +66,7 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 
 | Method and path | Body | Answers | Refuses |
 |---|---|---|---|
-| POST /api/status | key, status (null clears it) and an optional note | the stored entry, or null | 400 for a body over 2000 characters, a key with unexpected characters, a status outside the list, or a role that is not in the history |
+| POST /api/status | key, and a status (null clears it), a note, or both; what is left out stays as it is | the stored entry, or null when the role has neither a status nor a note | 400 for a body over 2000 characters, a key with unexpected characters, a status outside the list, or a role that is not in the history |
 | POST /api/settings | section, the id of the boards' switch, of a board or of a general section, and values | the stored values | 400 for a body over 20,000 characters, an unknown section, and values outside the schema, with the first problem as the message |
 | POST /api/run | none that is read | the run status | 409 while a run is active; 500 with the reason when the script ended at once or the dashboard has no crawl token |
 | GET /api/run-status | none | the latest crawls and the state of the newest one | nothing; it changes nothing |

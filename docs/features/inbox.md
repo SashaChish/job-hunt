@@ -5,6 +5,7 @@ Every listed role that has no status yet, newest first, with a warning when the 
 ## Decisions
 
 - A role leaves the inbox only when it gets a status. There is no "seen" state: an unread role stays until it is judged.
+- A note typed on an Inbox card sets no status, and a role whose status is cleared comes back here with its note.
 
 ## Traps
 

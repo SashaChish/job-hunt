@@ -36,3 +36,9 @@
 .applications-note-cell {
   min-width: 180px;
 }
+
+.applications-row-message {
+  display: block;
+  color: var(--critical);
+  font-size: 12px;
+}

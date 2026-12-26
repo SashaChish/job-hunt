@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSuccessful, postJson } from '@/core/requests/request';
+import { isSuccessful, postJson, readMessage } from '@/core/requests/request';
 import { ROUTES } from '@/core/constants/routes';
 import {
   applicationSchema,
@@ -7,18 +7,27 @@ import {
   type StatusChange,
 } from '@/core/schemas/applicationSchema';
 
-const SAVE_ERROR_MESSAGE = 'The status was not saved. Try again.';
+const NOT_SAVED_MESSAGE = 'The status was not saved. Try again.';
 
-/** Sends one status change and returns what the server stored; null when the entry was removed. */
-export const saveStatus = async (change: StatusChange): Promise<Application | null> => {
-  const response = await postJson(ROUTES.saveStatus, change, SAVE_ERROR_MESSAGE);
+/**
+ * How a change ended: saved, with what the server stored (null when the role has no entry left); refused, with why;
+ * or saved, though the answer could not be read.
+ */
+export type SaveStatusResult =
+  | { readonly kind: 'saved'; readonly application: Application | null }
+  | { readonly kind: 'refused'; readonly message: string }
+  | { readonly kind: 'unreadable' };
+
+/** Sends one status change. Throws an Error that says the status was not saved only when the server cannot be reached. */
+export const saveStatus = async (change: StatusChange): Promise<SaveStatusResult> => {
+  const response = await postJson(ROUTES.saveStatus, change, NOT_SAVED_MESSAGE);
   if (!isSuccessful(response))
-    throw new Error(
-      response.status === 400 ? 'The server refused this change.' : SAVE_ERROR_MESSAGE,
-    );
+    return {
+      kind: 'refused',
+      message:
+        response.status === 400 ? (readMessage(response) ?? NOT_SAVED_MESSAGE) : NOT_SAVED_MESSAGE,
+    };
 
-  const result = z.nullable(applicationSchema).safeParse(response.data);
-  if (!result.success)
-    throw new Error('The status was saved, but the server answer could not be read.');
-  return result.data;
+  const stored = z.nullable(applicationSchema).safeParse(response.data);
+  return stored.success ? { kind: 'saved', application: stored.data } : { kind: 'unreadable' };
 };

@@ -1,4 +1,4 @@
-import type { Application } from '@/core/schemas/applicationSchema';
+import type { StatusEntry } from '@/core/domain/followUp';
 import type { Day, Match } from '@/core/schemas/daySchema';
 import type { RunRecord } from '@/core/schemas/runSchema';
 
@@ -44,7 +44,7 @@ export const makeDay = (overrides: Partial<Day> = {}): Day => ({
   ...overrides,
 });
 
-export const makeApplication = (overrides: Partial<Application> = {}): Application => ({
+export const makeApplication = (overrides: Partial<StatusEntry> = {}): StatusEntry => ({
   status: 'applied',
   note: '',
   since: '2026-12-10T10:00:00.000Z',

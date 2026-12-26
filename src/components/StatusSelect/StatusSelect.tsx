@@ -11,11 +11,12 @@ interface StatusSelectProps {
   /** The accessible name of the select. */
   label: string;
   status: Status | null;
-  isDisabled: boolean;
+  /** True while a change is being saved. The select stays enabled, so it keeps the focus. */
+  isSaving: boolean;
   onStatusChange: (status: Status | null) => void;
 }
 
-export const StatusSelect = ({ label, status, isDisabled, onStatusChange }: StatusSelectProps) => {
+export const StatusSelect = ({ label, status, isSaving, onStatusChange }: StatusSelectProps) => {
   const handleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const { value } = event.target;
     onStatusChange(isStatus(value) ? value : null);
@@ -25,8 +26,8 @@ export const StatusSelect = ({ label, status, isDisabled, onStatusChange }: Stat
     <select
       className="select"
       aria-label={label}
+      aria-busy={isSaving}
       value={status ?? NO_STATUS}
-      disabled={isDisabled}
       onChange={handleChange}
     >
       <option value={NO_STATUS}>Not set</option>

@@ -1,32 +1,25 @@
-import { useState } from 'react';
 import type { Status } from '@/core/constants/applicationStatuses';
-import { MAX_NOTE_LENGTH } from '@/core/constants/limits';
 import { ROUTES } from '@/core/constants/routes';
-import { formatTimeInStatus, isWaitingTooLong } from '@/core/domain/followUp';
+import { formatTimeInStatus, isWaitingTooLong, type StatusEntry } from '@/core/domain/followUp';
 import type { ApplicationsEditor } from '@/core/hooks/useApplications';
-import type { Application } from '@/core/schemas/applicationSchema';
 import { formatDayDate } from '@/core/utils/formatDate';
 import type { ApplicationItem } from '@/features/applications/types';
 import { JobLinkList } from '@/components/JobLinks/JobLinkList';
+import { NoteField } from '@/components/NoteField/NoteField';
 import { StatusSelect } from '@/components/StatusSelect/StatusSelect';
 
 interface ApplicationRowProps {
   item: ApplicationItem;
-  application: Application;
+  application: StatusEntry;
   editor: ApplicationsEditor;
 }
 
 export const ApplicationRow = ({ item, application, editor }: ApplicationRowProps) => {
-  const [noteDraft, setNoteDraft] = useState(application.note);
   const shouldFollowUp = isWaitingTooLong(application);
+  const errorMessage = editor.errors[item.key] ?? '';
 
   const handleStatusChange = (status: Status | null): void => {
     void editor.changeStatus(item.key, status);
-  };
-
-  const handleNoteBlur = async (): Promise<void> => {
-    const isSaved = await editor.changeNote(item.key, noteDraft);
-    if (!isSaved) setNoteDraft(editor.applications[item.key]?.note ?? '');
   };
 
   return (
@@ -66,21 +59,20 @@ export const ApplicationRow = ({ item, application, editor }: ApplicationRowProp
       </td>
       <td>
         <StatusSelect
-          label="Status"
+          label={`Status of ${item.title}`}
           status={application.status}
-          isDisabled={editor.savingKey === item.key}
+          isSaving={editor.savingKeys.has(item.key)}
           onStatusChange={handleStatusChange}
         />
+        <span className="applications-row-message" role="status">
+          {errorMessage}
+        </span>
       </td>
       <td className="applications-note-cell">
-        <input
-          className="text-input"
-          aria-label={`Note on ${item.title}`}
-          placeholder="Note"
-          value={noteDraft}
-          maxLength={MAX_NOTE_LENGTH}
-          onChange={(event) => setNoteDraft(event.target.value)}
-          onBlur={() => void handleNoteBlur()}
+        <NoteField
+          label={`Note on ${item.title}`}
+          value={application.note}
+          onSave={(note) => editor.changeNote(item.key, note)}
         />
       </td>
     </tr>

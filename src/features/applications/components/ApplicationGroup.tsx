@@ -1,3 +1,4 @@
+import { hasStatus } from '@/core/domain/followUp';
 import type { ApplicationsEditor } from '@/core/hooks/useApplications';
 import { ApplicationRow } from './ApplicationRow';
 import type { ApplicationItem } from '@/features/applications/types';
@@ -24,7 +25,7 @@ export const ApplicationGroup = ({ items, editor }: ApplicationGroupProps) => (
         {items.map((item) => {
           const application = editor.applications[item.key];
           return (
-            application !== undefined && (
+            hasStatus(application) && (
               <ApplicationRow
                 key={item.key}
                 item={item}

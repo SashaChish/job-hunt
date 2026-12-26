@@ -1,4 +1,3 @@
-import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { FOLLOW_UP_AFTER_DAYS } from '@/core/constants/followUp';
 import { isWaitingTooLong } from '@/core/domain/followUp';
 import { useApplications } from '@/core/hooks/useApplications';
@@ -24,7 +23,7 @@ interface ApplicationsBoardProps {
 
 export const ApplicationsBoard = ({ items, initialApplications }: ApplicationsBoardProps) => {
   const editor = useApplications(initialApplications);
-  const { applications, errorMessage } = editor;
+  const { applications } = editor;
   const { open, closed } = splitByState(items, applications);
   const groups = [...open, ...closed];
   const waitingCount = Object.values(applications).filter((application) =>
@@ -33,7 +32,6 @@ export const ApplicationsBoard = ({ items, initialApplications }: ApplicationsBo
 
   return (
     <div className="applications-board">
-      {errorMessage !== '' && <ErrorNotice text={errorMessage} />}
       {waitingCount > 0 && (
         <p className="notice" role="status">
           {waitingCount} {waitingCount === 1 ? 'role has' : 'roles have'} been waiting{' '}

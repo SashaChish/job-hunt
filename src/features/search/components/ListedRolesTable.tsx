@@ -13,7 +13,9 @@ interface ListedRolesTableProps {
   rows: readonly ListedRoleRow[];
   sort: Sort;
   applications: Applications;
-  savingKey: string | null;
+  savingKeys: ReadonlySet<string>;
+  /** Why the last status change of a role was not saved, by role key. */
+  errors: Readonly<Record<string, string>>;
   onSort: (sort: Sort) => void;
   onStatusChange: (key: string, status: Status | null) => void;
 }
@@ -22,7 +24,8 @@ export const ListedRolesTable = ({
   rows,
   sort,
   applications,
-  savingKey,
+  savingKeys,
+  errors,
   onSort,
   onStatusChange,
 }: ListedRolesTableProps) => {
@@ -63,11 +66,14 @@ export const ListedRolesTable = ({
               </td>
               <td>
                 <StatusSelect
-                  label="Status"
+                  label={`Status of ${row.title}`}
                   status={applications[row.key]?.status ?? null}
-                  isDisabled={savingKey === row.key}
+                  isSaving={savingKeys.has(row.key)}
                   onStatusChange={(status) => onStatusChange(row.key, status)}
                 />
+                <span className="search-board-message" role="status">
+                  {errors[row.key] ?? ''}
+                </span>
               </td>
               <td>
                 <JobLinkList links={row.links} />

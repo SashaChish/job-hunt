@@ -12,9 +12,12 @@ import {
 import { describeProblem } from '@/core/utils/errors';
 import { inTransaction, type Queryable } from '@/server/db/database';
 
-/** A status as a row holds it: the times are Dates, and since is null on an entry written before statuses were dated. */
+/**
+ * A status as a row holds it: the times are Dates. The status is null on a role that keeps only its note, and since is
+ * null then and on an entry written before statuses were dated.
+ */
 const applicationRowSchema = z.object({
-  status: z.enum(STATUSES),
+  status: z.enum(STATUSES).nullable(),
   note: z.string(),
   since: z.date().nullable(),
   updated: z.date(),
@@ -73,15 +76,16 @@ const storedApplication = async (
   key: string,
 ): Promise<Application | undefined> => {
   const { rows } = await client.query(
-    'select status, note, since, updated from applications where user_id = $1 and role_key = $2 for update',
+    'select status, note, since, updated from applications where user_id = $1 and role_key = $2',
     [userId, key],
   );
   return rows.length === 0 ? undefined : toApplication(applicationRowSchema.parse(rows[0]));
 };
 
 /**
- * Saves one role's status and note. A cleared status with an empty note removes the entry. The change is one
- * transaction on a locked row, so that two changes to one role both arrive.
+ * Saves one role's status, its note, or both; what the change leaves out stays as it is. A role with neither a status
+ * nor a note has no entry. The change is one transaction under a lock of the role's key, taken before the row is read,
+ * so that two changes to one role both arrive, the first change of a role included, when there is no row to lock yet.
  */
 export const setApplication = async (
   pool: Pool,
@@ -89,31 +93,34 @@ export const setApplication = async (
   { key, status, note }: StatusChange,
 ): Promise<Application | null> =>
   inTransaction(pool, async (client) => {
+    await client.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [
+      `applications|${userId}|${key}`,
+    ]);
     const current = await storedApplication(client, userId, key);
     const role = [userId, key];
-    const hasNote = note === undefined ? (current?.note ?? '') !== '' : truncateNote(note) !== '';
-    if (status === null && !hasNote) {
+    const nextStatus = status === undefined ? (current?.status ?? null) : status;
+    const nextNote = note === undefined ? (current?.note ?? '') : truncateNote(note);
+    if (nextStatus === null && nextNote === '') {
       await client.query('delete from applications where user_id = $1 and role_key = $2', role);
       return null;
     }
     const now = new Date().toISOString();
-    const statusChanged = status !== null && status !== current?.status;
+    const since =
+      nextStatus === null
+        ? undefined
+        : current !== undefined && current.status === nextStatus
+          ? statusSince(current)
+          : now;
     const application: Application = {
-      status: status ?? current?.status ?? 'saved',
-      note: note === undefined ? (current?.note ?? '') : truncateNote(note),
-      since: statusChanged || !current ? now : statusSince(current),
+      status: nextStatus,
+      note: nextNote,
+      ...(since === undefined ? {} : { since }),
       updated: now,
     };
     await client.query(
       `insert into applications (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, $5, $6)
        on conflict (user_id, role_key) do update set status = excluded.status, note = excluded.note, since = excluded.since, updated = excluded.updated`,
-      [
-        ...role,
-        application.status,
-        application.note,
-        application.since ?? null,
-        application.updated,
-      ],
+      [...role, application.status, application.note, since ?? null, application.updated],
     );
     return application;
   });
