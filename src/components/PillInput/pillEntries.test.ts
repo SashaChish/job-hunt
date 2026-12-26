@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { duplicateNote, joinEntries, mergeEntries, splitEntries } from './pillEntries';
+import {
+  duplicateNote,
+  joinEntries,
+  mergeEntries,
+  refusedEntriesNote,
+  replaceEntry,
+  splitEntries,
+} from './pillEntries';
 
 describe('pill entries', () => {
   it('splits a text at line breaks, commas and semicolons, trims the pieces and drops the empty ones', () => {
@@ -20,12 +27,12 @@ describe('pill entries', () => {
         { typed: 'react', existing: 'react' },
         { typed: 'redux', existing: 'redux' },
       ],
-      isTooLong: false,
+      tooLong: [],
     });
     expect(mergeEntries(['react'], '  ')).toEqual({
       entries: [],
       duplicates: [],
-      isTooLong: false,
+      tooLong: [],
     });
   });
 
@@ -36,7 +43,7 @@ describe('pill entries', () => {
         { typed: 'Front-end', existing: 'frontend' },
         { typed: 'FULLSTACK', existing: 'full stack' },
       ],
-      isTooLong: false,
+      tooLong: [],
     });
   });
 
@@ -56,21 +63,51 @@ describe('pill entries', () => {
     expect(duplicateNote([])).toBe('');
   });
 
-  it('adds nothing when an entry is too long, so the text stays to be corrected', () => {
-    expect(mergeEntries(['react'], 'redux, ' + 'x'.repeat(101), 100)).toEqual({
-      entries: [],
+  it('keeps the valid entries of a text and names the ones that are too long', () => {
+    const long = 'x'.repeat(101);
+    expect(mergeEntries(['react'], `redux, ${long}, vue`, 100)).toEqual({
+      entries: ['redux', 'vue'],
       duplicates: [],
-      isTooLong: true,
+      tooLong: [long],
     });
-    expect(mergeEntries(['react'], 'redux, ' + 'x'.repeat(100), 100)).toEqual({
-      entries: ['redux', 'x'.repeat(100)],
-      duplicates: [],
-      isTooLong: false,
-    });
+    expect(mergeEntries(['react'], 'redux, ' + 'x'.repeat(100), 100).tooLong).toEqual([]);
   });
 
   it('takes an entry of any length when there is no maximum', () => {
-    expect(mergeEntries([], 'x'.repeat(101)).isTooLong).toBe(false);
+    expect(mergeEntries([], 'x'.repeat(101)).tooLong).toEqual([]);
+  });
+
+  it('splits an edited entry at commas into entries in its place', () => {
+    expect(replaceEntry(['a', 'b', 'c'], 1, 'b1, b2').entries).toEqual(['a', 'b1', 'b2', 'c']);
+    expect(replaceEntry(['a', 'b', 'c'], 1, 'B').entries).toEqual(['a', 'B', 'c']);
+  });
+
+  it('removes an entry edited to nothing', () => {
+    expect(replaceEntry(['a', 'b', 'c'], 1, '  ').entries).toEqual(['a', 'c']);
+  });
+
+  it('leaves an entry as it was when its edit holds nothing new or is too long', () => {
+    expect(replaceEntry(['a', 'b'], 1, 'a')).toEqual({
+      entries: ['a', 'b'],
+      duplicates: [{ typed: 'a', existing: 'a' }],
+      tooLong: [],
+    });
+    expect(replaceEntry(['a', 'b'], 1, 'xxx', 2)).toEqual({
+      entries: ['a', 'b'],
+      duplicates: [],
+      tooLong: ['xxx'],
+    });
+  });
+
+  it('names the entries that were refused, a long one by its start', () => {
+    const long = 'x'.repeat(30);
+    expect(refusedEntriesNote([], [long], 25)).toBe(
+      `${'x'.repeat(24)}… has more than 25 characters, so it was not added.`,
+    );
+    expect(refusedEntriesNote([{ typed: 'a', existing: 'a' }], ['bbb', 'ccc'], 2)).toBe(
+      'a is already in the list. bbb and ccc have more than 2 characters, so they were not added.',
+    );
+    expect(refusedEntriesNote([], [], 2)).toBe('');
   });
 
   it('names one, two or more entries in a sentence', () => {

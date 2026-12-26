@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { wordKey } from '@/core/utils/wordKey';
-import { duplicateNote, mergeEntries } from './pillEntries';
+import { mergeEntries, refusedEntriesNote, replaceEntry } from './pillEntries';
 import { Pill, type PillEditResult } from './Pill';
 import './pill-input.css';
 
@@ -19,14 +19,34 @@ interface PillInputProps {
   label: string;
   values: readonly string[];
   isDisabled: boolean;
-  /** The most characters an entry may have. A longer one is refused with a note and stays in the add field. */
+  /** The most characters an entry may have. A longer one is refused with a note and stays in the add field; the others of the same text are added. */
   maxLength?: number;
   /** Entries offered to pick, shown as chips under the field. A click adds one; those in the list already are not offered. */
   offered?: OfferedEntries;
   onChange: (values: string[]) => void;
+  /** Called when text typed in the add field, not yet an entry, appears or goes, so the form can count it as a change. */
+  onPendingChange?: (hasPending: boolean) => void;
 }
 
 const toRow = (text: string): PillRow => ({ id: crypto.randomUUID(), text });
+
+/** The rows for an edited list: the rows that stay keep their id, so a pill is not built again; the new ones get an id. */
+const rebuiltRows = (
+  rows: readonly PillRow[],
+  editedId: string,
+  entries: readonly string[],
+): PillRow[] => {
+  const editedIndex = rows.findIndex(({ id }) => id === editedId);
+  const afterCount = rows.length - editedIndex - 1;
+  const insertedCount = entries.length - editedIndex - afterCount;
+  return [
+    ...rows.slice(0, editedIndex),
+    ...entries
+      .slice(editedIndex, editedIndex + insertedCount)
+      .map((text, position) => (position === 0 ? { id: editedId, text } : toRow(text))),
+    ...rows.slice(editedIndex + 1),
+  ];
+};
 
 const isSpelledLike = (first: string, second: string): boolean =>
   wordKey(first) === wordKey(second);
@@ -44,6 +64,7 @@ export const PillInput = ({
   maxLength,
   offered,
   onChange,
+  onPendingChange,
 }: PillInputProps) => {
   const labelId = useId();
   const addInputRef = useRef<HTMLInputElement>(null);
@@ -97,26 +118,29 @@ export const PillInput = ({
   };
 
   const handleEditEnd = (row: PillRow, { text, isByKey }: PillEditResult): void => {
-    const trimmed = text?.trim() ?? '';
-    const isEmpty = text !== null && trimmed === '';
-    const existing =
-      text !== null && trimmed !== ''
-        ? rows.find((current) => current.id !== row.id && isSpelledLike(current.text, trimmed))
-        : undefined;
+    const index = rows.findIndex(({ id }) => id === row.id);
+    const replaced =
+      text === null
+        ? null
+        : replaceEntry(
+            rows.map((current) => current.text),
+            index,
+            text,
+            maxLength,
+          );
+    const isRemoved = text !== null && text.trim() === '';
     // The field makes room for the button again, or the whole pill goes, so the focus needs a place before that.
-    if (isByKey && isEmpty) focusAfterRow(row.id);
+    if (isByKey && isRemoved) focusAfterRow(row.id);
     else if (isByKey) focusAfterEdit.current = row.id;
     setEditingId(null);
-    if (text === null) return;
-    if (existing !== undefined) {
-      setNote(duplicateNote([{ typed: trimmed, existing: existing.text }]));
-      return;
-    }
-    setNote(null);
-    const nextRows = isEmpty
-      ? rows.filter(({ id }) => id !== row.id)
-      : rows.map((current) => (current.id === row.id ? { ...current, text: trimmed } : current));
-    commit(nextRows);
+    if (replaced === null) return;
+    const { duplicates, tooLong } = replaced;
+    setNote(
+      duplicates.length === 0 && tooLong.length === 0
+        ? null
+        : refusedEntriesNote(duplicates, tooLong, maxLength),
+    );
+    commit(rebuiltRows(rows, row.id, replaced.entries));
   };
 
   const handlePillKeyDown = (event: KeyboardEvent<HTMLButtonElement>, row: PillRow): void => {
@@ -132,23 +156,28 @@ export const PillInput = ({
     if (neighbour !== undefined) labelButtons.current.get(neighbour.id)?.focus();
   };
 
+  const changeNewText = (text: string): void => {
+    setNewText(text);
+    onPendingChange?.(text.trim() !== '');
+  };
+
   const addFromText = (text: string): void => {
-    const merged = mergeEntries(
+    const { entries, duplicates, tooLong } = mergeEntries(
       rows.map(({ text: entry }) => entry),
       text,
       maxLength,
     );
-    if (merged.isTooLong) {
-      setNote(`An entry has at most ${maxLength} characters.`);
-      return;
-    }
-    setNote(merged.duplicates.length === 0 ? null : duplicateNote(merged.duplicates));
-    setNewText('');
-    if (merged.entries.length > 0) commit([...rows, ...merged.entries.map(toRow)]);
+    setNote(
+      duplicates.length === 0 && tooLong.length === 0
+        ? null
+        : refusedEntriesNote(duplicates, tooLong, maxLength),
+    );
+    changeNewText(tooLong.join(', '));
+    if (entries.length > 0) commit([...rows, ...entries.map(toRow)]);
   };
 
   const handleNewTextChange = (text: string): void => {
-    setNewText(text);
+    changeNewText(text);
     setNote(null);
   };
 

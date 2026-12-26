@@ -44,6 +44,7 @@ export const BoardsPanel = ({
     switchBoard,
   } = useBoardSwitches(disabledBoards);
   const [settings, setSettings] = useState(settingsByBoard);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   const rows = BOARDS.map((board): BoardRow => {
     const isOn = isBoardOn(board.name, switchedOff);
@@ -89,6 +90,7 @@ export const BoardsPanel = ({
           openKey={open?.board.key ?? null}
           isItemAddress={boardKey !== null}
           isDisabled={areSwitchesDisabled}
+          unsavedKey={hasUnsavedChanges ? (open?.board.key ?? null) : null}
           onSwitch={handleSwitch}
         />
       </div>
@@ -110,6 +112,7 @@ export const BoardsPanel = ({
             offered={{ label: 'From the Role section', entries: searchWords }}
             footer={<BoardFacts board={open.board} />}
             onSaved={handleSaved}
+            onUnsavedChange={setHasUnsavedChanges}
           />
         )}
       </div>

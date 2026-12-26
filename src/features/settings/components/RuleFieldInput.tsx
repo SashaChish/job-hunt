@@ -21,6 +21,8 @@ interface RuleFieldInputProps {
   /** For words to search a board for: the entries offered to pick. */
   offered?: OfferedEntries;
   onChange: (value: unknown) => void;
+  /** Called when text typed in an add field, not yet an entry, appears or goes. */
+  onPendingChange: (hasPending: boolean) => void;
 }
 
 const toNamedEntries = (value: unknown): NamedEntry[] =>
@@ -39,6 +41,7 @@ export const RuleFieldInput = ({
   isDisabled,
   offered,
   onChange,
+  onPendingChange,
 }: RuleFieldInputProps) => {
   switch (field.kind) {
     case 'stringList':
@@ -51,6 +54,7 @@ export const RuleFieldInput = ({
           maxLength={MAX_RULE_ENTRY_LENGTH}
           offered={field.kind === 'searchWords' ? offered : undefined}
           onChange={onChange}
+          onPendingChange={onPendingChange}
         />
       );
     case 'text':
@@ -103,6 +107,7 @@ export const RuleFieldInput = ({
           onChange={(entries) =>
             onChange(Object.fromEntries(entries.map(({ key, name }) => [key, name])))
           }
+          onPendingChange={onPendingChange}
         />
       );
     default: {

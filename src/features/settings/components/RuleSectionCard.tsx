@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type SubmitEvent } from 'react';
+import { useEffect, useState, type ReactNode, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
@@ -9,6 +9,7 @@ import { ruleSectionOf } from '@/core/schemas/boards';
 import type { SectionValues } from '@/core/schemas/ruleSections';
 import { useAppStore } from '@/core/state';
 import { describeError, describeIssue } from '@/core/utils/errors';
+import { pendingFieldsMessage, withPendingField } from '@/features/settings/utils/pendingFields';
 import { useUnsavedChangesGuard } from '@/features/settings/hooks/useUnsavedChangesGuard';
 import { RoleStarter } from './RoleStarter';
 import { RuleFieldInput } from './RuleFieldInput';
@@ -27,6 +28,8 @@ interface RuleSectionCardProps {
   footer?: ReactNode;
   /** Called with the values the server stored, for what shows them beside the form. */
   onSaved?: (values: SectionValues) => void;
+  /** Called when the form gains or loses changes that are not saved, for what must not drop them, as the switch of the board. */
+  onUnsavedChange?: (hasUnsavedChanges: boolean) => void;
 }
 
 /** Edits one section of the script's settings and saves it as a whole. A section with no field shows its lines only. */
@@ -37,19 +40,26 @@ export const RuleSectionCard = ({
   offered,
   footer,
   onSaved,
+  onUnsavedChange,
 }: RuleSectionCardProps) => {
   const [saved, setSaved] = useState<SectionValues>(initialValues);
   const [draft, setDraft] = useState<SectionValues>(initialValues);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [formVersion, setFormVersion] = useState(0);
+  const [pendingFields, setPendingFields] = useState<ReadonlySet<string>>(new Set());
   const showNotice = useAppStore((state) => state.showNotice);
   const dismissNotice = useAppStore((state) => state.dismissNotice);
 
-  const isChanged = JSON.stringify(draft) !== JSON.stringify(saved);
+  const isChanged = JSON.stringify(draft) !== JSON.stringify(saved) || pendingFields.size > 0;
   const canSave = isChanged && !isSaving;
 
   useUnsavedChangesGuard(isChanged);
+
+  useEffect(() => {
+    onUnsavedChange?.(isChanged);
+    return () => onUnsavedChange?.(false);
+  }, [isChanged, onUnsavedChange]);
 
   const section = ruleSectionOf(sectionId);
   if (section === undefined) throw new Error(`There is no settings section ${sectionId}.`);
@@ -65,6 +75,12 @@ export const RuleSectionCard = ({
     dismissNotice();
   };
 
+  // The add fields are built empty again with the form, so nothing they held is pending any more.
+  const rebuildForm = (): void => {
+    setFormVersion((version) => version + 1);
+    setPendingFields(new Set());
+  };
+
   // A preset fills the lists it names in the draft; the stored values are not touched until Save. The form is built
   // again, because the lists that keep rows of their own (pills) read their values only when they are built.
   const handleStart = (preset: RolePreset): void => {
@@ -76,9 +92,17 @@ export const RuleSectionCard = ({
       [starter.skillsCore]: [...preset.skillsCore],
       [starter.skillsOther]: [...preset.skillsOther],
     }));
-    setFormVersion((version) => version + 1);
+    rebuildForm();
     setErrorMessage('');
     dismissNotice();
+  };
+
+  const handlePendingChange = (fieldId: string, hasPending: boolean): void => {
+    setPendingFields((current) => withPendingField(current, fieldId, hasPending));
+    if (hasPending) {
+      setErrorMessage('');
+      dismissNotice();
+    }
   };
 
   const handleSave = async (values: SectionValues): Promise<void> => {
@@ -88,7 +112,7 @@ export const RuleSectionCard = ({
       const stored = await saveRuleSection({ section: section.id, values });
       setSaved(stored);
       setDraft(stored);
-      setFormVersion((version) => version + 1);
+      rebuildForm();
       onSaved?.(stored);
       showNotice({
         kind: 'success',
@@ -105,6 +129,13 @@ export const RuleSectionCard = ({
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
     if (!canSave) return;
+    if (pendingFields.size > 0) {
+      const labels = section.fields
+        .filter(({ id }) => pendingFields.has(id))
+        .map(({ label }) => label);
+      setErrorMessage(pendingFieldsMessage(labels));
+      return;
+    }
     const parsed = section.valuesSchema.safeParse(draft);
     if (!parsed.success) {
       setErrorMessage(describeIssue(parsed.error));
@@ -117,7 +148,7 @@ export const RuleSectionCard = ({
     setDraft(saved);
     setErrorMessage('');
     dismissNotice();
-    setFormVersion((version) => version + 1);
+    rebuildForm();
   };
 
   return (
@@ -156,6 +187,7 @@ export const RuleSectionCard = ({
                   isDisabled={isSaving}
                   offered={offered}
                   onChange={(value) => handleFieldChange(field.id, value)}
+                  onPendingChange={(hasPending) => handlePendingChange(field.id, hasPending)}
                 />
               ))}
             </div>

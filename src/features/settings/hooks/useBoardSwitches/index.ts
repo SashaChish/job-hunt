@@ -3,6 +3,7 @@ import type { BoardName } from '@/core/constants/boards';
 import { saveRuleSection } from '@/core/requests/saveRuleSection';
 import { BOARD_SWITCH_SECTION } from '@/core/schemas/boards';
 import { describeError } from '@/core/utils/errors';
+import { useAppStore } from '@/core/state';
 import { toStringList } from '@/core/utils/fieldValues';
 
 export interface BoardSwitches {
@@ -19,6 +20,7 @@ export const useBoardSwitches = (initialDisabledBoards: readonly string[]): Boar
   const [disabledBoards, setDisabledBoards] = useState<readonly string[]>(initialDisabledBoards);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const dismissNotice = useAppStore((state) => state.dismissNotice);
 
   const switchBoard = async (name: BoardName, isOn: boolean): Promise<void> => {
     const next = isOn
@@ -27,6 +29,7 @@ export const useBoardSwitches = (initialDisabledBoards: readonly string[]): Boar
     setDisabledBoards(next);
     setIsSaving(true);
     setErrorMessage('');
+    dismissNotice();
     try {
       const stored = await saveRuleSection({
         section: BOARD_SWITCH_SECTION.id,

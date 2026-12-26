@@ -11,6 +11,8 @@ interface BoardsListProps {
   /** Whether the address of the page names the open board. Without it the first board is open, as on /settings/boards. */
   isItemAddress: boolean;
   isDisabled: boolean;
+  /** The key of the board whose form holds changes that are not saved. Its switch stays off, since switching it off would drop them. */
+  unsavedKey: string | null;
   onSwitch: (name: BoardName, isOn: boolean) => void;
 }
 
@@ -20,6 +22,7 @@ export const BoardsList = ({
   openKey,
   isItemAddress,
   isDisabled,
+  unsavedKey,
   onSwitch,
 }: BoardsListProps) => {
   const enabledCount = boards.filter(({ isOn }) => isOn).length;
@@ -28,13 +31,14 @@ export const BoardsList = ({
     <ul className="settings-list">
       {boards.map(({ key, name, isOn, summary }) => {
         const isLastOn = isOn && enabledCount === 1;
+        const hasUnsavedChanges = key === unsavedKey;
         return (
           <li key={key} data-off={isOn ? undefined : ''}>
             <span className="settings-list-control">
               <Switch
                 label={`Read ${name}`}
                 isOn={isOn}
-                isDisabled={isDisabled || isLastOn}
+                isDisabled={isDisabled || isLastOn || hasUnsavedChanges}
                 onChange={(next) => onSwitch(name, next)}
               />
             </span>
@@ -45,6 +49,11 @@ export const BoardsList = ({
             >
               <span className="settings-list-title">{name}</span>
               <span className="settings-list-note">{summary}</span>
+              {hasUnsavedChanges && (
+                <span className="settings-list-note">
+                  Save or discard the changes to switch this board off.
+                </span>
+              )}
             </a>
           </li>
         );

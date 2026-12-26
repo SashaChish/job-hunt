@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { Button } from '@/components/Button/Button';
+import { checkNewPair, duplicateNote } from './pairEntries';
 import './pair-input.css';
 
 export interface NamedEntry {
@@ -21,6 +22,8 @@ interface PairInputProps {
   formatKey?: (key: string) => string;
   /** The rows that have a token, in their order. A row without one stays on screen and is not saved. */
   onChange: (entries: NamedEntry[]) => void;
+  /** Called when a token or a name typed in the add row, not yet an entry, appears or goes, so the form can count it as a change. */
+  onPendingChange?: (hasPending: boolean) => void;
 }
 
 const asTyped = (key: string): string => key;
@@ -31,8 +34,6 @@ const toEntries = (rows: readonly EntryRow[]): NamedEntry[] =>
   rows
     .filter(({ key }) => key.trim() !== '')
     .map(({ key, name }) => ({ key: key.trim(), name: name.trim() }));
-
-const duplicateNote = (key: string): string => `${key} is already in the list.`;
 
 /**
  * Edits a list of a token and a name, one row each, as the companies of a career page are kept. The rows are local
@@ -45,6 +46,7 @@ export const PairInput = ({
   isDisabled,
   formatKey = asTyped,
   onChange,
+  onPendingChange,
 }: PairInputProps) => {
   const labelId = useId();
   const [rows, setRows] = useState<EntryRow[]>(() => entries.map(toRow));
@@ -78,19 +80,25 @@ export const PairInput = ({
     commit(rows.filter((row) => row.id !== id));
   };
 
+  const changeNewPair = (typedKey: string, typedName: string): void => {
+    setNewKey(typedKey);
+    setNewName(typedName);
+    onPendingChange?.(typedKey.trim() !== '' || typedName.trim() !== '');
+  };
+
   const handleAdd = (): void => {
-    const key = formatKey(newKey.trim());
-    if (key === '') {
-      setNote('A company needs a token.');
+    const check = checkNewPair(
+      rows.map(({ key }) => key),
+      newKey,
+      newName,
+      formatKey,
+    );
+    if (check.kind === 'refused') {
+      setNote(check.note);
       return;
     }
-    if (rows.some((row) => row.key.trim() === key)) {
-      setNote(duplicateNote(key));
-      return;
-    }
-    commit([...rows, { id: crypto.randomUUID(), key, name: newName.trim() }]);
-    setNewKey('');
-    setNewName('');
+    commit([...rows, { id: crypto.randomUUID(), ...check.pair }]);
+    changeNewPair('', '');
     setNote(null);
   };
 
@@ -145,7 +153,7 @@ export const PairInput = ({
             disabled={isDisabled}
             placeholder="token"
             aria-label={`${label}: new token`}
-            onChange={(event) => setNewKey(event.target.value)}
+            onChange={(event) => changeNewPair(event.target.value, newName)}
             onKeyDown={handleAddKeyDown}
           />
           <input
@@ -154,7 +162,7 @@ export const PairInput = ({
             disabled={isDisabled}
             placeholder="Company name"
             aria-label={`${label}: new company name`}
-            onChange={(event) => setNewName(event.target.value)}
+            onChange={(event) => changeNewPair(newKey, event.target.value)}
             onKeyDown={handleAddKeyDown}
           />
           <span className="pair-input-action">

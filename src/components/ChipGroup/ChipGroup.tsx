@@ -1,15 +1,13 @@
 import { useId } from 'react';
+import { toggleChoice, withheldChoices, type Choice } from './chipValues';
 import './chip-group.css';
 
-export interface Choice {
-  readonly value: string;
-  readonly label: string;
-}
+export type { Choice };
 
 interface ChipGroupProps {
   label: string;
   options: readonly Choice[];
-  /** The options that are on. What is not among the options is not shown and is dropped on the next change. */
+  /** The options that are on. A value that is not among the options is shown as it is stored and stays until its chip is switched off. */
   values: readonly string[];
   isDisabled: boolean;
   onChange: (values: string[]) => void;
@@ -20,14 +18,7 @@ export const ChipGroup = ({ label, options, values, isDisabled, onChange }: Chip
   const labelId = useId();
   const ticked = new Set(values);
 
-  const handleToggle = (value: string, wasTicked: boolean): void => {
-    const next = new Set(ticked);
-    if (wasTicked) next.delete(value);
-    else next.add(value);
-    onChange(
-      options.filter(({ value: option }) => next.has(option)).map(({ value: option }) => option),
-    );
-  };
+  const handleToggle = (value: string): void => onChange(toggleChoice(options, values, value));
 
   return (
     <div className="field">
@@ -35,7 +26,7 @@ export const ChipGroup = ({ label, options, values, isDisabled, onChange }: Chip
         {label}
       </span>
       <div className="chip-group-options" role="group" aria-labelledby={labelId}>
-        {options.map((option) => {
+        {[...options, ...withheldChoices(options, values)].map((option) => {
           const isTicked = ticked.has(option.value);
           return (
             <button
@@ -44,7 +35,7 @@ export const ChipGroup = ({ label, options, values, isDisabled, onChange }: Chip
               className="chip-group-option"
               aria-pressed={isTicked}
               disabled={isDisabled}
-              onClick={() => handleToggle(option.value, isTicked)}
+              onClick={() => handleToggle(option.value)}
             >
               {isTicked && (
                 <svg
