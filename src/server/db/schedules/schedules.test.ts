@@ -7,6 +7,8 @@ import { readSchedule, saveSchedule } from './index';
 const database = ownTestDatabase();
 
 const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const MORNING = new Date('2026-12-19T07:00:00Z');
+const NOON = new Date('2026-12-19T11:00:00Z');
 
 describe('the schedule', () => {
   it('is off at the default time before it was ever saved', async () => {
@@ -17,27 +19,48 @@ describe('the schedule', () => {
       time: DEFAULT_SCHEDULE_TIME,
       timeZone: ZONE,
       lastStartedAt: null,
+      changedAt: null,
     });
   });
 
   it('is switched on at a time, in the zone of the server', async () => {
     await emptyTables(database.pool);
 
-    expect(await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '08:30' })).toEqual(
-      { isEnabled: true, time: '08:30', timeZone: ZONE, lastStartedAt: null },
-    );
+    expect(
+      await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '08:30' }, MORNING),
+    ).toEqual({
+      isEnabled: true,
+      time: '08:30',
+      timeZone: ZONE,
+      lastStartedAt: null,
+      changedAt: MORNING,
+    });
     expect(await readSchedule(database.pool, OWNER_ID)).toMatchObject({
       isEnabled: true,
       time: '08:30',
     });
   });
 
-  it('keeps its time while it is off, and is on again at that time', async () => {
+  it('notes the moment it was switched or moved, and keeps it on a save that changes nothing', async () => {
     await emptyTables(database.pool);
-    await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '08:30' });
+    await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '08:30' }, MORNING);
 
     expect(
-      await saveSchedule(database.pool, OWNER_ID, { isEnabled: false, time: '08:30' }),
+      (await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '08:30' }, NOON))
+        .changedAt,
+    ).toEqual(MORNING);
+    expect(
+      (await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '09:15' }, NOON))
+        .changedAt,
+    ).toEqual(NOON);
+  });
+
+  it('keeps its time while it is off, and is on again at that time', async () => {
+    await emptyTables(database.pool);
+    await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '08:30' }, MORNING);
+
+    expect(
+      await saveSchedule(database.pool, OWNER_ID, { isEnabled: false, time: '08:30' }, NOON),
     ).toMatchObject({ isEnabled: false, time: '08:30' });
     expect(await readSchedule(database.pool, OWNER_ID)).toMatchObject({
       isEnabled: false,

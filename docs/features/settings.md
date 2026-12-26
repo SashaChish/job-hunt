@@ -15,7 +15,7 @@ The page that runs the daily shortlist, decides when the dashboard runs it, and 
 - A save of the General tab that changes a value stores when the rules last changed. The next run judges again the postings dismissed before that, so a rule that was widened shows what it opened. A board's switch, search or companies decide only what a run reads, so they judge nothing again.
 - The address and the page limits of a board are constants of the script, and how pay is read is the rule module script/pay.py; neither is a rule the page edits. A row of a board holds only what the owner set, and a board with nothing to set has no row.
 - The scheduler is the dashboard's own, not a launchd job. One job for the whole Mac could be replaced from any copy of the project, and it did not survive a deploy.
-- The schedule may be changed while a run is going on. It takes effect at the next time of the day.
+- The schedule may be changed while a run is going on. It takes effect at the next time of the day: switched on, or moved, to a time already past today, it waits for tomorrow (schedules.changed_at). A save that changes nothing keeps that moment, so a crawl missed while the dashboard was off still starts when it is back.
 - A control of this page dismisses the notice as soon as a field changes, so that a notice never confirms a state that no longer holds. The switch of a board shows no notice: its position is the confirmation.
 - useRunStatus looks once at the run status before it calls a failed start a failure, because a reload of the dev server can cut the request while the run goes on.
 

@@ -30,7 +30,35 @@ describe('momentOf', () => {
 });
 
 describe('isCrawlDue', () => {
-  const schedule = { isEnabled: true, time: '09:00', timeZone: ZONE, lastStartedAt: null };
+  const schedule = {
+    isEnabled: true,
+    time: '09:00',
+    timeZone: ZONE,
+    lastStartedAt: null,
+    changedAt: null,
+  };
+
+  it('waits for the next day when the schedule was switched on or moved after its time today', () => {
+    const switchedOnLate = { ...schedule, changedAt: at('2026-12-19T09:30:00Z') };
+
+    expect(isCrawlDue(switchedOnLate, at('2026-12-19T10:00:00Z'))).toBe(false);
+    expect(isCrawlDue(switchedOnLate, at('2026-12-20T08:00:00Z'))).toBe(true);
+    expect(
+      isCrawlDue(
+        { ...schedule, changedAt: at('2026-12-19T07:30:00Z') },
+        at('2026-12-19T08:00:00Z'),
+      ),
+    ).toBe(true);
+  });
+
+  it('starts a crawl the dashboard missed by being off, when the schedule was not changed since', () => {
+    expect(
+      isCrawlDue(
+        { ...schedule, changedAt: at('2026-12-18T12:00:00Z') },
+        at('2026-12-19T11:00:00Z'),
+      ),
+    ).toBe(true);
+  });
 
   it('is false while the schedule is off, and before the time of the day', () => {
     expect(isCrawlDue({ ...schedule, isEnabled: false }, at('2026-12-19T10:00:00Z'))).toBe(false);

@@ -12,7 +12,7 @@ import { toStringList } from '@/core/utils/fieldValues';
 import { processStartedAt } from '@/server/crawl/commands';
 import { appDatabase } from '@/server/appDatabase';
 import { readLatestRuns } from '@/server/db/runs';
-import { readSchedule } from '@/server/db/schedules';
+import { readSchedule, toScheduleState } from '@/server/db/schedules';
 import { readRules, type SectionSnapshot } from '@/server/db/settings';
 import { currentUserId } from '@/server/db/users';
 import { BoardsPanel } from './BoardsPanel';
@@ -37,7 +37,7 @@ const runTabOf = async (pool: Pool, userId: string) => ({
     now: new Date(),
     processStartedAt,
   }),
-  schedule: await readSchedule(pool, userId),
+  schedule: toScheduleState(await readSchedule(pool, userId)),
 });
 
 /** The Boards tab: the switch, the settings of every board, the board that is open by name if any, and the titles of the role, offered to the boards that are asked for free words. */
@@ -99,7 +99,7 @@ const title = openTab === null ? 'Settings' : openTab.title;
 
   <SettingsTabs tab={tab} />
 
-  {runTab !== null && runTab.runStatus !== null && runTab.schedule !== null && (
+  {runTab !== null && (
     <div class="settings-panel">
       <RunControl client:load initialStatus={runTab.runStatus} />
       <ScheduleControl client:load initialSchedule={runTab.schedule} />

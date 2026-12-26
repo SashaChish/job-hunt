@@ -57,18 +57,22 @@ export interface DueCheck {
   readonly time: string;
   /** When a scheduled crawl last started; null before the first one. */
   readonly lastStartedAt: Date | null;
+  /** When the schedule was last switched on or moved; null before. */
+  readonly changedAt: Date | null;
   readonly timeZone: string;
 }
 
 /**
- * A crawl is due when the schedule is on, the time has come, and no crawl has started since then today. So a
- * dashboard that was not running at the time starts the crawl when it is back.
+ * A crawl is due when the schedule is on, the time has come since the schedule was last changed, and no crawl has
+ * started since then today. So a dashboard that was not running at the time starts the crawl when it is back, and a
+ * schedule switched on or moved to a time already past today waits for the next day.
  */
 export const isCrawlDue = (
-  { isEnabled, time, lastStartedAt, timeZone }: DueCheck,
+  { isEnabled, time, lastStartedAt, changedAt, timeZone }: DueCheck,
   now: Date,
 ): boolean => {
   const due = dueMoment(now, time, timeZone);
   if (!isEnabled || now < due) return false;
+  if (changedAt !== null && changedAt >= due) return false;
   return lastStartedAt === null || lastStartedAt < due;
 };

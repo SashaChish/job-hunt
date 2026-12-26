@@ -50,7 +50,12 @@ describe('startDueCrawl', () => {
 
   it('starts nothing before the time of the day', async () => {
     await emptyTables(database.pool);
-    await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '09:00' });
+    await saveSchedule(
+      database.pool,
+      OWNER_ID,
+      { isEnabled: true, time: '09:00' },
+      clockAt('08:00')(),
+    );
     const { start, count } = startedStarts();
 
     expect(await tickWith('08:59', start)).toBe('not due');
@@ -59,7 +64,12 @@ describe('startDueCrawl', () => {
 
   it('starts the crawl once the time of the day has come, and remembers the start', async () => {
     await emptyTables(database.pool);
-    await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '09:00' });
+    await saveSchedule(
+      database.pool,
+      OWNER_ID,
+      { isEnabled: true, time: '09:00' },
+      clockAt('08:00')(),
+    );
     const { start, count } = startedStarts();
 
     expect(await tickWith('10:00', start)).toBe('started');
@@ -68,9 +78,28 @@ describe('startDueCrawl', () => {
     expect(count()).toBe(1);
   });
 
+  it('starts nothing today when the schedule was switched on after its time', async () => {
+    await emptyTables(database.pool);
+    await saveSchedule(
+      database.pool,
+      OWNER_ID,
+      { isEnabled: true, time: '09:00' },
+      clockAt('09:30')(),
+    );
+    const { start, count } = startedStarts();
+
+    expect(await tickWith('10:00', start)).toBe('not due');
+    expect(count()).toBe(0);
+  });
+
   it('lets one crawl start when several ticks race for the same day', async () => {
     await emptyTables(database.pool);
-    await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '09:00' });
+    await saveSchedule(
+      database.pool,
+      OWNER_ID,
+      { isEnabled: true, time: '09:00' },
+      clockAt('08:00')(),
+    );
     const { start, count } = startedStarts();
 
     const outcomes = await Promise.all([
@@ -86,7 +115,12 @@ describe('startDueCrawl', () => {
 
   it('reports a crawl that could not be started', async () => {
     await emptyTables(database.pool);
-    await saveSchedule(database.pool, OWNER_ID, { isEnabled: true, time: '09:00' });
+    await saveSchedule(
+      database.pool,
+      OWNER_ID,
+      { isEnabled: true, time: '09:00' },
+      clockAt('08:00')(),
+    );
 
     const failed: TickContext['start'] = async (): Promise<StartRunResult> => ({
       kind: 'failed',

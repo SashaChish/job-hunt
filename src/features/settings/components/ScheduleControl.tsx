@@ -51,6 +51,8 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
     try {
       const stored = await saveSchedule({ isEnabled, time });
       setSchedule(stored);
+      setIsEnabled(stored.isEnabled);
+      setTime(stored.time);
       showNotice({ kind: 'success', title: 'Schedule saved', text: describeSchedule(stored) });
     } catch (error) {
       setErrorMessage(describeError(error));
