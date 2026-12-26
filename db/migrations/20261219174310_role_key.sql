@@ -1,6 +1,6 @@
 -- The key of a role on each match, so that a page or an endpoint finds a role without folding every day.
--- role_key_of() mirrors roleKey() in src/core/domain/roleKey.ts: company|title words|levels, each list joined by a
--- space in the order it is stored. src/server/db/applications.test.ts checks that the two give the same key.
+-- role_key_of() mirrors roleKey() in src/core/domain/roleKey: company|title words|levels, each list joined by a
+-- space in the order it is stored. src/server/db/applications/applications.test.ts checks that the two give the same key.
 
 -- migrate:up
 
