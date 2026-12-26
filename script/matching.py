@@ -20,9 +20,12 @@ YEARS_PATTERN = re.compile(r"\b(\d+)\s*\+?\s*(?:years?|yrs?|lat|lata|latach|ле
 YEARS_RANGE_PATTERN = re.compile(r"\b(\d+)\s*(?:-|–|—|to|do)\s*(\d+)\s*\+?\s*(?:years?|yrs?|lat|lata|latach|лет)\b", re.IGNORECASE)
 YEARS_FIRST_PATTERN = re.compile(r"\b(?:years?|lata?)\s+(?:are|is)\s*(\d+)\s*\+", re.IGNORECASE)
 EXPERIENCE_CUE_PATTERN = re.compile(
-    r"doświadczen|experience|stanowisk|komercyj|commercial|professional|w branży|in the field|w obszarze|develop|tworzeni|budow",
+    r"doświadczen|experience|stanowisk|komercyj|commercial|professional|w branży|in the field|w obszarze|tworzeni|budow",
     re.IGNORECASE,
 )
+# The work the years are spent on, named right after them: "5+ years developing", "3 years of frontend development".
+# Further off it tells how old a company is, as in "for 15 years we develop software".
+WORK_AFTER_YEARS = re.compile(r"\s*(?:(?:of|in)\s+(?:\S+\s+){0,2}?)?(?:develop\w*|build\w*|coding|programming)\b", re.IGNORECASE)
 CONTEXT_AFTER = 60
 LISTING_STAGES = ("closed", "age", "title", "language", "level", "company", "location", "pay")
 
@@ -209,13 +212,14 @@ def assess_stack(main_musts, title, role, cv_skills):
 def minimum_years_asked(text):
     """Lowest years-of-experience number the text states, or None when it states none.
 
-    Only a number followed by an experience cue within a few words counts, so "20 lat na rynku"
-    (years on the market) and "including 1 year of Next.js" are ignored.
+    Only a number followed by an experience cue within a few words, or by the work the years are spent on, counts, so
+    "20 lat na rynku" (years on the market), "for 15 years we develop software" and "including 1 year of Next.js" are
+    ignored.
     """
     asked = []
     for pattern in (YEARS_RANGE_PATTERN, YEARS_PATTERN, YEARS_FIRST_PATTERN):
         for match in pattern.finditer(text):
-            if EXPERIENCE_CUE_PATTERN.search(text[match.start(): match.end() + CONTEXT_AFTER]):
+            if EXPERIENCE_CUE_PATTERN.search(text[match.start(): match.end() + CONTEXT_AFTER]) or WORK_AFTER_YEARS.match(text, match.end()):
                 asked.append(int(match.group(1)))
     return min(asked) if asked else None
 
@@ -284,17 +288,22 @@ def language_in_title(title, spoken):
     return None
 
 
+# A word that asks for a language. "native" counts as "native speaker" or "native level" only, so that the name of a
+# technology with it is no cue.
 LANGUAGE_CUE = re.compile(
-    r"\b(?:language|languages|speak\w*|spoken|fluen\w*|communicat\w*|proficien\w*|command|knowledge|native|bilingual|"
+    r"\b(?:language|languages|speak\w*|spoken|fluen\w*|communicat\w*|proficien\w*|command|knowledge|bilingual|"
+    r"native[- ](?:speak\w*|level|fluency|proficiency)|mother tongue|"
     r"written|writing|literacy|talk\w*|conversation\w*|level|plus|bonus|advantage|nice to have|preferred|desirable)\b"
     r"|\b[abc][12]\+?\b",
     re.IGNORECASE,
 )
+# How many words may stand between the name of a language and a word that asks for it.
+CUE_WORDS = 4
 NOT_A_LANGUAGE_NOUN = re.compile(
     r"\s+(?:market\w*|client\w*|customer\w*|compan\w*|office\w*|entit\w*|law\w*|legal|regulation\w*|tax\w*|accounting|"
     r"bank\w*|branch\w*|subsidiar\w*|team\w*|colleague\w*|nationalit\w*|citizen\w*|resident\w*|candidate\w*|applicant\w*|"
     r"version\w*|authorit\w*|govern\w*|state|jurisdiction\w*|operation\w*|business|unit|division|hub|location\w*|site\w*|"
-    r"payroll|headquarter\w*|product\w*|project\w*|engineering|r&d|centre|center|the|your|our|its|up)\b",
+    r"payroll|headquarter\w*|product\w*|project\w*|engineering|r&d|centre|center|republic|the|your|our|its|up)\b",
     re.IGNORECASE,
 )
 POLISH_IN_POLISH = [
@@ -315,14 +324,14 @@ POLISH_NOT_REQUIRED = re.compile(
     r"|\bpolski\s+nie\s+jest\s+wymaga\w*|\bnie\s+wymaga\w*\s+(?:\w+\s+){0,3}polsk\w*",
     re.IGNORECASE,
 )
-POLISH_CUE_WINDOW = 70
-# How each language is named where a page asks for it: in a Polish ad, and by its English name.
+# How each language is named where a page asks for it: in a Polish ad, and by its English name. An English name is
+# written with a capital, so the verb in "UI polish" is not the language.
 POLISH_LANGUAGE_PATTERNS = {
     code: re.compile(rf"\bj[eę]zyk(?:a|u|i|iem)?\s+{vocab.polish_pattern(stem)}\w*", re.IGNORECASE)
     for code, (_, stem) in vocab.LANGUAGES.items()
 }
 ENGLISH_NAME_PATTERNS = {
-    code: re.compile(r"\b(?:" + "|".join(re.escape(name) for name in names) + r")\b", re.IGNORECASE)
+    code: re.compile(r"\b(?:" + "|".join(re.escape(spelling) for name in names for spelling in (name.capitalize(), name.upper())) + r")\b")
     for code, (names, _) in vocab.LANGUAGES.items()
 }
 
@@ -339,12 +348,13 @@ def polish_required_in_text(text):
 
 
 def english_name_required_in_text(text, pattern):
-    """A quote of where an English ad asks for a language: its name near words about languages, not "the German market"."""
+    """A quote of where an English ad asks for a language: its name with a word that asks for it at most CUE_WORDS
+    words away, as in "fluent German" or "Polish (C1)", and not "the German market"."""
     for match in pattern.finditer(text):
         if NOT_A_LANGUAGE_NOUN.match(text, match.end()):
             continue
-        start, end = max(0, match.start() - POLISH_CUE_WINDOW), match.end() + POLISH_CUE_WINDOW
-        if LANGUAGE_CUE.search(text[start:end]):
+        around = text[: match.start()].split()[-CUE_WORDS:] + [match.group()] + text[match.end():].split()[:CUE_WORDS]
+        if LANGUAGE_CUE.search(" ".join(around)):
             return quote_around(text, match.start(), match.end())
     return None
 

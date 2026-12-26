@@ -254,6 +254,15 @@ class ExperienceRules(unittest.TestCase):
         self.assertIsNone(matching.experience_failure("20 lat na rynku", {"max_years_asked": 6}))
         self.assertIsNone(matching.experience_failure("Minimum 10 years of experience", {"max_years_asked": 0}))
 
+    def test_the_years_of_a_company_are_not_years_asked(self):
+        self.assertIsNone(matching.minimum_years_asked("For 15 years we develop software for banks across Europe."))
+        self.assertEqual(matching.minimum_years_asked("For 15 years we develop software. You have 3+ years of experience with React."), 3)
+
+    def test_the_work_named_right_after_the_years_says_they_are_asked(self):
+        self.assertEqual(matching.minimum_years_asked("5+ years developing web applications"), 5)
+        self.assertEqual(matching.minimum_years_asked("At least 7 years of frontend development"), 7)
+        self.assertEqual(matching.minimum_years_asked("4 years in web development"), 4)
+
 
 class LanguageRules(unittest.TestCase):
     def setUp(self):
@@ -288,6 +297,23 @@ class LanguageRules(unittest.TestCase):
         self.assertIsNone(matching.language_required_in_text("You will work with the German market team.", self.spoken))
         self.assertIsNone(matching.language_required_in_text("No Polish required. German market knowledge is a plus.", self.spoken))
         self.assertIsNone(matching.language_required_in_text("", self.spoken))
+
+    def test_polish_as_a_word_of_the_work_is_not_the_language(self):
+        ad = "You care about UI polish, accessibility and a high level of craft. Communication with designers is a plus."
+        self.assertIsNone(matching.language_required_in_text(ad, self.spoken))
+        self.assertIsNone(matching.language_required_in_text("Add polish to the product: animations are a plus.", self.spoken))
+
+    def test_a_country_or_a_technology_is_not_the_language(self):
+        ad = "Our client, a fintech from the Czech Republic, builds its mobile app in React Native and needs a senior engineer."
+        self.assertIsNone(matching.language_required_in_text(ad, self.spoken))
+        self.assertIsNone(matching.language_required_in_text("We are a Czech startup building in React Native.", self.spoken))
+
+    def test_a_language_counts_only_with_a_word_that_asks_for_it_next_to_it(self):
+        far = "German engineers built this product over many years, and clear communication matters to us."
+        self.assertIsNone(matching.language_required_in_text(far, self.spoken))
+        for ad in ("Fluent German is required.", "Languages: English (C1), German (B2).", "Native-level Czech speaker.",
+                   "Czech language skills are a plus.", "You speak Dutch and English."):
+            self.assertTrue(matching.language_required_in_text(ad, self.spoken), ad)
 
     def test_an_ad_in_a_language_not_spoken(self):
         polish = "O firmie i o projekcie. Jesteśmy zespołem, który tworzy oprogramowanie dla klientów z całego świata i z kraju, a w zespole pracujemy zdalnie i w biurze w Krakowie."

@@ -7,7 +7,6 @@ import re
 import socket
 import sys
 import time
-import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -23,6 +22,8 @@ import vocab
 REQUEST_TIMEOUT_SECONDS = 120
 REQUEST_RETRIES = 3
 RETRY_PAUSE_SECONDS = 5
+# The longest a "too many requests" answer is waited for, whatever its Retry-After asks.
+MAX_RETRY_AFTER_SECONDS = 60
 REQUEST_PAUSE_SECONDS = 1
 USER_AGENT = "job-shortlist/1.0"
 # socket.timeout is TimeoutError only from Python 3.10 on.
@@ -45,8 +46,11 @@ BOARD_CONSTANTS = {
     "justjoin": {
         "api_url": "https://justjoin.it/api/candidate-api/offers",
         "job_url_format": "https://justjoin.it/job-offer/{slug}",
+        # A bound of the pages a run reads, like the page limits of the other boards: a run after the first does not ask
+        # for offers published before it. It is not a rule of age, as the window of what is judged is the dashboard's.
         "lookback_days": 10,
         "page_size": 100,
+        "max_pages": 50,
     },
     "onlyfrontendjobs": {"feed_url": "https://www.onlyfrontendjobs.com/feed.xml"},
     "solidjobs": {"api_url": "https://solid.jobs/public-api/offers/IT", "campaign": "job-shortlist", "page_size": 500},
@@ -99,6 +103,30 @@ def fetch_text_once(url):
     return body.decode("utf-8")
 
 
+def retry_after_seconds(value):
+    """The seconds a Retry-After header asks to wait, given in seconds or as a date, or None when it says neither."""
+    value = (value or "").strip()
+    if value.isdecimal():
+        return int(value)
+    try:
+        moment = parsedate_to_datetime(value)
+    except (TypeError, ValueError, IndexError):
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=datetime.timezone.utc)
+    return max(0, (moment - datetime.datetime.now(datetime.timezone.utc)).total_seconds())
+
+
+def retry_pause(error, retry):
+    """How long to wait before asking again: what a "too many requests" answer asks for in Retry-After, at most
+    MAX_RETRY_AFTER_SECONDS, and otherwise a pause that grows with each retry."""
+    if isinstance(error, urllib.error.HTTPError) and error.code == TOO_MANY_REQUESTS and error.headers is not None:
+        asked = retry_after_seconds(error.headers.get("Retry-After"))
+        if asked is not None:
+            return min(asked, MAX_RETRY_AFTER_SECONDS)
+    return RETRY_PAUSE_SECONDS * (retry + 1)
+
+
 def fetch_text(url):
     """Fetch a URL as text, retrying when the connection stalls or is cut off part-way."""
     for retry in range(REQUEST_RETRIES + 1):
@@ -114,7 +142,7 @@ def fetch_text(url):
                 file=sys.stderr,
                 flush=True,
             )
-            time.sleep(RETRY_PAUSE_SECONDS * (retry + 1))
+            time.sleep(retry_pause(error, retry))
 
 
 def fetch_json(url):
@@ -205,8 +233,8 @@ def nofluffjobs_state(html, page):
 
 
 def nofluffjobs_city_slug(city):
-    stripped = unicodedata.normalize("NFKD", city).encode("ascii", "ignore").decode("ascii")
-    return re.sub(r"\s+", "-", stripped.lower())
+    """A city as the search of No Fluff Jobs names it: folded, with a dash for a space, so Łódź is lodz."""
+    return re.sub(r"\s+", "-", vocab.fold(city).strip())
 
 
 def nofluffjobs_search_url(source_config, config):
@@ -328,6 +356,8 @@ def justjoin_role(offer, config):
 
 
 def justjoin_listings(config, is_first_run):
+    """Read the offers page by page, each page pointing to the next, up to max_pages. A page that points back to one
+    already read ends the reading, so a board that repeats its pages cannot keep a run reading."""
     source_config = board_settings(config, "justjoin")
     params = {
         "categories": ",".join(config["justjoin"]["categories"]),
@@ -338,17 +368,23 @@ def justjoin_listings(config, is_first_run):
     if not is_first_run:
         lookback_start = datetime.date.today() - datetime.timedelta(days=source_config["lookback_days"])
         params["publishedAfter"] = lookback_start.isoformat()
-    offers = []
-    offset = 0
-    while True:
-        page = fetch_json(f"{source_config['api_url']}?{urllib.parse.urlencode(params)}&from={offset}")
+    offers, notes, cursor, cursors_read = [], [], 0, set()
+    for _ in range(source_config["max_pages"]):
+        page = fetch_json(f"{source_config['api_url']}?{urllib.parse.urlencode(params)}&from={cursor}")
         offers.extend(page.get("data") or [])
-        next_cursor = (page.get("meta") or {}).get("next")
-        if not page.get("data") or not next_cursor:
+        next_cursor = ((page.get("meta") or {}).get("next") or {}).get("cursor")
+        if not page.get("data") or next_cursor is None:
             break
-        offset = next_cursor["cursor"]
+        cursors_read.add(cursor)
+        if next_cursor in cursors_read:
+            notes.append("the next page pointed back to one already read; the reading stopped there")
+            break
+        cursor = next_cursor
         time.sleep(REQUEST_PAUSE_SECONDS)
-    return rows_to_roles(offers, lambda offer: justjoin_role(offer, config))
+    else:
+        notes.append(f"stopped at {source_config['max_pages']} pages; some offers were missed")
+    roles, malformed = rows_to_roles(offers, lambda offer: justjoin_role(offer, config))
+    return roles, notes + malformed
 
 
 def justjoin_enrich(role, config):
@@ -376,9 +412,10 @@ def feed_work_mode(tag, location, config):
 
 
 def feed_title(title, location):
-    """Split an RSS title such as "Senior Frontend Engineer — Plentific (Remote - Europe)" into role and company."""
+    """Split an RSS title such as "Senior Frontend Engineer — Plentific (Remote - Europe)" into role and company. A title
+    that names no company is malformed: the feed says it nowhere else, and roles without one would share one company."""
     if "—" not in title:
-        return title.strip(), ""
+        raise ValueError("the title names no company")
     role_title, company = title.split("—", 1)
     company = company.strip()
     location_suffix = f"({location})"
@@ -595,7 +632,8 @@ def bulldogjob_enrich(role, config):
     requirement_text = ad_text + (f" Minimum {years} years of experience." if years else "")
     salary_from, contracts = pay.bulldogjob_pay(job)
     work_modes = job.get("workModes") or []
-    work_mode = next((mode for mode in ("full-remote", "hybrid") if mode in work_modes), "onsite").replace("full-remote", "remote")
+    # A page that names no work mode leaves the one of the listing, which knows a remote role.
+    work_mode = next((mode for mode in ("full-remote", "hybrid") if mode in work_modes), "onsite").replace("full-remote", "remote") if work_modes else None
     cities = [(location.get("location") or {}).get("cityPl") for location in job.get("locations") or []]
     posted = iso_date(job.get("publishedAt"))
     notes = [f"posted {posted.day} {posted:%b %Y}"] if posted else []
@@ -658,7 +696,8 @@ def expected_technologies(data):
     return [item["name"] for item in (data.get("technologies") or {}).get("expected") or [] if isinstance(item, dict) and item.get("name")]
 
 
-PRACUJ_CONTRACTS = {"kontrakt b2b": "B2B", "umowa o pracę": "UoP", "umowa zlecenie": "Zlecenie", "umowa o dzieło": "Dzieło"}
+# The contracts of Pracuj.pl by their folded name, as the reader looks them up.
+PRACUJ_CONTRACTS = {"kontrakt b2b": "B2B", "umowa o prace": "UoP", "umowa zlecenie": "Zlecenie", "umowa o dzielo": "Dzieło"}
 PRACUJ_WORK_MODES = {"praca zdalna": "remote", "praca hybrydowa": "hybrid", "praca stacjonarna": "onsite", "praca mobilna": "onsite"}
 
 
@@ -676,9 +715,10 @@ def pracuj_work_modes(names):
 
 
 def pracuj_role(offer, config):
-    """One ad on Pracuj.pl. An ad placed in several cities is one group; the listing carries a short ad text."""
+    """One ad on Pracuj.pl. An ad placed in several cities is one group; the listing carries a short ad text. An ad that
+    names no work mode is on-site, like one whose mode the reader does not know."""
     modes = pracuj_work_modes(offer.get("workModes"))
-    work_mode = next(mode for mode in ("remote", "hybrid", "onsite") if mode in modes)
+    work_mode = next((mode for mode in ("remote", "hybrid", "onsite") if mode in modes), "onsite")
     places = offer.get("offers") or []
     placed = [(place, str(place.get("displayWorkplace") or "").split(",")[0].strip()) for place in places]
     city_names = list(dict.fromkeys(city for _, city in placed if city))
@@ -943,9 +983,12 @@ def career_mode(workplace, location_text):
     return "onsite"
 
 
-def career_cities(location_text, config):
-    """The hybrid cities the owner accepts that a location text names, matched however they are spelled ("Krakow, Poland" names Kraków)."""
-    return [city for city in config["location"]["hybrid_cities"] if vocab.title_has(location_text, city)]
+def career_cities(location_text, work_mode, config):
+    """The cities the owner accepts for the work mode of a role that its location text names, matched however they are
+    spelled ("Krakow, Poland" names Kraków): the hybrid cities for a hybrid role, the on-site ones for an on-site role."""
+    location = config["location"]
+    accepted = {"hybrid": location["hybrid_cities"], "onsite": location["onsite_cities"]}.get(work_mode, [])
+    return [city for city in accepted if vocab.title_has(location_text, city)]
 
 
 def career_role(
@@ -980,7 +1023,7 @@ def career_role(
             title=title,
             company=company,
             work_mode=work_mode,
-            cities=career_cities(location_text, config) if work_mode == "hybrid" else [],
+            cities=career_cities(location_text, work_mode, config),
             seniorities=[],
             salary_from=max(bounds) if bounds else None,
             salary_text="; ".join(text for _, text in salaries if text),
