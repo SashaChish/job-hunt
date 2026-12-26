@@ -11,8 +11,18 @@ const typeParsers = new TypeOverrides();
 typeParsers.setTypeParser(types.builtins.DATE, (value) => value);
 typeParsers.setTypeParser(types.builtins.INT8, Number);
 
-export const createDatabase = (connectionString: string): Pool =>
-  new Pool({ connectionString, max: MAX_POOL_CONNECTIONS, types: typeParsers });
+/**
+ * A pool of connections to PostgreSQL. When the server drops a connection that waits idle in the pool, as a restart of
+ * PostgreSQL or of the Podman machine does, the pool reports it as an error event; without a listener that would end
+ * the process. The next statement opens a new connection.
+ */
+export const createDatabase = (connectionString: string): Pool => {
+  const pool = new Pool({ connectionString, max: MAX_POOL_CONNECTIONS, types: typeParsers });
+  pool.on('error', (error) => {
+    console.error(`PostgreSQL dropped an idle connection: ${error.message}`);
+  });
+  return pool;
+};
 
 export const DATABASE_UNREACHABLE_MESSAGE =
   'PostgreSQL cannot be reached. Start it with pnpm db:up.';

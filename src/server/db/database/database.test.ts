@@ -1,8 +1,9 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Pool, type PoolClient } from 'pg';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  createDatabase,
   DATABASE_UNREACHABLE_MESSAGE,
   describeUnavailableDatabase,
   inTransaction,
@@ -151,6 +152,25 @@ describe('inTransaction', () => {
 });
 
 describe('the pool', () => {
+  it('outlives a connection that the server drops while it waits in the pool', async () => {
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const pool = createDatabase(database.connectionString);
+    try {
+      const idle = await backendPid(pool);
+      await database.pool.query('select pg_terminate_backend($1)', [idle]);
+      await vi.waitFor(() => {
+        expect(logError).toHaveBeenCalledWith(
+          expect.stringContaining('PostgreSQL dropped an idle connection'),
+        );
+      });
+
+      expect(await backendPid(pool)).not.toBe(idle);
+    } finally {
+      logError.mockRestore();
+      await pool.end();
+    }
+  });
+
   it('reads a date as its text and a bigint as a number', async () => {
     const { rows } = await database.pool.query<{ d: string; n: number }>(
       "select '2026-12-19'::date as d, 7::bigint as n",
