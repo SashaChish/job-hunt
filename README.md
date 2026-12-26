@@ -8,17 +8,16 @@ Shows the history of the daily shortlist, tracks the application status of each 
 cp .env.example .env   # once: fill in a password for PostgreSQL and a crawl token
 pnpm db:up             # PostgreSQL in Podman
 pnpm db:migrate        # the first time, and after a new migration
-cd ~/Work/Own\ Projects/job-hunt/dashboard
 pnpm start
 ```
 
-The last command starts a local server on `http://localhost:4321` and opens the browser. Stop it with `q` + Enter, or with `pnpm astro dev stop` from another terminal. It listens on localhost only. A page that cannot reach the database says so and names `pnpm db:up`.
+`pnpm start` starts a local server on `http://localhost:4321` and opens the browser. It listens on localhost only. Stop it with `q` + Enter, or with `pnpm astro dev stop` from another terminal. Node 22.23.4 or higher is required (`nvm use 22`, the major in `.nvmrc`). A page that cannot reach the database says so and names `pnpm db:up`.
 
 ## Pages
 
 | Page | What it is for |
 |---|---|
-| Today | The inbox: every listed role without a status, newest first. Also a warning when the last run was not today or a board could not be read. |
+| Inbox | Every listed role without a status, newest first, until it gets one. Also a warning when the last run was not today or a board could not be read. |
 | Applications | Every role with a status, grouped by status. A role is flagged after seven days in one status. |
 | History | A month calendar of the days, charts per day, and what each board gave over every day. |
 | Search | The listed roles with filters. Typing two or more letters also searches the filtered-out roles and shows why each was dropped. |
@@ -27,15 +26,13 @@ The last command starts a local server on `http://localhost:4321` and opens the 
 
 ## Running the shortlist
 
-Open Settings and press **Run now**. The page shows that the run is going on, and then how it went: the boards it read, what it found, or why it stopped.
-
-To have the dashboard start it every day, switch **Daily schedule** on and set a time. The dashboard must be running at that time; if it was not, the run starts when it is back.
-
-The shortlist is started by the dashboard and reports back to it, so it cannot be started by hand any more. Two runs never overlap.
+Open Settings and press **Run now**. The page shows that the run is going on, and then how it went. To have the dashboard start it every day, switch **Daily schedule** on and set a time: the dashboard must be running at that time, and if it was not, the run starts when it is back. The shortlist is started only by the dashboard and reports back to it, so it cannot be started by hand. Two runs never overlap.
 
 ## What the script looks for
 
-The search rules are kept in the database, and the Settings page edits the ones that change the results. The Boards tab decides which boards are read and what each is asked for. The General tab edits titles, location, salary, seniority, languages, CV match and how old a posting may be.
+The search rules are kept in the database, and the Settings page edits the ones that change the results. The Boards tab decides which boards are read and what each is asked for. The General tab edits the role to look for, then where the role may be, the pay, the level, the languages, the CV skills, how old a posting may be and the companies to skip.
+
+The role starts from a role family on the General tab (frontend, backend, full-stack, mobile, data, DevOps, QA, and others), so any IT role can be set from the page. The words of each board are not typed: a level, a language and a region are ticked, and the categories of a board are picked from its own list. A save makes the next run judge again the postings that were dropped before it.
 
 ## Where the data comes from
 
@@ -43,37 +40,7 @@ The search rules are kept in the database, and the Settings page edits the ones 
 - PostgreSQL holds everything: the runs, the roles each run listed and filtered out, the postings already judged, the statuses and the rules. The dashboard is the only writer.
 - `logs/run.log` holds everything the runs printed.
 
-## Structure
-
-```
-script/       The daily shortlist (Python)
-db/           The migrations that make the schema
-tools/        Checks of the development setup
-src/
-  (In core, server, and the utils and hooks of a feature, each module is a folder named after it: index.ts and its test.)
-  core/       Shared code with no UI of its own that may run in the browser: no pg, no node:, no secrets
-    constants/  Boards, statuses, limits, routes
-    domain/     Rules and calculations on the data
-    hooks/      React hooks
-    requests/   Every call the browser makes to src/pages/api
-    schemas/    Zod schemas of the data and of the API
-    state/      The zustand store that several pages share
-    utils/      Formatting, search, chart axes
-  server/     Code only the server runs: it may use pg, node: and secrets
-    db/         PostgreSQL: every SQL statement of the dashboard
-    crawl/      Starting find_jobs.py, the daily schedule, the crawl token and its check
-    appDatabase.ts  The pool of the process
-    http.ts     The JSON helpers of the endpoints
-  test/       Shared test data and the database of each test file; only tests import it
-  components/   General UI controls and UI used by more than one page, one folder per component
-  features/     One folder per page, split by kind
-    <page>/     index.ts (the screen), then as far as the page needs them: components/, hooks/, utils/, styles/, and types.ts and constants.ts
-  layouts/      The page frame and the tooltip script
-  pages/        Routes; each page file only renders its screen
-  styles/       Tokens and styles shared by several components
-```
-
-Inside a feature, each part goes into the folder of its kind, and the page imports its screen from the feature's `index.ts`. A style or helper used by one shared component lives next to it. Tests sit next to the code they cover. oxlint checks which folder may import which (`.oxlintrc.json`). The map in full, with the tables and what every endpoint answers, is in [docs/architecture.md](docs/architecture.md).
+The map of the project, with its tables and what every endpoint answers, is in [docs/architecture.md](docs/architecture.md).
 
 ## Commands
 
@@ -88,22 +55,10 @@ Inside a feature, each part goes into the folder of its kind, and the page impor
 | `pnpm lint` | Lint with oxlint (`pnpm lint:fix` fixes what it can) |
 | `pnpm format` | Format the code with Prettier (`pnpm format:check` only reports) |
 | `pnpm stylelint` | Check the CSS files and the style blocks of `.astro` files (`pnpm stylelint:fix` fixes what it can) |
-| `pnpm check:code-quality-setup` | Check that the formatter, the linters and the Git hooks work on this machine |
-| `pnpm test:run` | Run the tests (PostgreSQL must be up) |
+| `pnpm test:run` | Run the tests (PostgreSQL must be up), and those of the rules of the script (Python 3.9 or later) |
 | `pnpm build` | Build the production server into `dist/` |
-
-Node 22.23.4 or higher is required (`nvm use 22`, the major in `.nvmrc`).
+| `pnpm check:code-quality-setup` | Check that the formatter, the linters and the Git hooks work on this machine |
 
 ## Code quality
 
-`pnpm install` also installs the Git hooks (through the `prepare` script) and points `git blame` at `.git-blame-ignore-revs`, so blame skips the commit that formatted the whole codebase. Run `pnpm check:code-quality-setup` after a fresh clone, or when a hook misbehaves.
-
-- **Prettier** formats: `.prettierrc`, with `prettier-plugin-astro` for `.astro` files. Markdown files are left as written.
-- **oxlint** lints the TypeScript, the React islands and the scripts of `.astro` files: `.oxlintrc.json`. Import cycles are errors.
-- **stylelint** checks the CSS files and the style blocks of `.astro` files: `.stylelintrc.json`.
-- **commitlint** checks the commit message: `type: subject`, where the type is one of `add`, `update`, `fix`, `refactor`, `chore`, `docs`, `test`, `style`, `perf`, `build`, `ci`, `revert` or `feat`.
-- `.editorconfig` and `.gitattributes` keep UTF-8, LF line ends and two-space indentation.
-
-The pre-commit hook runs oxlint, stylelint and Prettier on the **staged files only**, never on the whole repository, and adds their fixes to the commit. `.husky/node-path.sh` puts a node installed with nvm, fnm, volta or asdf on the PATH, so the hooks also work from a Git client that does not load the shell profile. For a setup it does not cover, export node in `~/.config/husky/init.sh`.
-
-The editor must use the Prettier of the project, not a global one; `.vscode/extensions.json` recommends the extensions.
+`pnpm install` also installs the Git hooks and points `git blame` at `.git-blame-ignore-revs`. Prettier, oxlint and stylelint each hold their config in a file at the root, and commitlint checks the commit message as `type: subject`. The pre-commit hook runs them on the staged files only. Run `pnpm check:code-quality-setup` after a fresh clone, or when a hook misbehaves. The editor must use the Prettier of the project; `.vscode/extensions.json` recommends the extensions.

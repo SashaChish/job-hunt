@@ -2,7 +2,7 @@
  * The theme: the palette and the roles that take their values from it.
  * The only file with a colour value: a component uses the roles, never a palette tone or a colour of its own.
  * The neutrals, the status colours and the second series come from the data-viz reference palette; the palette is the brown palette of the reference pin.
- * docs/theme.md lists both tables and the rules to use and extend them.
+ * docs/theme.md has both tables, the contrast floors and the steps to extend them; .claude/rules/ui.md has the rules to use them.
  */
 
 :root {
