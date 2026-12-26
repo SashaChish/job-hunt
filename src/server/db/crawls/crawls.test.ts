@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ruleSectionOf } from '@/core/schemas/boards';
-import type { RuleSection } from '@/core/schemas/ruleSections';
+import type { RuleSection, SectionValues } from '@/core/schemas/ruleSections';
 import { makeDay, makeMatch } from '@/test/dayFixture';
 import type { CrawlReport, CrawlStartRequest } from '@/core/schemas/crawlSchema';
 import { loadDay, loadDayHeads } from '@/server/db/days';
-import { writeRuleSection } from '@/server/db/settings';
+import { readRules, writeRuleSection } from '@/server/db/settings';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from '@/server/db/users';
 import { openRun } from '@/server/db/runs';
@@ -21,6 +21,13 @@ const section = (id: string): RuleSection => {
   const found = ruleSectionOf(id);
   if (!found) throw new Error(`There is no section ${id}.`);
   return found;
+};
+
+/** Saves a section over what is stored now, as a page that has just been loaded does. */
+const saveSection = async (id: string, values: SectionValues) => {
+  const { sections } = await readRules(database.pool, OWNER_ID);
+  const expected = sections.find(({ id: sectionId }) => sectionId === id)?.values ?? {};
+  return writeRuleSection(database.pool, OWNER_ID, section(id), values, expected);
 };
 
 /** Opens a run as the dashboard does before it starts the script, and returns its id. */
@@ -211,7 +218,7 @@ describe('startCrawl', () => {
     expect(before.crawl.memory.dismissed).toEqual(['jj:old', 'jj:recent']);
     expect(before.crawl.memory.rejudged).toEqual([]);
 
-    await writeRuleSection(database.pool, OWNER_ID, section('level'), {
+    await saveSection('level', {
       'level.accepted': ['mid', 'senior'],
       'level.max_years_asked': 6,
     });
@@ -400,7 +407,7 @@ describe('finishCrawl', () => {
     await emptyTables(database.pool);
     const started = await start();
     if (started.kind !== 'started') throw new Error('The crawl did not start.');
-    await writeRuleSection(database.pool, OWNER_ID, section('level'), {
+    await saveSection('level', {
       'level.accepted': ['mid', 'senior'],
       'level.max_years_asked': 6,
     });

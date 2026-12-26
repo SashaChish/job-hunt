@@ -1,5 +1,6 @@
+import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { EDITABLE_SECTIONS } from '@/core/schemas/boards';
 import {
   blankValuesOf,
@@ -58,16 +59,41 @@ const readSection = (stored: Record<string, unknown>, section: RuleSection): Sec
   return { id: section.id, values: {}, problem: describeIssue(parsed.error), startsBlank: false };
 };
 
-/** Reads every section of the search rules. Only the keys the page edits are checked; the rest is left alone. */
-export const readRules = async (db: Queryable, userId: string): Promise<Rules> => {
-  const { rows } = await db.query('select key, value from settings where user_id = $1', [userId]);
-  const stored: Record<string, unknown> = Object.fromEntries(
+const toStoredRules = (rows: unknown): Record<string, unknown> =>
+  Object.fromEntries(
     z
       .array(settingRowSchema)
       .parse(rows)
       .map(({ key, value }): [string, unknown] => [key, value]),
   );
+
+/** Reads every section of the search rules. Only the keys the page edits are checked; the rest is left alone. */
+export const readRules = async (db: Queryable, userId: string): Promise<Rules> => {
+  const { rows } = await db.query('select key, value from settings where user_id = $1', [userId]);
+  const stored = toStoredRules(rows);
   return { sections: EDITABLE_SECTIONS.map((section) => readSection(stored, section)) };
+};
+
+/** The top-level keys a section is stored under: a field under a board, such as nofluffjobs.categories, is in the row of that board. */
+const keysOf = (fields: readonly { id: string }[]): string[] =>
+  uniqueSorted(fields.map(({ id }) => id.split('.')[0]));
+
+/** Values as they travel as JSON, so a field left undefined and one that is missing compare equal. */
+const asJson = (values: SectionValues): unknown => JSON.parse(JSON.stringify(values));
+
+/** True when the section is stored as `expected` says. A section that cannot be read is never as expected. */
+const isStoredAs = async (
+  client: PoolClient,
+  userId: string,
+  section: RuleSection,
+  expected: SectionValues,
+): Promise<boolean> => {
+  const { rows } = await client.query(
+    'select key, value from settings where user_id = $1 and key = any($2::text[])',
+    [userId, keysOf(section.fields)],
+  );
+  const current = readSection(toStoredRules(rows), section);
+  return current.problem === null && isDeepStrictEqual(asJson(current.values), asJson(expected));
 };
 
 /** The settings row that keeps when the search rules last changed. It is not a rule: startCrawl sends a dismissed posting again when it was judged before this time. */
@@ -81,8 +107,13 @@ const JUDGING_KEYS: ReadonlySet<string> = new Set(
   RULE_SECTIONS.flatMap(({ fields }) => fields.map(({ id }) => id.split('.')[0])),
 );
 
+export type SectionWrite = 'saved' | 'changed elsewhere';
+
 /**
  * Writes the fields of one section as they are given, in one transaction, so that a section is saved as a whole.
+ * `expected` is the section as the page last read or saved it: when the stored section is no longer that, another tab
+ * changed it, and nothing is written, so that change is never overwritten. Saves of one owner wait for each other, as
+ * a key without a row has nothing to lock.
  * A field the values do not hold is left as it is, and every other key is carried through unchanged and never checked.
  * A save that changes a rule a posting is judged by notes the time of the change, from the clock of the database, the
  * clock that stamps every judged posting; a save that changes nothing else, or the same values saved again, does not.
@@ -92,10 +123,15 @@ export const writeRuleSection = async (
   userId: string,
   section: RuleSection,
   values: SectionValues,
-): Promise<void> => {
+  expected: SectionValues,
+): Promise<SectionWrite> => {
   const fields = section.fields.filter(({ id }) => values[id] !== undefined);
-  const keys = uniqueSorted(fields.map(({ id }) => id.split('.')[0]));
-  await inTransaction(pool, async (client) => {
+  const keys = keysOf(fields);
+  return inTransaction(pool, async (client) => {
+    await client.query("select pg_advisory_xact_lock(hashtextextended('settings:' || $1, 0))", [
+      userId,
+    ]);
+    if (!(await isStoredAs(client, userId, section, expected))) return 'changed elsewhere';
     let hasJudgingChange = false;
     for (const key of keys) {
       const { rows } = await client.query(
@@ -123,5 +159,6 @@ export const writeRuleSection = async (
         [userId, RULES_CHANGED_KEY],
       );
     }
+    return 'saved';
   });
 };

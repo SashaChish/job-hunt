@@ -325,5 +325,7 @@ export const settingsChangeSchema = z.object({
   /** The id of a section the page edits: the boards' switch, a board, or a general section. */
   section: z.string().min(1),
   values: z.record(z.string(), z.unknown()),
+  /** The section as the page last read or saved it. The save is refused when the stored section is no longer that. */
+  expected: z.record(z.string(), z.unknown()),
 });
 export type SettingsChange = z.infer<typeof settingsChangeSchema>;

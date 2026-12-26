@@ -236,14 +236,15 @@ describe('rule sections', () => {
     ).toEqual(['role.titles_any', 'role.titles_none', 'role.skills_core', 'role.skills_other']);
   });
 
-  it('accepts a change that names a section and holds its values', () => {
-    expect(settingsChangeSchema.safeParse({ section: 'pay', values: {} }).success).toBe(true);
-    expect(settingsChangeSchema.safeParse({ section: 'nofluffjobs', values: {} }).success).toBe(
-      true,
-    );
-    expect(settingsChangeSchema.safeParse({ section: '', values: {} }).success).toBe(false);
-    expect(settingsChangeSchema.safeParse({ section: 'pay' }).success).toBe(false);
-    expect(settingsChangeSchema.safeParse({ section: 'pay', values: [] }).success).toBe(false);
+  it('accepts a change that names a section and holds its values and the values it replaces', () => {
+    const change = (fields: Record<string, unknown>) =>
+      settingsChangeSchema.safeParse(fields).success;
+    expect(change({ section: 'pay', values: {}, expected: {} })).toBe(true);
+    expect(change({ section: 'nofluffjobs', values: {}, expected: {} })).toBe(true);
+    expect(change({ section: '', values: {}, expected: {} })).toBe(false);
+    expect(change({ section: 'pay', expected: {} })).toBe(false);
+    expect(change({ section: 'pay', values: [], expected: {} })).toBe(false);
+    expect(change({ section: 'pay', values: {} })).toBe(false);
   });
 });
 

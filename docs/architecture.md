@@ -67,7 +67,7 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 | Method and path | Body | Answers | Refuses |
 |---|---|---|---|
 | POST /api/status | key, and a status (null clears it), a note, or both; what is left out stays as it is | the stored entry, or null when the role has neither a status nor a note | 400 for a body over 2000 characters, a key with unexpected characters, a status outside the list, or a role that is not in the history |
-| POST /api/settings | section, the id of the boards' switch, of a board or of a general section, and values | the stored values | 400 for a body over 20,000 characters, an unknown section, and values outside the schema, with the first problem as the message |
+| POST /api/settings | section, the id of the boards' switch, of a board or of a general section, values, and expected, the section as the page last read or saved it | the stored values | 400 for a body over 20,000 characters, an unknown section, and values outside the schema, with the first problem as the message; 409 when the stored section is no longer expected, as after a save from another tab |
 | POST /api/run | none that is read | the run status | 409 while a run is active; 500 with the reason when the script ended at once or the dashboard has no crawl token |
 | GET /api/run-status | none | the latest crawls and the state of the newest one | nothing; it changes nothing |
 | POST /api/schedule | isEnabled and time as HH:MM | the schedule, with its time zone | 400 for a body over 200 characters or a time that is not HH:MM |

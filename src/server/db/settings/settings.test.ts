@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BOARDS, ruleSectionOf } from '@/core/schemas/boards';
-import { RULE_SECTIONS, type RuleSection } from '@/core/schemas/ruleSections';
+import { RULE_SECTIONS, type RuleSection, type SectionValues } from '@/core/schemas/ruleSections';
 import { makeScriptConfig } from '@/test/dayFixture';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from '@/server/db/users';
@@ -15,6 +15,13 @@ const section = (id: string): RuleSection => {
   const found = ruleSectionOf(id);
   if (!found) throw new Error(`There is no section ${id}.`);
   return found;
+};
+
+/** Saves a section over what is stored now, as a page that has just been loaded does. */
+const saveSection = async (id: string, values: SectionValues) => {
+  const { sections } = await readRules(database.pool, OWNER_ID);
+  const expected = sections.find(({ id: sectionId }) => sectionId === id)?.values ?? {};
+  return writeRuleSection(database.pool, OWNER_ID, section(id), values, expected);
 };
 
 const sectionOf = async (id: string, userId = OWNER_ID): Promise<SectionSnapshot | undefined> =>
@@ -226,10 +233,10 @@ describe('the search rules', () => {
     });
     await storeConfig(config);
 
-    await writeRuleSection(database.pool, OWNER_ID, section('nofluffjobs'), {
+    await saveSection('nofluffjobs', {
       'nofluffjobs.categories': ['frontend', 'backend'],
     });
-    await writeRuleSection(database.pool, OWNER_ID, section('justjoin'), {
+    await saveSection('justjoin', {
       'justjoin.categories': ['javascript', 'testing'],
     });
 
@@ -243,11 +250,83 @@ describe('the search rules', () => {
     expect(valueAt(stored, ['role'])).toEqual(config.role);
   });
 
+  it('refuses a save made over a section that another tab changed, and keeps that change', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(makeScriptConfig());
+    const loaded = (await sectionOf('pay'))?.values ?? {};
+
+    expect(
+      await writeRuleSection(
+        database.pool,
+        OWNER_ID,
+        section('pay'),
+        { ...loaded, 'pay.min_monthly': 15000 },
+        loaded,
+      ),
+    ).toBe('saved');
+    expect(
+      await writeRuleSection(
+        database.pool,
+        OWNER_ID,
+        section('pay'),
+        { ...loaded, 'pay.min_monthly': 16000 },
+        loaded,
+      ),
+    ).toBe('changed elsewhere');
+
+    expect((await sectionOf('pay'))?.values['pay.min_monthly']).toBe(15000);
+  });
+
+  it('saves again over what the same page saved last', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(makeScriptConfig());
+    const loaded = (await sectionOf('boards'))?.values ?? {};
+    const first = { disabled_boards: ['Luxoft'] };
+
+    expect(await writeRuleSection(database.pool, OWNER_ID, section('boards'), first, loaded)).toBe(
+      'saved',
+    );
+    expect(
+      await writeRuleSection(
+        database.pool,
+        OWNER_ID,
+        section('boards'),
+        { disabled_boards: ['Luxoft', 'Lever'] },
+        first,
+      ),
+    ).toBe('saved');
+    expect(
+      await writeRuleSection(
+        database.pool,
+        OWNER_ID,
+        section('boards'),
+        { disabled_boards: [] },
+        loaded,
+      ),
+    ).toBe('changed elsewhere');
+  });
+
+  it('saves a section that started blank over its blank values', async () => {
+    await emptyTables(database.pool);
+    const blank = (await sectionOf('location'))?.values ?? {};
+
+    expect(
+      await writeRuleSection(
+        database.pool,
+        OWNER_ID,
+        section('location'),
+        { ...blank, 'location.hybrid_cities': ['Kraków'] },
+        blank,
+      ),
+    ).toBe('saved');
+    expect((await sectionOf('location'))?.startsBlank).toBe(false);
+  });
+
   it('writes every field of a section when the values hold all of them', async () => {
     await emptyTables(database.pool);
     await storeConfig(makeScriptConfig());
 
-    await writeRuleSection(database.pool, OWNER_ID, section('pay'), {
+    await saveSection('pay', {
       'pay.min_monthly': 15000,
       'pay.keep_without_pay': false,
     });
@@ -264,7 +343,7 @@ describe('the search rules', () => {
     await emptyTables(database.pool);
     await storeConfig(makeScriptConfig());
 
-    await writeRuleSection(database.pool, OWNER_ID, section('boards'), {
+    await saveSection('boards', {
       disabled_boards: ['Luxoft'],
     });
 
@@ -275,7 +354,7 @@ describe('the search rules', () => {
     await emptyTables(database.pool);
     await storeConfig(makeScriptConfig({ luxoft: undefined }));
 
-    await writeRuleSection(database.pool, OWNER_ID, section('luxoft'), {
+    await saveSection('luxoft', {
       'luxoft.keywords': ['React'],
     });
 
@@ -288,7 +367,7 @@ describe('the search rules', () => {
     await emptyTables(database.pool);
     const other = '11111111-2222-3333-4444-555555555555';
     await database.pool.query('insert into users (id) values ($1)', [other]);
-    await writeRuleSection(database.pool, OWNER_ID, section('pay'), {
+    await saveSection('pay', {
       'pay.min_monthly': 15000,
       'pay.keep_without_pay': false,
     });
@@ -306,7 +385,7 @@ describe('the search rules', () => {
     const before = (await storedRules())['rules_changed_at'];
     expect(before).toBeUndefined();
 
-    await writeRuleSection(database.pool, OWNER_ID, section('level'), {
+    await saveSection('level', {
       'level.accepted': ['mid', 'senior'],
       'level.max_years_asked': 6,
     });
@@ -330,14 +409,14 @@ describe('the search rules', () => {
     const nofluffjobs = BOARDS.find(({ key }) => key === 'nofluffjobs');
     if (nofluffjobs === undefined) throw new Error('No Fluff Jobs is a board.');
 
-    await writeRuleSection(database.pool, OWNER_ID, section('pay'), {
+    await saveSection('pay', {
       'pay.min_monthly': valueAt(stored, ['pay', 'min_monthly']),
       'pay.keep_without_pay': valueAt(stored, ['pay', 'keep_without_pay']),
     });
-    await writeRuleSection(database.pool, OWNER_ID, section('nofluffjobs'), {
+    await saveSection('nofluffjobs', {
       'nofluffjobs.categories': ['backend'],
     });
-    await writeRuleSection(database.pool, OWNER_ID, section('boards'), {
+    await saveSection('boards', {
       disabled_boards: ['Pracuj.pl'],
     });
 

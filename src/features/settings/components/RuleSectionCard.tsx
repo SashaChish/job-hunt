@@ -113,7 +113,7 @@ export const RuleSectionCard = ({
     setIsSaving(true);
     setErrorMessage('');
     try {
-      const stored = await saveRuleSection({ section: section.id, values });
+      const stored = await saveRuleSection({ section: section.id, values, expected: saved });
       setSaved(stored);
       setDraft(stored);
       setIsStored(true);
