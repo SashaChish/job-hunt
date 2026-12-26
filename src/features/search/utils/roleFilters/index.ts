@@ -3,6 +3,7 @@ import type { SortDirection } from '@/core/constants/sort';
 import type { Applications } from '@/core/schemas/applicationSchema';
 import { isWorkModeKind, type WorkModeKind } from '@/core/utils/formatRole';
 import { matchesQuery } from '@/core/utils/search';
+import { uniqueSorted } from '@/core/utils/uniqueSorted';
 import { ALL, NO_STATUS } from '@/features/search/constants';
 import type {
   ListedRoleRow,
@@ -74,3 +75,6 @@ export const toStatusFilter = (value: string): StatusFilter =>
 
 export const toModeFilter = (value: string): WorkModeKind | typeof ALL =>
   isWorkModeKind(value) ? value : ALL;
+
+export const boardNamesOf = (rows: readonly ListedRoleRow[]): string[] =>
+  uniqueSorted(rows.flatMap(({ links }) => links.map(([name]) => name)));

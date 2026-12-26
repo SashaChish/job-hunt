@@ -7,6 +7,8 @@ import { readApplications } from '@/server/db/applications';
 import { loadDayHeads } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 import { SearchBoard } from './SearchBoard';
+import { filtersFromParams } from '@/features/search/utils/filterParams';
+import { boardNamesOf } from '@/features/search/utils/roleFilters';
 import { toListedRoleRows } from '@/features/search/utils/searchRows';
 
 const db = appDatabase();
@@ -16,6 +18,8 @@ const [{ days }, { applications, problem }] = await Promise.all([
   readApplications(db, userId),
 ]);
 const roles = collectRoles(days);
+const rows = toListedRoleRows(roles);
+const initialFilters = filtersFromParams(Astro.url.searchParams, boardNamesOf(rows));
 ---
 
 <BaseLayout title="Search" section="search">
@@ -36,7 +40,8 @@ const roles = collectRoles(days);
   {roles.length > 0 ? (
     <SearchBoard
       client:load
-      roles={toListedRoleRows(roles)}
+      roles={rows}
+      initialFilters={initialFilters}
       initialApplications={listedApplications(roles, applications)}
     />
   ) : (

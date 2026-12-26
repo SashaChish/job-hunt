@@ -1,10 +1,9 @@
 import { SelectField } from '@/components/SelectField/SelectField';
 import { getStatusLabel, STATUSES } from '@/core/constants/applicationStatuses';
 import { WORK_MODE_KINDS, type WorkModeKind } from '@/core/utils/formatRole';
-import { uniqueSorted } from '@/core/utils/uniqueSorted';
 import { ALL, NO_STATUS } from '@/features/search/constants';
 import type { ListedRoleRow, RowFilters } from '@/features/search/types';
-import { toModeFilter, toStatusFilter } from '@/features/search/utils/roleFilters';
+import { boardNamesOf, toModeFilter, toStatusFilter } from '@/features/search/utils/roleFilters';
 
 const MODE_LABELS: Record<WorkModeKind, string> = {
   remote: 'Remote',
@@ -32,10 +31,7 @@ interface SearchFiltersProps {
 export const SearchFilters = ({ filters, rows, onChange }: SearchFiltersProps) => {
   const boardOptions = [
     { value: ALL, label: 'All boards' },
-    ...uniqueSorted(rows.flatMap(({ links }) => links.map(([name]) => name))).map((name) => ({
-      value: name,
-      label: name,
-    })),
+    ...boardNamesOf(rows).map((name) => ({ value: name, label: name })),
   ];
 
   return (
