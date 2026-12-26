@@ -2,7 +2,7 @@ import { DATABASE_URL } from 'astro:env/server';
 import type { Pool } from 'pg';
 import { ensureScheduler } from '@/server/crawl/scheduler';
 import { createDatabase } from '@/server/db/database';
-import { crawlAccess } from '@/server/crawl/crawlToken';
+import { crawlAccess } from '@/server/crawl/crawlAccess';
 import { currentUserId } from '@/server/db/users';
 
 let pool: Pool | undefined;

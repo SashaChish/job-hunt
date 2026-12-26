@@ -45,21 +45,28 @@ const report = {
 describe('what the script sends', () => {
   it('starts a run in the shape the dashboard asks for', () => {
     const parsed = crawlStartRequestSchema.parse(
-      bodyFromScript('print(json.dumps(crawl_api.start_body(4242, "2026-12-19")))'),
+      bodyFromScript(
+        'print(json.dumps(crawl_api.start_body(12, "0123456789abcdef0123456789abcdef", 4242, "2026-12-19")))',
+      ),
     );
 
-    expect(parsed).toEqual({ pid: 4242, day: '2026-12-19' });
+    expect(parsed).toEqual({
+      runId: 12,
+      lease: '0123456789abcdef0123456789abcdef',
+      pid: 4242,
+      day: '2026-12-19',
+    });
   });
 
   it('ends a run that found something with its report under a key of its own', () => {
     const parsed = crawlResultRequestSchema.parse(
       bodyFromScript(
-        'report = json.load(sys.stdin)\nprint(json.dumps(crawl_api.result_body(12, "ok", "2 new matches", report, {"USD": 4.02})))',
+        'report = json.load(sys.stdin)\nprint(json.dumps(crawl_api.result_body(12, "lease", "ok", "2 new matches", report, {"USD": 4.02})))',
         JSON.stringify(report),
       ),
     );
 
-    expect(parsed.outcome).toBe('ok');
+    if (parsed.outcome !== 'ok') throw new Error('The run did not end well.');
     expect(parsed.report).toMatchObject({
       checked: day.checked,
       otherTitles: day.other_titles,
@@ -74,11 +81,32 @@ describe('what the script sends', () => {
   it('ends a run that found nothing with how it ended alone', () => {
     const parsed = crawlResultRequestSchema.parse(
       bodyFromScript(
-        'print(json.dumps(crawl_api.result_body(12, "failed", "every board is switched off")))',
+        'print(json.dumps(crawl_api.result_body(12, "lease", "failed", "every board is switched off")))',
       ),
     );
 
-    expect(parsed.report).toBeUndefined();
+    expect(parsed).toEqual({
+      runId: 12,
+      lease: 'lease',
+      outcome: 'failed',
+      detail: 'every board is switched off',
+    });
+  });
+
+  it('reads no report beside an outcome that is not ok, and refuses an ok without one', () => {
+    expect(
+      crawlResultRequestSchema.parse({
+        runId: 12,
+        lease: 'lease',
+        outcome: 'failed',
+        detail: '',
+        report,
+      }),
+    ).not.toHaveProperty('report');
+    expect(
+      crawlResultRequestSchema.safeParse({ runId: 12, lease: 'lease', outcome: 'ok', detail: '' })
+        .success,
+    ).toBe(false);
   });
 
   it('builds the memory of a run from a start response: a posting is either known or judged again', () => {
@@ -151,6 +179,7 @@ describe('the addresses a report brings', () => {
 
     const parsed = crawlResultRequestSchema.parse({
       runId: 12,
+      lease: 'lease',
       outcome: 'ok',
       detail: '',
       report: {
@@ -168,19 +197,25 @@ describe('the addresses a report brings', () => {
       },
     });
 
-    expect(parsed.report?.matches[0]?.links).toEqual([
+    if (parsed.outcome !== 'ok') throw new Error('The run did not end well.');
+    expect(parsed.report.matches[0]?.links).toEqual([
       ['No Fluff Jobs', 'https://nofluffjobs.com/pl/job/1'],
     ]);
-    expect(parsed.report?.rejected[0]?.url).toBeNull();
+    expect(parsed.report.rejected[0]?.url).toBeNull();
   });
 });
 
 describe('the day of a crawl', () => {
   it.each(['2026-02-30', '2026-13-01', '26-12-19', 'today'])('refuses %s', (day) => {
-    expect(crawlStartRequestSchema.safeParse({ pid: 1, day }).success).toBe(false);
+    expect(
+      crawlStartRequestSchema.safeParse({ runId: 1, lease: 'lease', pid: 1, day }).success,
+    ).toBe(false);
   });
 
   it('accepts a calendar date', () => {
-    expect(crawlStartRequestSchema.safeParse({ pid: 1, day: '2026-02-28' }).success).toBe(true);
+    expect(
+      crawlStartRequestSchema.safeParse({ runId: 1, lease: 'lease', pid: 1, day: '2026-02-28' })
+        .success,
+    ).toBe(true);
   });
 });

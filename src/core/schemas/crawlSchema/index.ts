@@ -29,38 +29,53 @@ const reportedRejectedSchema = rejectedSchema.extend({
     .optional(),
 });
 
-/** What the script sends when it starts: its pid, so the dashboard can tell its process, and the day of its run. */
+const RUN_ID = z.number().int().positive();
+/** The word the dashboard gave the script with the run it opened; a request that does not bring it is not that run's. */
+const LEASE = z.string().min(1).max(100);
+
+/** What the script sends when it starts: the run the dashboard opened for it and its lease, its pid, and the day of its run. */
 export const crawlStartRequestSchema = z.object({
+  runId: RUN_ID,
+  lease: LEASE,
   pid: z.number().int().positive(),
   day: z.iso.date(),
 });
 export type CrawlStartRequest = z.infer<typeof crawlStartRequestSchema>;
 
-/** What the script sends when it is done. A run that stopped before it found anything sends only how it ended. */
-export const crawlResultRequestSchema = z.object({
-  runId: z.number().int().positive(),
-  outcome: z.enum(['ok', 'failed', 'interrupted']),
+const reportSchema = z.object({
+  checked: COUNT,
+  otherTitles: COUNT,
+  boards: z.array(boardSchema),
+  unread: z.array(z.object({ board: z.string(), reason: z.string() })),
+  matches: z.array(reportedMatchSchema),
+  rejected: z.array(reportedRejectedSchema),
+  /** The postings judged in this run. */
+  postings: z.object({
+    listed: z.array(z.string()),
+    dismissed: z.record(z.string(), z.string()),
+  }),
+  reportedRoles: z.array(identitySchema),
+});
+
+const resultBase = {
+  runId: RUN_ID,
+  lease: LEASE,
   detail: z.string(),
   /** Today's rates the script fetched; left out when the bank's feed could not be read. */
   exchangeRates: z.record(z.string(), z.number()).optional(),
-  report: z
-    .object({
-      checked: COUNT,
-      otherTitles: COUNT,
-      boards: z.array(boardSchema),
-      unread: z.array(z.object({ board: z.string(), reason: z.string() })),
-      matches: z.array(reportedMatchSchema),
-      rejected: z.array(reportedRejectedSchema),
-      /** The postings judged in this run. */
-      postings: z.object({
-        listed: z.array(z.string()),
-        dismissed: z.record(z.string(), z.string()),
-      }),
-      reportedRoles: z.array(identitySchema),
-    })
-    .optional(),
-});
+};
+
+/**
+ * What the script sends when it is done: a run that ended well brings its report, and one that stopped before it found
+ * anything sends only how it ended. A report beside another outcome is not read, since its day leaves that run out.
+ */
+export const crawlResultRequestSchema = z.discriminatedUnion('outcome', [
+  z.object({ ...resultBase, outcome: z.literal('ok'), report: reportSchema }),
+  z.object({ ...resultBase, outcome: z.literal('failed') }),
+  z.object({ ...resultBase, outcome: z.literal('interrupted') }),
+]);
 export type CrawlResultRequest = z.infer<typeof crawlResultRequestSchema>;
+export type CrawlReport = z.infer<typeof reportSchema>;
 
 /** What a run gets from the dashboard when it starts. */
 export const crawlStartResponseSchema = z.object({

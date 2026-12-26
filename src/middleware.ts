@@ -1,6 +1,7 @@
 import type { APIContext, MiddlewareNext } from 'astro';
 import { jsonResponse } from '@/server/http';
 import { describeUnavailableDatabase } from '@/server/db/database';
+import { noteServerOrigin } from '@/server/crawl/serverOrigin';
 
 const HTML_HEADERS = { 'Content-Type': 'text/html; charset=utf-8' };
 
@@ -36,12 +37,14 @@ const renderedToTheEnd = async (response: Response): Promise<Response> => {
 
 /**
  * Answers a request whose database cannot be used with one sentence that names the command that helps, instead of
- * a broken page: a page for a browser, JSON for a call from the dashboard. Any other error is left to Astro.
+ * a broken page: a page for a browser, JSON for a call from the dashboard. Any other error is left to Astro. Notes the
+ * address the request came to, which is where a scheduled run reports back.
  */
 export const onRequest = async (
   { request }: Pick<APIContext, 'request'>,
   next: MiddlewareNext,
 ): Promise<Response> => {
+  noteServerOrigin(new URL(request.url).origin);
   try {
     return await renderedToTheEnd(await next());
   } catch (error) {

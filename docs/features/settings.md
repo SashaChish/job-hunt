@@ -24,7 +24,7 @@ The page that runs the daily shortlist, decides when the dashboard runs it, and 
 - After a save, a discard or a role family, the form is built again under a new key. The lists that keep rows of their own (PillInput, PairInput) read their values only when they are built.
 - An emptied number field holds null, which the schema refuses. The form says so and sends nothing.
 - The last board that is on cannot be switched off, and the server keeps at least one on.
-- A run counts as interrupted after an hour even while its process still exists, so a reused pid cannot block the page for good.
+- A run counts as going on only while a process with its pid exists and started within PROCESS_START_SLACK_MS of the record, so a later process that reuses the pid never holds the page. A record without a pid yet counts while a start may take.
 - A number the rules never held reads as a problem ("Enter a whole number"), not as its default. The defaults in RULE_SECTIONS are for keys with a fallback in the script.
 - A test in src/core/schemas/boards/ fails on a field that does not sit under the key of its board. Every board is a key of its own: the career pages are greenhouse, lever and ashby.
 - The id of a field is split at its dots to find its path into the rules, so no part of a path may hold a dot. A board is known by its key (justjoin), never by its name (JustJoin.it).

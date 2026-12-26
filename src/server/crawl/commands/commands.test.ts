@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { isPidAlive, resolvePythonPath } from './index';
+import { elapsedSeconds, processStartedAt, resolvePythonPath } from './index';
 
 describe('resolvePythonPath', () => {
   let folder: string;
@@ -43,9 +43,24 @@ describe('resolvePythonPath', () => {
   });
 });
 
-describe('isPidAlive', () => {
-  it('sees this process, and no process with a pid macOS never hands out', () => {
-    expect(isPidAlive(process.pid)).toBe(true);
-    expect(isPidAlive(999_999)).toBe(false);
+describe('processStartedAt', () => {
+  it('dates this process from when it started, and finds no process with a pid macOS never hands out', () => {
+    const now = new Date();
+    const started = processStartedAt(process.pid, now);
+
+    expect(started).not.toBeNull();
+    const startedMs = now.getTime() - process.uptime() * 1000;
+    expect(Math.abs((started?.getTime() ?? 0) - startedMs)).toBeLessThan(3000);
+    expect(processStartedAt(999_999)).toBeNull();
+  });
+});
+
+describe('elapsedSeconds', () => {
+  it('reads the spans ps gives', () => {
+    expect(elapsedSeconds('00:07')).toBe(7);
+    expect(elapsedSeconds(' 12:34\n')).toBe(754);
+    expect(elapsedSeconds('01:00:00')).toBe(3600);
+    expect(elapsedSeconds('2-03:04:05')).toBe(183_845);
+    expect(elapsedSeconds('')).toBeNull();
   });
 });

@@ -4,11 +4,13 @@
 Listing rules run on every new posting; each role that passes is then checked
 against its own job page (required skills, years, language). The dashboard is the memory of the shortlist: a run takes
 its rules and the postings already judged from it when it starts, and reports what it found when it ends. The
-dashboard starts the script with CRAWL_SERVER and CRAWL_TOKEN in its environment; without them nothing runs.
+dashboard opens the record of the run and starts the script with CRAWL_SERVER, CRAWL_TOKEN, CRAWL_RUN_ID and
+CRAWL_RUN_LEASE in its environment; without them nothing runs.
 """
 import datetime
 import http.client
 import os
+import signal
 import sys
 import time
 import traceback
@@ -18,14 +20,24 @@ import crawl_api
 import matching
 import sources
 
-# Under the hour after which the dashboard counts an open run as dead (MAX_OPEN_RUN_MS in src/core/constants/limits.ts).
+# How long a run judges postings: what is not judged by then is left for the next run, and the run reports the rest.
 RUN_DEADLINE_SECONDS = 50 * 60
-SERVER_VARIABLE = "CRAWL_SERVER"
-TOKEN_VARIABLE = "CRAWL_TOKEN"
+# The dashboard, its token, and the record of the run it opened with the lease that goes with it.
+RUN_VARIABLES = ("CRAWL_SERVER", "CRAWL_TOKEN", "CRAWL_RUN_ID", "CRAWL_RUN_LEASE")
+# The exit code of a process that SIGTERM stopped, as a shell gives it: 128 and the number of the signal.
+TERMINATED_EXIT_CODE = 128 + signal.SIGTERM
 
 
 class RunFailed(Exception):
     """A run that stops before anything is reported; the message is the reason, for stderr and the run record."""
+
+
+class Terminated(BaseException):
+    """SIGTERM stopped the run. Like KeyboardInterrupt it is not an Exception, so no board boundary catches it."""
+
+
+def stop_on_terminate(signal_number, frame):
+    raise Terminated()
 
 
 # What reading the bank's rates can fail with: a connection problem, or an answer in a shape that is not expected.
@@ -470,16 +482,29 @@ def run(start):
     return headline, report, rates if has_todays_rates else None
 
 
-def report_end(run_id, outcome, detail):
+def report_end(outcome, detail):
     """Tells the dashboard how a run ended. When it cannot be told, the reason is printed and the exit code is the run's own."""
     try:
-        crawl_api.finish(run_id, outcome, detail)
+        crawl_api.finish(outcome, detail)
     except crawl_api.CrawlRejected as error:
         print(f"The dashboard did not take the end of the run: {error}", file=sys.stderr)
 
 
 def run_recorded():
-    """One run, recorded by the dashboard when it starts and when it ends. Returns the exit code."""
+    """One run, recorded by the dashboard when it starts and when it ends. Returns the exit code. A stop from the
+    keyboard or by SIGTERM, at any point of the run, ends it as interrupted."""
+    try:
+        return run_and_report()
+    except KeyboardInterrupt:
+        report_end("interrupted", "stopped from the keyboard")
+        return 130
+    except Terminated:
+        report_end("interrupted", "stopped by SIGTERM")
+        return TERMINATED_EXIT_CODE
+
+
+def run_and_report():
+    """Starts the run the dashboard opened, runs it and reports it. Returns the exit code."""
     try:
         start = crawl_api.start(os.getpid(), datetime.date.today().isoformat())
     except crawl_api.CrawlRejected as error:
@@ -488,37 +513,42 @@ def run_recorded():
     try:
         headline, report, rates = run(start)
     except RunFailed as error:
-        report_end(start["runId"], "failed", str(error))
+        report_end("failed", str(error))
         print(f"Shortlist failed, nothing was changed: {error}", file=sys.stderr)
         return 1
-    except KeyboardInterrupt:
-        report_end(start["runId"], "interrupted", "stopped from the keyboard")
-        return 130
     except Exception as error:
-        report_end(start["runId"], "failed", error_reason(error))
+        report_end("failed", error_reason(error))
         raise
     try:
-        crawl_api.finish(start["runId"], "ok", headline, report, rates)
+        crawl_api.finish("ok", headline, report, rates)
     except crawl_api.CrawlRejected as error:
         print(f"The shortlist ran, but the dashboard did not take its report: {error}", file=sys.stderr)
         # A report the dashboard answered and refused is closed as failed, so its record is not left open. A 409 says
         # the record is not this run's to close, and a dashboard that cannot be reached would not take that either.
         if error.status is not None and error.status != crawl_api.CONFLICT_STATUS:
-            report_end(start["runId"], "failed", f"the dashboard did not take the report: {error}")
+            report_end("failed", f"the dashboard did not take the report: {error}")
         return 1
     return 0
 
 
+def run_environment(environment):
+    """The dashboard, its token, the run id and the lease the dashboard starts the script with, or None when one of
+    them is missing or the run id is not a positive whole number."""
+    server, token, run_id, lease = (environment.get(name) for name in RUN_VARIABLES)
+    if not (server and token and lease and run_id and run_id.isdecimal() and int(run_id) > 0):
+        return None
+    return server, token, int(run_id), lease
+
+
 def main():
     sys.stdout.reconfigure(line_buffering=True)
-    server, token = os.environ.get(SERVER_VARIABLE), os.environ.get(TOKEN_VARIABLE)
-    if not server or not token:
-        print(
-            f"Nothing was searched: the dashboard starts the shortlist and passes {SERVER_VARIABLE} and {TOKEN_VARIABLE} to it.",
-            file=sys.stderr,
-        )
+    environment = run_environment(os.environ)
+    if environment is None:
+        names = ", ".join(RUN_VARIABLES[:-1]) + " and " + RUN_VARIABLES[-1]
+        print(f"Nothing was searched: the dashboard starts the shortlist and passes {names} to it.", file=sys.stderr)
         return 1
-    crawl_api.configure(server, token)
+    crawl_api.configure(*environment)
+    signal.signal(signal.SIGTERM, stop_on_terminate)
     return run_recorded()
 
 

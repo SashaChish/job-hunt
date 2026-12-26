@@ -33,8 +33,11 @@ export const useRunStatus = (initialStatus: RunStatus): RunEditor => {
     try {
       const result = await requestRun();
       if (result.kind === 'started') setStatus(result.status);
-      else if (result.kind === 'conflict') setErrorMessage('A run is already in progress.');
-      else setErrorMessage(result.message);
+      else if (result.kind === 'conflict') {
+        setErrorMessage('A run is already in progress.');
+        // A run this page did not start, such as the scheduled one, is followed like its own.
+        setStatus(await fetchRunStatus());
+      } else setErrorMessage(result.message);
     } catch {
       // A reload of the dev server can cut the request while the run goes on, so look once before calling it a failure.
       try {

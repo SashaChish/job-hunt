@@ -6,6 +6,7 @@ import { makeScriptConfig } from '@/test/dayFixture';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from '@/server/db/users';
 import { startCrawl } from '@/server/db/crawls';
+import { openRun } from '@/server/db/runs';
 import { readRules, valueAt, withValueAt, writeRuleSection, type SectionSnapshot } from './index';
 
 const database = ownTestDatabase();
@@ -378,11 +379,20 @@ describe('the search rules', () => {
       'theprotocol',
     ]);
     // The conversion changed the rules: the next run judges again what was dropped before it.
+    const now = new Date('2026-12-22T10:00:00Z');
+    const lease = '0123456789abcdef0123456789abcdef';
+    const opened = await openRun(
+      database.pool,
+      OWNER_ID,
+      { day: '2026-12-22', lease },
+      { now, processStartedAt: () => null },
+    );
+    if (opened.kind !== 'opened') throw new Error('The run did not open.');
     const started = await startCrawl(
       database.pool,
       OWNER_ID,
-      { pid: 4242, day: '2026-12-22' },
-      { now: new Date('2026-12-22T10:00:00Z'), isAlive: () => false },
+      { runId: opened.runId, lease, pid: 4242, day: '2026-12-22' },
+      now,
     );
     expect(started.kind === 'started' && started.crawl.memory.rejudged).toEqual(['nfj:1']);
     expect(started.kind === 'started' && started.crawl.memory.dismissed).toEqual([]);

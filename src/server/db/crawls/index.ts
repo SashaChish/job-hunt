@@ -1,14 +1,12 @@
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import { CRAWL_MEMORY_DAYS } from '@/core/constants/crawl';
-import { runStateOf, type RunContext } from '@/core/domain/scriptRun';
 import {
   crawlStartResponseSchema,
   type CrawlResultRequest,
   type CrawlStartRequest,
   type CrawlStartResponse,
 } from '@/core/schemas/crawlSchema';
-import type { RunRecord } from '@/core/schemas/runSchema';
 import { inTransaction } from '@/server/db/database';
 import { RULES_CHANGED_KEY } from '@/server/db/settings';
 
@@ -16,7 +14,6 @@ import { RULES_CHANGED_KEY } from '@/server/db/settings';
 const EXCHANGE_RATES_KEY = 'exchange_rates';
 /** The settings rows a crawl is not sent as rules. */
 const NOT_RULE_KEYS: readonly string[] = [EXCHANGE_RATES_KEY, RULES_CHANGED_KEY];
-const INTERRUPTED_DETAIL = 'the process was killed or the Mac was restarted';
 const LISTED = 'listed';
 const DISMISSED = 'dismissed';
 
@@ -33,13 +30,8 @@ const reportedRoleRowSchema = z.object({
   levels: z.string(),
   reported_on: z.string(),
 });
-const openRunRowSchema = z.object({
-  pid: z.number().int().positive(),
-  started_at: z.date(),
-  ended_at: z.date().nullable(),
-});
-const storedRunRowSchema = z.object({ outcome: z.string() });
-
+/** The record of a run as the claim and the report check it. */
+const leasedRunRowSchema = z.object({ outcome: z.string(), lease: z.string().nullable() });
 const words = (joined: string): string[] => (joined === '' ? [] : joined.split(' '));
 
 /**
@@ -52,51 +44,53 @@ const JUDGED_POSTINGS_SQL = `select posting_id, verdict,
   ) as judged_after_change
   from postings where user_id = $1 and judged_at > $2::timestamptz - make_interval(days => $3::int)`;
 
-const openRecord = ({
-  pid,
-  started_at,
-  ended_at,
-}: z.infer<typeof openRunRowSchema>): RunRecord => ({
-  pid,
-  started_at: started_at.toISOString(),
-  ended_at: ended_at === null ? '' : ended_at.toISOString(),
-  outcome: 'running',
-  detail: '',
-});
-
 export type CrawlStart =
-  { readonly kind: 'started'; readonly crawl: CrawlStartResponse } | { readonly kind: 'conflict' };
+  | { readonly kind: 'started'; readonly crawl: CrawlStartResponse }
+  | { readonly kind: 'unknown' }
+  | { readonly kind: 'not leased' }
+  | { readonly kind: 'claimed' };
+
+/** Why a request about a run is refused: no such run, a lease that is not the run's, or a run that is not waiting for it. */
+type Refusal = { readonly kind: 'unknown' } | { readonly kind: 'not leased' };
+
+/** Reads the record of a run under a lock, and refuses a request whose lease is not the one the dashboard gave the run. */
+const leasedRun = async (
+  client: PoolClient,
+  userId: string,
+  runId: number,
+  lease: string,
+): Promise<{ outcome: string } | Refusal> => {
+  const stored = z
+    .array(leasedRunRowSchema)
+    .parse(
+      (
+        await client.query(
+          'select outcome, lease from runs where id = $1 and user_id = $2 for update',
+          [runId, userId],
+        )
+      ).rows,
+    )[0];
+  if (stored === undefined) return { kind: 'unknown' };
+  if (stored.lease === null || stored.lease !== lease) return { kind: 'not leased' };
+  return { outcome: stored.outcome };
+};
 
 /**
- * Opens the record of a run and says what the script needs: the rules, the postings judged and the roles reported in
- * the last CRAWL_MEMORY_DAYS days, and the last exchange rates. A posting dismissed before the search rules last
- * changed is sent as rejudged, not as dismissed, so the run judges it again. One run at a time: a record still open
- * whose process exists is a run that is going on. Any other open record was left behind by a process that is gone,
- * and is closed as interrupted.
+ * Claims the run the dashboard opened for the script, with the lease it gave it, and says what the script needs: the
+ * rules, the postings judged and the roles reported in the last CRAWL_MEMORY_DAYS days, and the last exchange rates.
+ * A posting dismissed before the search rules last changed is sent as rejudged, not as dismissed, so the run judges it
+ * again. The run notes when it read the rules: the postings it judges are stamped with that time.
  */
 export const startCrawl = async (
   pool: Pool,
   userId: string,
-  { pid, day }: CrawlStartRequest,
-  context: RunContext,
+  { runId, lease, pid, day }: CrawlStartRequest,
+  now: Date,
 ): Promise<CrawlStart> =>
   inTransaction(pool, async (client) => {
-    const open = z
-      .array(openRunRowSchema)
-      .parse(
-        (
-          await client.query(
-            "select pid, started_at, ended_at from runs where user_id = $1 and outcome = 'running' order by id for update",
-            [userId],
-          )
-        ).rows,
-      );
-    if (open.some((record) => runStateOf(openRecord(record), context) === 'running'))
-      return { kind: 'conflict' };
-    await client.query(
-      "update runs set outcome = 'interrupted', detail = $2, ended_at = $3 where user_id = $1 and outcome = 'running'",
-      [userId, INTERRUPTED_DETAIL, context.now],
-    );
+    const run = await leasedRun(client, userId, runId, lease);
+    if ('kind' in run) return run;
+    if (run.outcome !== 'starting') return { kind: 'claimed' };
 
     const settings = z
       .array(settingRowSchema)
@@ -109,7 +103,7 @@ export const startCrawl = async (
         (
           await client.query(JUDGED_POSTINGS_SQL, [
             userId,
-            context.now,
+            now,
             CRAWL_MEMORY_DAYS,
             RULES_CHANGED_KEY,
           ])
@@ -127,16 +121,10 @@ export const startCrawl = async (
       );
 
     const isFirstRun = postings.length === 0 && reported.length === 0;
-    const run = z
-      .array(z.object({ id: z.number().int() }))
-      .parse(
-        (
-          await client.query(
-            "insert into runs (user_id, day, started_at, pid, outcome, detail, is_first_run) values ($1, $2::date, $3, $4, 'running', '', $5) returning id",
-            [userId, day, context.now, pid, isFirstRun],
-          )
-        ).rows,
-      );
+    await client.query(
+      "update runs set outcome = 'running', pid = $3, day = $4::date, is_first_run = $5, rules_read_at = now() where id = $1 and user_id = $2",
+      [runId, userId, pid, day, isFirstRun],
+    );
     const cached = ratesSchema.safeParse(
       settings.find(({ key }) => key === EXCHANGE_RATES_KEY)?.value,
     );
@@ -148,7 +136,7 @@ export const startCrawl = async (
     return {
       kind: 'started',
       crawl: crawlStartResponseSchema.parse({
-        runId: run[0].id,
+        runId,
         rules: Object.fromEntries(
           settings
             .filter(({ key }) => !NOT_RULE_KEYS.includes(key))
@@ -173,9 +161,13 @@ export const startCrawl = async (
     };
   });
 
-export type CrawlFinish = 'stored' | 'unknown' | 'closed';
+export type CrawlFinish = 'stored' | 'unknown' | 'not leased' | 'closed';
 
-/** Stores how a run ended, and what it found, in one transaction. A run that is unknown, or was closed already, is left as it is. */
+/**
+ * Stores how a run ended, and what it found, in one transaction. A run that is unknown, whose lease is another, or that
+ * was closed already, is left as it is. The postings it judged are stamped with the time it read the rules, so a rule
+ * saved while it ran judges them again on the next run.
+ */
 export const finishCrawl = async (
   pool: Pool,
   userId: string,
@@ -183,22 +175,12 @@ export const finishCrawl = async (
   now: Date,
 ): Promise<CrawlFinish> =>
   inTransaction(pool, async (client) => {
-    const runId = result.runId;
-    const stored = z
-      .array(storedRunRowSchema)
-      .parse(
-        (
-          await client.query('select outcome from runs where id = $1 and user_id = $2 for update', [
-            runId,
-            userId,
-          ])
-        ).rows,
-      );
-    const outcome = stored[0]?.outcome;
-    if (outcome === undefined) return 'unknown';
-    if (outcome !== 'running') return 'closed';
+    const { runId } = result;
+    const run = await leasedRun(client, userId, runId, result.lease);
+    if ('kind' in run) return run.kind;
+    if (run.outcome !== 'running') return 'closed';
 
-    const { report } = result;
+    const report = result.outcome === 'ok' ? result.report : undefined;
     await client.query(
       'update runs set outcome = $3, detail = $4, ended_at = $5, checked = $6, other_titles = $7 where id = $1 and user_id = $2',
       [
@@ -239,16 +221,18 @@ export const finishCrawl = async (
       ];
       // One statement may not update a row twice, so a posting the report names twice is written once: listed first.
       await client.query(
-        `insert into postings (user_id, posting_id, verdict, reason)
-         select distinct on (posting_id) $1::uuid, posting_id, verdict, reason
+        `insert into postings (user_id, posting_id, verdict, reason, judged_at)
+         select distinct on (posting_id) $1::uuid, posting_id, verdict, reason,
+           (select coalesce(rules_read_at, now()) from runs where id = $5)
          from unnest($2::text[], $3::text[], $4::text[]) with ordinality as judged (posting_id, verdict, reason, position)
          order by posting_id, position
-         on conflict (user_id, posting_id) do update set verdict = excluded.verdict, reason = excluded.reason, judged_at = now()`,
+         on conflict (user_id, posting_id) do update set verdict = excluded.verdict, reason = excluded.reason, judged_at = excluded.judged_at`,
         [
           userId,
           judged.map(([postingId]) => postingId),
           [...report.postings.listed.map(() => LISTED), ...dismissed.map(() => DISMISSED)],
           judged.map(([, reason]) => reason),
+          runId,
         ],
       );
       await client.query(

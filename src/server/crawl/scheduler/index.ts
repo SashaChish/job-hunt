@@ -12,7 +12,29 @@ import {
 const TICK_MS = 30_000;
 
 export type TickOutcome =
-  'not due' | 'claimed by another instance' | 'started' | 'conflict' | 'failed';
+  | { readonly kind: 'not due' | 'claimed by another instance' | 'started' | 'conflict' }
+  | { readonly kind: 'failed'; readonly message: string };
+
+/**
+ * What the log says of a tick that was due and started nothing; null for one that started the crawl or was not due.
+ * The day stays claimed, so a start that fails is not tried again every 30 seconds; a run it opened shows the reason.
+ */
+export const describeTickOutcome = (outcome: TickOutcome): string | null => {
+  switch (outcome.kind) {
+    case 'not due':
+    case 'claimed by another instance':
+    case 'started':
+      return null;
+    case 'conflict':
+      return 'a run was already going on.';
+    case 'failed':
+      return outcome.message;
+    default: {
+      const unhandled: never = outcome;
+      throw new Error(`Unknown tick: ${JSON.stringify(unhandled)}`);
+    }
+  }
+};
 
 /** What a tick works with. Every part can be replaced, so the tests use a database and a fake start. */
 export interface TickContext {
@@ -33,7 +55,7 @@ export const startDueCrawl = async ({
 }: TickContext): Promise<TickOutcome> => {
   const schedule = await readSchedule(pool, userId);
   const moment = now();
-  if (!isCrawlDue(schedule, moment)) return 'not due';
+  if (!isCrawlDue(schedule, moment)) return { kind: 'not due' };
   if (
     !(await claimScheduledDay(
       pool,
@@ -42,8 +64,9 @@ export const startDueCrawl = async ({
       moment,
     ))
   )
-    return 'claimed by another instance';
-  return (await start(access)).kind;
+    return { kind: 'claimed by another instance' };
+  const started = await start(access);
+  return started.kind === 'failed' ? started : { kind: started.kind };
 };
 
 declare global {
@@ -62,13 +85,15 @@ export const ensureScheduler = (
   if (globalThis.jobhuntScheduler !== undefined) return;
   const tick = async (): Promise<void> => {
     try {
-      await startDueCrawl({
+      const outcome = await startDueCrawl({
         pool: pool(),
         userId: userId(),
         now: () => new Date(),
         access: access(),
         start: (crawl) => startRun(defaultStartRunContext(pool(), userId(), crawl)),
       });
+      const problem = describeTickOutcome(outcome);
+      if (problem !== null) console.error(`The scheduled crawl did not start: ${problem}`);
     } catch (error) {
       console.error(`The scheduled crawl could not be started: ${describeProblem(error)}`);
     }

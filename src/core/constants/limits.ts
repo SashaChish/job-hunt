@@ -16,7 +16,10 @@ export const RUN_START_WAIT_MS = 5000;
 export const RUN_POLL_INTERVAL_MS = 2000;
 /** How long the snackbar shows a notice that nothing holds. */
 export const SNACKBAR_DURATION_MS = 4000;
-/** A run counts as interrupted after this long even while its process still exists, so a reused pid cannot block the page for good. */
-export const MAX_OPEN_RUN_MS = 60 * 60 * 1000;
+/**
+ * How far the start of a process may lie from the start of the run record it belongs to. A process with the pid of a run
+ * that started at another time is a later process that reuses the pid, and the run is over.
+ */
+export const PROCESS_START_SLACK_MS = 30_000;
 export const RECENT_RUNS_SHOWN = 5;
 export const MAX_RUN_LOG_CHARS = 2000;

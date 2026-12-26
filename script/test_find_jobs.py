@@ -5,6 +5,8 @@ No board, bank or dashboard is called. Run with `python3 -m unittest discover -s
 import contextlib
 import datetime
 import io
+import os
+import signal
 import time
 import unittest
 import urllib.error
@@ -152,7 +154,7 @@ class Report(unittest.TestCase):
 class RecordedRun(unittest.TestCase):
     """How a run tells the dashboard its end; the calls to the dashboard are replaced here."""
 
-    def run_recorded(self, finish_errors):
+    def run_recorded(self, finish_errors, run=None):
         """Runs once with a report the dashboard answers with each of `finish_errors` in turn. Returns the exit code and
         the calls to finish."""
         calls = []
@@ -162,28 +164,73 @@ class RecordedRun(unittest.TestCase):
             if finish_errors:
                 raise finish_errors.pop(0)
 
+        found = mock.Mock(return_value=("1 new match", {"checked": 1}, None))
         with mock.patch.object(crawl_api, "start", return_value={"runId": 7}), mock.patch.object(crawl_api, "finish", finish), \
-                mock.patch.object(find_jobs, "run", return_value=("1 new match", {"checked": 1}, None)), \
-                contextlib.redirect_stderr(io.StringIO()):
+                mock.patch.object(find_jobs, "run", run or found), contextlib.redirect_stderr(io.StringIO()):
             code = find_jobs.run_recorded()
         return code, calls
 
     def test_a_report_that_is_taken_ends_well(self):
         code, calls = self.run_recorded([])
         self.assertEqual(code, 0)
-        self.assertEqual(calls, [(7, "ok", "1 new match", {"checked": 1}, None)])
+        self.assertEqual(calls, [("ok", "1 new match", {"checked": 1}, None)])
 
     def test_a_report_the_dashboard_refuses_closes_the_run_as_failed(self):
         refused = crawl_api.CrawlRejected("the dashboard answered 400 to /api/crawl/result: bad report", 400)
         code, calls = self.run_recorded([refused])
         self.assertEqual(code, 1)
-        self.assertEqual(calls[1], (7, "failed", "the dashboard did not take the report: the dashboard answered 400 to /api/crawl/result: bad report"))
+        self.assertEqual(calls[1], ("failed", "the dashboard did not take the report: the dashboard answered 400 to /api/crawl/result: bad report"))
+
+    def test_a_rule_that_stops_the_run_ends_it_as_failed(self):
+        code, calls = self.run_recorded([], run=mock.Mock(side_effect=find_jobs.RunFailed("every board is switched off in disabled_boards")))
+        self.assertEqual(code, 1)
+        self.assertEqual(calls, [("failed", "every board is switched off in disabled_boards")])
+
+    def test_sigterm_ends_the_run_as_interrupted(self):
+        def stopped_while_reading(start):
+            os.kill(os.getpid(), signal.SIGTERM)
+            time.sleep(5)
+
+        previous = signal.signal(signal.SIGTERM, find_jobs.stop_on_terminate)
+        try:
+            code, calls = self.run_recorded([], run=stopped_while_reading)
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+        self.assertEqual(code, 143)
+        self.assertEqual(calls, [("interrupted", "stopped by SIGTERM")])
+
+    def test_a_stop_from_the_keyboard_ends_the_run_as_interrupted(self):
+        code, calls = self.run_recorded([], run=mock.Mock(side_effect=KeyboardInterrupt()))
+        self.assertEqual(code, 130)
+        self.assertEqual(calls, [("interrupted", "stopped from the keyboard")])
 
     def test_a_report_refused_as_a_conflict_or_unreachable_is_not_sent_again(self):
         for error in (crawl_api.CrawlRejected("closed", 409), crawl_api.CrawlRejected("unreachable", is_temporary=True)):
             code, calls = self.run_recorded([error])
             self.assertEqual(code, 1)
             self.assertEqual(len(calls), 1, error)
+
+
+class Environment(unittest.TestCase):
+    """What the dashboard starts the script with."""
+
+    def test_the_four_variables_are_read(self):
+        environment = {"CRAWL_SERVER": "http://localhost:4321", "CRAWL_TOKEN": "token", "CRAWL_RUN_ID": "12", "CRAWL_RUN_LEASE": "lease"}
+        self.assertEqual(find_jobs.run_environment(environment), ("http://localhost:4321", "token", 12, "lease"))
+
+    def test_without_one_of_them_or_with_a_run_id_that_is_not_a_positive_whole_number_nothing_runs(self):
+        environment = {"CRAWL_SERVER": "http://localhost:4321", "CRAWL_TOKEN": "token", "CRAWL_RUN_ID": "12", "CRAWL_RUN_LEASE": "lease"}
+        for name in find_jobs.RUN_VARIABLES:
+            self.assertIsNone(find_jobs.run_environment({key: value for key, value in environment.items() if key != name}), name)
+            self.assertIsNone(find_jobs.run_environment(dict(environment, **{name: ""})), name)
+        for run_id in ("0", "-3", "1.5", "twelve", " 12"):
+            self.assertIsNone(find_jobs.run_environment(dict(environment, CRAWL_RUN_ID=run_id)), run_id)
+
+    def test_started_by_hand_the_script_says_why_it_cannot_run(self):
+        log = io.StringIO()
+        with mock.patch.dict(os.environ, {"CRAWL_SERVER": "", "CRAWL_RUN_ID": "x"}), contextlib.redirect_stderr(log):
+            self.assertEqual(find_jobs.main(), 1)
+        self.assertIn("passes CRAWL_SERVER, CRAWL_TOKEN, CRAWL_RUN_ID and CRAWL_RUN_LEASE to it", log.getvalue())
 
 
 if __name__ == "__main__":

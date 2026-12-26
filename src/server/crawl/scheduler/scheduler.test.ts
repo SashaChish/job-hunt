@@ -4,7 +4,7 @@ import { localParts, momentOf } from '@/core/domain/scheduleRule';
 import { saveSchedule } from '@/server/db/schedules';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from '@/server/db/users';
-import { ensureScheduler, startDueCrawl, type TickContext } from './index';
+import { describeTickOutcome, ensureScheduler, startDueCrawl, type TickContext } from './index';
 import type { StartRunResult } from '@/server/crawl/runStart';
 
 const database = ownTestDatabase();
@@ -17,14 +17,16 @@ const clockAt = (time: string): (() => Date) => {
   return () => momentOf(localParts(now, ZONE).date, time, ZONE);
 };
 
-const tickWith = (time: string, start: TickContext['start']): ReturnType<typeof startDueCrawl> =>
-  startDueCrawl({
-    pool: database.pool,
-    userId: OWNER_ID,
-    now: clockAt(time),
-    access: ACCESS,
-    start,
-  });
+const tickWith = async (time: string, start: TickContext['start']): Promise<string> =>
+  (
+    await startDueCrawl({
+      pool: database.pool,
+      userId: OWNER_ID,
+      now: clockAt(time),
+      access: ACCESS,
+      start,
+    })
+  ).kind;
 
 const startedStarts = (): { start: TickContext['start']; count: () => number } => {
   let count = 0;
@@ -97,6 +99,17 @@ describe('startDueCrawl', () => {
 
     expect(await tickWith('10:00', failed)).toBe('failed');
     expect(await tickWith('10:30', started)).toBe('not due');
+  });
+});
+
+describe('describeTickOutcome', () => {
+  it('says why a due crawl did not start, and nothing for a tick that started one or was not due', () => {
+    expect(
+      describeTickOutcome({ kind: 'failed', message: 'The script ended at once: no python3.' }),
+    ).toBe('The script ended at once: no python3.');
+    expect(describeTickOutcome({ kind: 'conflict' })).toBe('a run was already going on.');
+    expect(describeTickOutcome({ kind: 'started' })).toBeNull();
+    expect(describeTickOutcome({ kind: 'not due' })).toBeNull();
   });
 });
 

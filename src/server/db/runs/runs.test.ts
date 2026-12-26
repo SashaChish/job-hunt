@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RECENT_RUNS_SHOWN } from '@/core/constants/limits';
 import { makeRunRecord } from '@/test/dayFixture';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
-import { hasOpenRun, readLatestRuns } from './index';
+import { failUnclaimedRun, notePid, openRun, readLatestRuns, readOutcome } from './index';
 import { OWNER_ID } from '@/server/db/users';
 
 const database = ownTestDatabase();
@@ -105,15 +105,112 @@ describe('runs', () => {
   });
 });
 
-describe('hasOpenRun', () => {
-  it('is true for a record that is still open under the pid', async () => {
-    await emptyTables(database.pool);
-    await insertRun({ endedAt: null, outcome: 'running', pid: 4242 });
-    await insertRun({ pid: 4243 });
+const NOW = new Date('2026-12-15T14:00:00+01:00');
+const LEASE = '0123456789abcdef0123456789abcdef';
+const gone = () => null;
+/** A process that started at this moment. */
+const startedAt = (moment: string) => () => new Date(moment);
 
-    expect(await hasOpenRun(database.pool, OWNER_ID, 4242)).toBe(true);
-    expect(await hasOpenRun(database.pool, OWNER_ID, 4243)).toBe(false);
-    expect(await hasOpenRun(database.pool, OWNER_ID, 9999)).toBe(false);
-    expect(await hasOpenRun(database.pool, OWNER_ID, undefined)).toBe(false);
+const open = (processStartedAt: (pid: number) => Date | null = gone, now = NOW) =>
+  openRun(database.pool, OWNER_ID, { day: '2026-12-15', lease: LEASE }, { now, processStartedAt });
+
+describe('openRun', () => {
+  it('opens a record that waits for the script, under its lease, without a pid', async () => {
+    await emptyTables(database.pool);
+
+    const opened = await open();
+
+    expect(opened).toEqual({ kind: 'opened', runId: expect.any(Number) });
+    if (opened.kind !== 'opened') return;
+    const { rows } = await database.pool.query(
+      'select outcome, pid, lease, day, started_at from runs where id = $1',
+      [opened.runId],
+    );
+    expect(rows).toEqual([
+      { outcome: 'starting', pid: null, lease: LEASE, day: '2026-12-15', started_at: NOW },
+    ]);
+    expect(await readOutcome(database.pool, OWNER_ID, opened.runId)).toBe('starting');
+    // The page sees the run once its process is known.
+    expect((await readLatestRuns(database.pool, OWNER_ID, RECENT_RUNS_SHOWN)).runs).toEqual([]);
+    await notePid(database.pool, OWNER_ID, opened.runId, 4242);
+    expect((await readLatestRuns(database.pool, OWNER_ID, RECENT_RUNS_SHOWN)).runs).toEqual([
+      expect.objectContaining({ pid: 4242, outcome: 'running', ended_at: '' }),
+    ]);
+  });
+
+  it('refuses while the process of an open record is the one that run started', async () => {
+    await emptyTables(database.pool);
+    await insertRun({
+      startedAt: '2026-12-15T13:30:00+01:00',
+      endedAt: null,
+      outcome: 'running',
+      pid: 4242,
+    });
+
+    expect(await open(startedAt('2026-12-15T13:30:01+01:00'))).toEqual({ kind: 'conflict' });
+  });
+
+  it('refuses while the dashboard is still starting the process of an open record', async () => {
+    await emptyTables(database.pool);
+    await open(gone, new Date('2026-12-15T13:59:58+01:00'));
+
+    expect(await open()).toEqual({ kind: 'conflict' });
+  });
+
+  it('closes an open record whose process is gone or is a later one, then opens a new one', async () => {
+    await emptyTables(database.pool);
+    await insertRun({
+      startedAt: '2026-12-15T09:00:00+01:00',
+      endedAt: null,
+      outcome: 'running',
+      pid: 4242,
+    });
+
+    const opened = await open(startedAt('2026-12-15T12:00:00+01:00'));
+
+    expect(opened.kind).toBe('opened');
+    const { rows } = await database.pool.query<{ outcome: string; detail: string }>(
+      'select outcome, detail from runs order by id',
+    );
+    expect(rows).toEqual([
+      { outcome: 'interrupted', detail: 'the process was killed or the Mac was restarted' },
+      { outcome: 'starting', detail: '' },
+    ]);
+  });
+
+  it('lets one of two starts of one moment open a record', async () => {
+    await emptyTables(database.pool);
+
+    const openings = await Promise.all([open(), open(), open()]);
+
+    expect(openings.filter(({ kind }) => kind === 'opened')).toHaveLength(1);
+    expect(openings.filter(({ kind }) => kind === 'conflict')).toHaveLength(2);
+  });
+});
+
+describe('failUnclaimedRun', () => {
+  it('closes a record the script never claimed, with the reason, and leaves a claimed one', async () => {
+    await emptyTables(database.pool);
+    const opened = await open();
+    if (opened.kind !== 'opened') throw new Error('The run did not open.');
+
+    await failUnclaimedRun(database.pool, OWNER_ID, opened.runId, {
+      detail: 'no python3',
+      now: NOW,
+    });
+
+    expect(await readOutcome(database.pool, OWNER_ID, opened.runId)).toBe('failed');
+    await insertRun({
+      startedAt: '2026-12-15T14:01:00+01:00',
+      endedAt: null,
+      outcome: 'running',
+      pid: 5151,
+    });
+    const { rows } = await database.pool.query<{ id: number }>(
+      "select id from runs where outcome = 'running'",
+    );
+    await failUnclaimedRun(database.pool, OWNER_ID, rows[0].id, { detail: 'late', now: NOW });
+    expect(await readOutcome(database.pool, OWNER_ID, rows[0].id)).toBe('running');
+    expect(await readOutcome(database.pool, OWNER_ID, rows[0].id + 1000)).toBeUndefined();
   });
 });

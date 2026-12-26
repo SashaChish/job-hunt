@@ -30,7 +30,7 @@ A screen takes the pool from appDatabase() and the person from currentUserId() a
 | `users` | an account. One row, the owner, until accounts exist |
 | `settings` | the search rules, one row per section and per board that has settings of its own; the last exchange rates; and when the rules last changed |
 | `schedules` | whether the daily crawl is on, its time and time zone, and when a scheduled crawl last started |
-| `runs` | one crawl: its day, start, end, pid, outcome and counts |
+| `runs` | one crawl: its day, start, end, pid, lease, when it read the rules, outcome and counts |
 | `run_boards`, `run_unread` | what each board gave in one run, and which boards could not be read |
 | `matches`, `rejections` | the roles a run listed and filtered out, each one JSON entry; a filtered-out role names the rule that dropped it. `matches.role_key` is a column PostgreSQL computes from the entry |
 | `postings` | the postings already judged, with the verdict, the reason and `judged_at`, the time it was last judged |
@@ -57,9 +57,9 @@ What a change to the data must keep is in .claude/rules/data.md.
 
 find_jobs.py is a client of the dashboard and keeps nothing itself.
 
-1. The Run tab, or the scheduler, calls startRun in src/server/crawl/runStart/. It refuses while a run is going on, starts the process on its own, with its output in logs/run.log and with `CRAWL_SERVER` and `CRAWL_TOKEN` in its environment, and waits until the script has opened its record.
-2. The script calls `POST /api/crawl/start` with its pid. In one transaction the dashboard closes any record still open whose process is gone, opens a new record, and answers the rules, the memory of the last 90 days (`CRAWL_MEMORY_DAYS` in src/core/constants/crawl.ts), the last exchange rates and whether this is a first run. A posting dismissed before the search rules last changed is sent as judged again (`memory.rejudged`) instead of dismissed, so the run judges it once more.
-3. The script searches the boards and calls `POST /api/crawl/result` with how it ended and what it found. The dashboard stores the run, its boards, its roles and its new postings in one transaction.
+1. The Run tab, or the scheduler, calls startRun in src/server/crawl/runStart/. It opens the record of the run (openRun in src/server/db/runs/) as `starting`, with a lease of its own, and refuses while another run is going on; a unique index keeps one open record a user. It starts the process on its own, with its output in logs/run.log and with `CRAWL_SERVER`, `CRAWL_TOKEN`, `CRAWL_RUN_ID` and `CRAWL_RUN_LEASE` in its environment, notes its pid, and waits until the script has claimed the record. A start that ends before the claim closes the record as failed, with the last line the script printed.
+2. The script calls `POST /api/crawl/start` with its run id, lease, pid and day. In one transaction the dashboard claims the record, notes when the run read the rules, and answers the rules, the memory of the last 90 days (`CRAWL_MEMORY_DAYS` in src/core/constants/crawl.ts), the last exchange rates and whether this is a first run. A posting dismissed before the search rules last changed is sent as judged again (`memory.rejudged`) instead of dismissed, so the run judges it once more.
+3. The script searches the boards and calls `POST /api/crawl/result` with its run id and lease, how it ended and what it found. The dashboard stores the run, its boards, its roles and its new postings in one transaction, and stamps the postings with the time the run read the rules. A SIGTERM ends the run as interrupted.
 4. The scheduler in src/server/crawl/scheduler/ starts with the first request of the process and checks every 30 seconds whether the daily crawl is due: the schedule is on, the time has come in the time zone of the schedule, and no crawl has started since then today. A dashboard that was not running at the time starts the crawl when it is back.
 
 ## Endpoints
@@ -72,8 +72,8 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 | GET /api/run-status | none | the latest crawls and the state of the newest one | nothing; it changes nothing |
 | POST /api/schedule | isEnabled and time as HH:MM | the schedule, with its time zone | 400 for a body over 200 characters or a time that is not HH:MM |
 | GET /api/search/dropped?q= | none; the words are in `q` | the filtered-out roles that match, `{ rows, totalCount }`; nothing for a query shorter than two letters | nothing; it changes nothing |
-| POST /api/crawl/start | the pid and the day of the run | the run id, the rules, the memory, the exchange rates | 401 without the crawl token, 503 when the dashboard has none, 409 while a crawl is going on |
-| POST /api/crawl/result | the run id, how it ended, and the report of a run that ended well | that it is stored | 401 without the token; 404 for a run that does not exist; 409 for a run that is closed already; 400 for an ok without a report |
+| POST /api/crawl/start | the run id and lease the run was started with, its pid and its day | the run id, the rules, the memory, the exchange rates | 401 without the crawl token, 503 when the dashboard has none, 400 with the field at fault, 404 for a run that does not exist, 403 for another lease, 409 for a run claimed already |
+| POST /api/crawl/result | the run id and lease, how it ended, and the report of a run that ended well | that it is stored | 401 without the token; 400 with the field at fault, an ok without a report included; 404 for a run that does not exist; 403 for another lease; 409 for a run that is closed already |
 
 ## Build and run
 

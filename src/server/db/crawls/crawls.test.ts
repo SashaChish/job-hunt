@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import type { RunContext } from '@/core/domain/scriptRun';
 import { ruleSectionOf } from '@/core/schemas/boards';
 import type { RuleSection } from '@/core/schemas/ruleSections';
 import { makeDay, makeMatch } from '@/test/dayFixture';
-import type { CrawlResultRequest, CrawlStartRequest } from '@/core/schemas/crawlSchema';
+import type { CrawlReport, CrawlStartRequest } from '@/core/schemas/crawlSchema';
 import { loadDay, loadDayHeads } from '@/server/db/days';
 import { writeRuleSection } from '@/server/db/settings';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from '@/server/db/users';
+import { openRun } from '@/server/db/runs';
 import { finishCrawl, startCrawl } from './index';
 
 const database = ownTestDatabase();
 
 const STARTED_AT = new Date('2026-12-19T10:00:00Z');
 const ENDED_AT = new Date('2026-12-19T10:12:00Z');
-const alive = () => true;
-const dead = () => false;
+const LEASE = '0123456789abcdef0123456789abcdef';
+const gone = () => null;
 
 const section = (id: string): RuleSection => {
   const found = ruleSectionOf(id);
@@ -23,10 +23,26 @@ const section = (id: string): RuleSection => {
   return found;
 };
 
-const start = (
-  overrides: Partial<CrawlStartRequest> = {},
-  context: RunContext = { now: STARTED_AT, isAlive: dead },
-) => startCrawl(database.pool, OWNER_ID, { pid: 4242, day: '2026-12-19', ...overrides }, context);
+/** Opens a run as the dashboard does before it starts the script, and returns its id. */
+const openLeasedRun = async (now = STARTED_AT): Promise<number> => {
+  const opened = await openRun(
+    database.pool,
+    OWNER_ID,
+    { day: '2026-12-19', lease: LEASE },
+    { now, processStartedAt: gone },
+  );
+  if (opened.kind !== 'opened') throw new Error('The run did not open.');
+  return opened.runId;
+};
+
+/** Opens a run and claims it, as the script does when it starts. */
+const start = async (overrides: Partial<CrawlStartRequest> = {}, now = STARTED_AT) =>
+  startCrawl(
+    database.pool,
+    OWNER_ID,
+    { runId: await openLeasedRun(now), lease: LEASE, pid: 4242, day: '2026-12-19', ...overrides },
+    now,
+  );
 
 const storeSetting = async (key: string, value: unknown): Promise<void> => {
   await database.pool.query(
@@ -39,7 +55,7 @@ const match = makeMatch().identity;
 const DROP = makeDay().rejected[0];
 if (DROP === undefined) throw new Error('The fixture holds a filtered-out role.');
 
-const report: Exclude<CrawlResultRequest['report'], undefined> = {
+const report: CrawlReport = {
   checked: 12,
   otherTitles: 3,
   boards: [{ name: 'No Fluff Jobs', listings: 19, fresh: 4, notes: ['a page was unreadable'] }],
@@ -199,7 +215,7 @@ describe('startCrawl', () => {
       'level.accepted': ['mid', 'senior'],
       'level.max_years_asked': 6,
     });
-    const after = await start({ pid: 4343 }, { now: ENDED_AT, isAlive: dead });
+    const after = await start({ pid: 4343 }, ENDED_AT);
     if (after.kind !== 'started') throw new Error('The second crawl did not start.');
 
     expect(after.crawl.memory.dismissed).toEqual(['jj:recent']);
@@ -217,31 +233,39 @@ describe('startCrawl', () => {
     ]);
   });
 
-  it('refuses while a run is going on', async () => {
+  it('refuses a claim with another lease, of an unknown run, or of a run claimed already', async () => {
     await emptyTables(database.pool);
-    await start({ pid: 1111 }, { now: STARTED_AT, isAlive: alive });
+    const runId = await openLeasedRun();
+    const claim = (request: Partial<CrawlStartRequest>) =>
+      startCrawl(
+        database.pool,
+        OWNER_ID,
+        { runId, lease: LEASE, pid: 4242, day: '2026-12-19', ...request },
+        STARTED_AT,
+      );
 
-    expect(await start({ pid: 2222 }, { now: STARTED_AT, isAlive: alive })).toEqual({
-      kind: 'conflict',
-    });
+    expect(await claim({ lease: 'another dashboard' })).toEqual({ kind: 'not leased' });
+    expect(await claim({ runId: runId + 1000 })).toEqual({ kind: 'unknown' });
+    expect((await claim({})).kind).toBe('started');
+    expect(await claim({})).toEqual({ kind: 'claimed' });
     expect(await count('runs')).toBe(1);
   });
 
-  it('closes the record of a run whose process is gone, then opens a new one', async () => {
+  it('refuses a claim of a run that was stored without a lease', async () => {
     await emptyTables(database.pool);
-    const first = await start({ pid: 1111 });
-    if (first.kind !== 'started') throw new Error('The first crawl did not start.');
+    const { rows } = await database.pool.query<{ id: number }>(
+      "insert into runs (user_id, day, started_at, outcome) values ($1, '2026-12-19', now(), 'starting') returning id",
+      [OWNER_ID],
+    );
 
-    const second = await start({ pid: 2222 }, { now: ENDED_AT, isAlive: dead });
-
-    expect(second.kind).toBe('started');
-    expect(await outcomeOf(first.crawl.runId)).toEqual({
-      outcome: 'interrupted',
-      detail: 'the process was killed or the Mac was restarted',
-      ended: ENDED_AT,
-      checked: 0,
-    });
-    expect(await count('runs')).toBe(2);
+    expect(
+      await startCrawl(
+        database.pool,
+        OWNER_ID,
+        { runId: rows[0].id, lease: LEASE, pid: 4242, day: '2026-12-19' },
+        STARTED_AT,
+      ),
+    ).toEqual({ kind: 'not leased' });
   });
 });
 
@@ -256,6 +280,7 @@ describe('finishCrawl', () => {
       OWNER_ID,
       {
         runId: started.crawl.runId,
+        lease: LEASE,
         outcome: 'ok',
         detail: '2 new matches',
         report,
@@ -322,7 +347,7 @@ describe('finishCrawl', () => {
     await finishCrawl(
       database.pool,
       OWNER_ID,
-      { runId: started.crawl.runId, outcome: 'ok', detail: '', report },
+      { runId: started.crawl.runId, lease: LEASE, outcome: 'ok', detail: '', report },
       ENDED_AT,
     );
 
@@ -348,6 +373,7 @@ describe('finishCrawl', () => {
       OWNER_ID,
       {
         runId: started.crawl.runId,
+        lease: LEASE,
         outcome: 'ok',
         detail: '',
         report: {
@@ -370,6 +396,51 @@ describe('finishCrawl', () => {
     expect(await count('run_unread')).toBe(1);
   });
 
+  it('judges again on the next run what it dropped under rules that were changed while it ran', async () => {
+    await emptyTables(database.pool);
+    const started = await start();
+    if (started.kind !== 'started') throw new Error('The crawl did not start.');
+    await writeRuleSection(database.pool, OWNER_ID, section('level'), {
+      'level.accepted': ['mid', 'senior'],
+      'level.max_years_asked': 6,
+    });
+
+    await finishCrawl(
+      database.pool,
+      OWNER_ID,
+      { runId: started.crawl.runId, lease: LEASE, outcome: 'ok', detail: '', report },
+      ENDED_AT,
+    );
+    const next = await start({}, ENDED_AT);
+
+    if (next.kind !== 'started') throw new Error('The next crawl did not start.');
+    expect(next.crawl.memory.rejudged.toSorted()).toEqual(['nfj:2', 'nfj:4']);
+    expect(next.crawl.memory.dismissed).toEqual([]);
+  });
+
+  it("refuses a report whose lease is not the run's, and stores nothing of it", async () => {
+    await emptyTables(database.pool);
+    const started = await start();
+    if (started.kind !== 'started') throw new Error('The crawl did not start.');
+
+    expect(
+      await finishCrawl(
+        database.pool,
+        OWNER_ID,
+        {
+          runId: started.crawl.runId,
+          lease: 'another dashboard',
+          outcome: 'ok',
+          detail: '',
+          report,
+        },
+        ENDED_AT,
+      ),
+    ).toBe('not leased');
+    expect(await count('matches')).toBe(0);
+    expect((await outcomeOf(started.crawl.runId)).outcome).toBe('running');
+  });
+
   it('closes a run that stopped before it found anything, and stores nothing else', async () => {
     await emptyTables(database.pool);
     const started = await start();
@@ -378,7 +449,12 @@ describe('finishCrawl', () => {
     const finished = await finishCrawl(
       database.pool,
       OWNER_ID,
-      { runId: started.crawl.runId, outcome: 'failed', detail: 'every board is switched off' },
+      {
+        runId: started.crawl.runId,
+        lease: LEASE,
+        outcome: 'failed',
+        detail: 'every board is switched off',
+      },
       ENDED_AT,
     );
 
@@ -401,7 +477,7 @@ describe('finishCrawl', () => {
     await finishCrawl(
       database.pool,
       OWNER_ID,
-      { runId: started.crawl.runId, outcome: 'ok', detail: '', report },
+      { runId: started.crawl.runId, lease: LEASE, outcome: 'ok', detail: '', report },
       ENDED_AT,
     );
 
@@ -409,7 +485,7 @@ describe('finishCrawl', () => {
       await finishCrawl(
         database.pool,
         OWNER_ID,
-        { runId: started.crawl.runId + 1000, outcome: 'failed', detail: '' },
+        { runId: started.crawl.runId + 1000, lease: LEASE, outcome: 'failed', detail: '' },
         ENDED_AT,
       ),
     ).toBe('unknown');
@@ -417,7 +493,7 @@ describe('finishCrawl', () => {
       await finishCrawl(
         database.pool,
         OWNER_ID,
-        { runId: started.crawl.runId, outcome: 'ok', detail: '', report },
+        { runId: started.crawl.runId, lease: LEASE, outcome: 'ok', detail: '', report },
         ENDED_AT,
       ),
     ).toBe('closed');

@@ -9,7 +9,7 @@ import type { SettingsTab } from '@/features/settings/constants';
 import type { BoardValues } from '@/features/settings/types';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { toStringList } from '@/core/utils/fieldValues';
-import { isPidAlive } from '@/server/crawl/commands';
+import { processStartedAt } from '@/server/crawl/commands';
 import { appDatabase } from '@/server/appDatabase';
 import { readLatestRuns } from '@/server/db/runs';
 import { readSchedule } from '@/server/db/schedules';
@@ -35,7 +35,7 @@ const runTabOf = async (pool: Pool, userId: string) => ({
   title: 'Settings',
   runStatus: toRunStatus(await readLatestRuns(pool, userId, RECENT_RUNS_SHOWN), {
     now: new Date(),
-    isAlive: isPidAlive,
+    processStartedAt,
   }),
   schedule: await readSchedule(pool, userId),
 });
