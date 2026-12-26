@@ -23,7 +23,7 @@ export const ApplicationRow = ({ item, application, editor }: ApplicationRowProp
   };
 
   return (
-    <tr>
+    <tr data-role-key={item.key}>
       <td className="wrap">
         <span className="cell-title">{item.title}</span>
         <br />

@@ -266,11 +266,9 @@ export const PillInput = ({
           </ul>
         </div>
       )}
-      {note !== null && (
-        <p className="pill-input-note" role="status">
-          {note}
-        </p>
-      )}
+      <p className="pill-input-note" role="status">
+        {note ?? ''}
+      </p>
     </div>
   );
 };

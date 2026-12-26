@@ -19,6 +19,11 @@
   font-size: 13px;
 }
 
+/* The note stays in the page while it is empty, so a screen reader announces it when it appears. */
+.pair-input-note:empty {
+  margin-top: -6px;
+}
+
 @media (max-width: 600px) {
   .pair-input-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

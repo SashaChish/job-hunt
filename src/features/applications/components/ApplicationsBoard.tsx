@@ -2,6 +2,7 @@ import { FOLLOW_UP_AFTER_DAYS } from '@/core/constants/followUp';
 import { isWaitingTooLong } from '@/core/domain/followUp';
 import { useApplications } from '@/core/hooks/useApplications';
 import type { Applications } from '@/core/schemas/applicationSchema';
+import { useFollowedFocus } from '@/features/applications/hooks/useFollowedFocus';
 import type { ApplicationItem, StatusGroup } from '@/features/applications/types';
 import { ClosedStatusGroups } from './ClosedStatusGroups';
 import { OpenStatusGroups } from './OpenStatusGroups';
@@ -22,7 +23,8 @@ interface ApplicationsBoardProps {
 }
 
 export const ApplicationsBoard = ({ items, initialApplications }: ApplicationsBoardProps) => {
-  const editor = useApplications(initialApplications);
+  const savingEditor = useApplications(initialApplications);
+  const { boardRef, followingEditor: editor } = useFollowedFocus(savingEditor);
   const { applications } = editor;
   const { open, closed } = splitByState(items, applications);
   const groups = [...open, ...closed];
@@ -31,7 +33,7 @@ export const ApplicationsBoard = ({ items, initialApplications }: ApplicationsBo
   ).length;
 
   return (
-    <div className="applications-board">
+    <div className="applications-board" ref={boardRef}>
       {waitingCount > 0 && (
         <p className="notice" role="status">
           {waitingCount} {waitingCount === 1 ? 'role has' : 'roles have'} been waiting{' '}

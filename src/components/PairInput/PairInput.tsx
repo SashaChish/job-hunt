@@ -172,11 +172,9 @@ export const PairInput = ({
           </span>
         </li>
       </ul>
-      {message !== null && (
-        <p className="pair-input-note" role="status">
-          {message}
-        </p>
-      )}
+      <p className="pair-input-note" role="status">
+        {message ?? ''}
+      </p>
     </div>
   );
 };

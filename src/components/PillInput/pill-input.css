@@ -188,3 +188,8 @@
   color: var(--ink-secondary);
   font-size: 12px;
 }
+
+/* The note stays in the page while it is empty, so a screen reader announces it when it appears. */
+.pill-input-note:empty {
+  margin-top: -6px;
+}
