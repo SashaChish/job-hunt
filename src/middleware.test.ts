@@ -32,6 +32,21 @@ const refused = (): Error =>
   Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:5432'), { code: 'ECONNREFUSED' });
 
 describe('onRequest', () => {
+  it('refuses a request addressed to a name that is not this machine, and passes on one that is', async () => {
+    const rebound = {
+      request: new Request('http://localhost/api/status', {
+        headers: { host: 'rebind.example.com:4321' },
+      }),
+    };
+    const local = {
+      request: new Request('http://localhost/api/status', { headers: { host: '[::1]:4321' } }),
+    };
+    const answer = new Response('{}', { headers: JSON_HEADERS });
+
+    expect((await onRequest(rebound, async () => answer)).status).toBe(403);
+    expect(await onRequest(local, async () => answer)).toBe(answer);
+  });
+
   it('lets an answer that is not a page through untouched', async () => {
     const answer = new Response(JSON.stringify({ message: 'stored' }), { headers: JSON_HEADERS });
 

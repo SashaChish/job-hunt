@@ -77,6 +77,7 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 
 ## Build and run
 
+- src/middleware.ts answers 403 to a request whose Host is not localhost, 127.0.0.1 or [::1], on any port, so a site whose DNS record points at this machine cannot use the dashboard from a browser.
 - `.env` holds `DATABASE_URL`, `CRAWL_TOKEN` and `TEST_DATABASE_URL`. They are declared in the env schema of astro.config.mjs, which reads a secret at run time and never builds it into the server.
 - DASHBOARD_DIR is not an environment variable. It is the folder of the project, a build-time constant set in astro.config.mjs and repeated in vitest.config.ts. The built server runs from dist/, where a path relative to the sources would not reach the script, so src/server/crawl/paths/ builds the two paths that remain from it.
 - The built server reads HOST and PORT. The scheduler reaches the dashboard at `http://localhost:PORT`, 4321 when PORT is not set; a start from the Run tab gives the script the address that request came to.

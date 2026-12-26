@@ -1,5 +1,5 @@
 import type { APIContext, MiddlewareNext } from 'astro';
-import { jsonResponse } from '@/server/http';
+import { isLocalHost, jsonResponse } from '@/server/http';
 import { describeUnavailableDatabase } from '@/server/db/database';
 import { noteServerOrigin } from '@/server/crawl/serverOrigin';
 
@@ -36,15 +36,19 @@ const renderedToTheEnd = async (response: Response): Promise<Response> => {
 };
 
 /**
- * Answers a request whose database cannot be used with one sentence that names the command that helps, instead of
- * a broken page: a page for a browser, JSON for a call from the dashboard. Any other error is left to Astro. Notes the
- * address the request came to, which is where a scheduled run reports back.
+ * Refuses a request addressed to any host but this machine, so a page of another site that a DNS record points at the
+ * dashboard cannot read it or change anything. Answers a request whose database cannot be used with one sentence that
+ * names the command that helps, instead of a broken page: a page for a browser, JSON for a call from the dashboard. Any
+ * other error is left to Astro.
  */
 export const onRequest = async (
   { request }: Pick<APIContext, 'request'>,
   next: MiddlewareNext,
 ): Promise<Response> => {
-  noteServerOrigin(new URL(request.url).origin);
+  const url = new URL(request.url);
+  if (!isLocalHost(request.headers.get('host') ?? url.host))
+    return new Response('The dashboard answers only on localhost.', { status: 403 });
+  noteServerOrigin(url.origin);
   try {
     return await renderedToTheEnd(await next());
   } catch (error) {
