@@ -17,7 +17,7 @@ const storedValuesOf = (key: string): Record<string, unknown> =>
     board(key).fields.map(({ id }) => [id, valueAt(makeScriptConfig(), id.split('.'))]),
   );
 
-const stored = { problem: null };
+const stored = { problem: null, startsBlank: false };
 
 describe('boardSummary', () => {
   it('names what each field of the board holds', () => {
@@ -130,10 +130,17 @@ describe('boardSummary', () => {
     const unreadable = {
       values: {},
       problem: 'nofluffjobs.categories: This setting is not a list.',
+      startsBlank: false,
     };
     expect(boardSummary(board('nofluffjobs'), unreadable, true)).toBe('Settings cannot be read');
     expect(boardSummary(board('nofluffjobs'), unreadable, false)).toBe(
       'Off. Settings cannot be read',
     );
+  });
+
+  it('says that a board of which nothing is stored is not set up yet', () => {
+    const blank = { values: { 'greenhouse.companies': {} }, problem: null, startsBlank: true };
+    expect(boardSummary(board('greenhouse'), blank, true)).toBe('Not set up yet');
+    expect(boardSummary(board('greenhouse'), blank, false)).toBe('Off. Not set up yet');
   });
 });

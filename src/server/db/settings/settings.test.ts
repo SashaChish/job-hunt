@@ -103,7 +103,7 @@ const RULES_BEFORE = {
 };
 
 describe('the search rules', () => {
-  it('names the keys that were never set, and reads a board that has no row', async () => {
+  it('starts a section of which nothing is stored blank, and reads a board that has no row', async () => {
     await emptyTables(database.pool);
 
     const { sections } = await readRules(database.pool, OWNER_ID);
@@ -113,25 +113,56 @@ describe('the search rules', () => {
       ...BOARDS.map(({ key }) => key),
       ...RULE_SECTIONS.map(({ id }) => id),
     ]);
+    expect(sections.every(({ problem }) => problem === null)).toBe(true);
     expect(sections.find(({ id }) => id === 'location')).toEqual({
       id: 'location',
-      values: {},
-      problem: 'location.remote_regions: This setting has not been set.',
+      values: {
+        'location.remote_regions': [],
+        'location.remote_words': [],
+        'location.hybrid_cities': [],
+        'location.onsite_cities': [],
+      },
+      problem: null,
+      startsBlank: true,
+    });
+    expect(sections.find(({ id }) => id === 'pay')).toEqual({
+      id: 'pay',
+      values: { 'pay.min_monthly': null, 'pay.keep_without_pay': false },
+      problem: null,
+      startsBlank: true,
     });
     expect(sections.find(({ id }) => id === 'boards')).toEqual({
       id: 'boards',
       values: { disabled_boards: [] },
       problem: null,
+      startsBlank: false,
     });
     expect(sections.find(({ id }) => id === 'nofluffjobs')).toEqual({
       id: 'nofluffjobs',
-      values: {},
-      problem: 'nofluffjobs.categories: This setting has not been set.',
+      values: { 'nofluffjobs.categories': [] },
+      problem: null,
+      startsBlank: true,
     });
     expect(sections.find(({ id }) => id === 'bulldogjob')).toEqual({
       id: 'bulldogjob',
       values: {},
       problem: null,
+      startsBlank: false,
+    });
+  });
+
+  it('names the key of a section that is stored only in part', async () => {
+    await emptyTables(database.pool);
+    await database.pool.query(
+      "insert into settings (user_id, key, value) values ($1, 'pay', '{\"keep_without_pay\": true}'::jsonb)",
+      [OWNER_ID],
+    );
+
+    expect(await sectionOf('pay')).toEqual({
+      id: 'pay',
+      values: {},
+      problem: 'pay.min_monthly: Enter a whole number.',
+      startsBlank: false,
     });
   });
 
@@ -167,6 +198,7 @@ describe('the search rules', () => {
       id: 'pay',
       values: {},
       problem: 'pay.min_monthly: Enter a whole number.',
+      startsBlank: false,
     });
     expect(sections.filter(({ id }) => id !== 'pay').every(({ problem }) => problem === null)).toBe(
       true,
@@ -183,6 +215,7 @@ describe('the search rules', () => {
       id: 'nofluffjobs',
       values: { 'nofluffjobs.categories': ['frontend'] },
       problem: null,
+      startsBlank: false,
     });
   });
 
@@ -223,6 +256,7 @@ describe('the search rules', () => {
       id: 'pay',
       values: { 'pay.min_monthly': 15000, 'pay.keep_without_pay': false },
       problem: null,
+      startsBlank: false,
     });
   });
 

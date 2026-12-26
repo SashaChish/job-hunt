@@ -53,11 +53,12 @@ const fieldLine = (field: RuleField, value: unknown): string => {
 /**
  * One line on what a board is asked for, for its row in the list: "Search for: Frontend", "Search for: react,
  * frontend +2", "Companies to read: 16". A board that cannot be asked for anything says what a run reads: "Levels
- * only". A board that is off starts with "Off. ", and one whose stored settings are not in the expected shape says so.
+ * only". A board that is off starts with "Off. ", one of which nothing is stored yet says so, and one whose stored
+ * settings are not in the expected shape says so.
  */
 export const boardSummary = (
   board: Board,
-  { values, problem }: BoardValues,
+  { values, problem, startsBlank }: BoardValues,
   isOn: boolean,
 ): string => {
   const state = isOn ? '' : 'Off. ';
@@ -65,6 +66,7 @@ export const boardSummary = (
     return state + (board.search.kind === 'none' ? board.search.summary : 'Nothing to set');
   }
   if (problem !== null) return `${state}Settings cannot be read`;
+  if (startsBlank) return `${state}Not set up yet`;
   const asked = board.fields
     .map((field) => ({ label: field.label, text: fieldLine(field, values[field.id]) }))
     .filter(({ text }) => text !== '')

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { LANGUAGES } from '@/core/constants/languages';
 import { LEVELS } from '@/core/constants/levels';
 import { MAX_RULE_ENTRY_LENGTH } from '@/core/constants/limits';
@@ -7,7 +8,20 @@ import { describeIssue } from '@/core/utils/errors';
 import { uniqueSpellings } from '@/core/utils/wordKey';
 import { valueAt } from '@/server/db/settings';
 import { makeScriptConfig } from '@/test/dayFixture';
-import { RULE_SECTIONS, SECTION_IDS, settingsChangeSchema, type SectionId } from './index';
+import {
+  blankValuesOf,
+  checkboxField,
+  choiceListField,
+  listField,
+  numberField,
+  pairsField,
+  RULE_SECTIONS,
+  SECTION_IDS,
+  settingsChangeSchema,
+  textField,
+  toRuleSection,
+  type SectionId,
+} from './index';
 
 const section = (sectionId: SectionId) => {
   const found = RULE_SECTIONS.find(({ id }) => id === sectionId);
@@ -303,5 +317,43 @@ describe('role presets', () => {
     expect(rolePresetOf('devops')?.group).toBe('engineering');
     expect(rolePresetOf('product')?.skillsCore).toEqual([]);
     expect(rolePresetOf('holidays')).toBeUndefined();
+  });
+});
+
+describe('blankValuesOf', () => {
+  it('gives each field what its editor shows empty, or the default of its schema', () => {
+    const blank = toRuleSection({
+      id: 'blank',
+      title: 'Blank',
+      note: '',
+      fields: [
+        listField('blank.words', 'Words'),
+        textField('blank.text', 'Text'),
+        numberField('blank.amount', 'Amount'),
+        checkboxField('blank.flag', 'Flag'),
+        choiceListField('blank.choices', 'Choices', [{ value: 'a', label: 'A' }]),
+        pairsField('blank.companies', 'Companies'),
+        listField('blank.defaulted', 'Defaulted', z.array(z.string()).default(['kept'])),
+      ],
+    });
+
+    expect(blankValuesOf(blank)).toEqual({
+      'blank.words': [],
+      'blank.text': '',
+      'blank.amount': null,
+      'blank.flag': false,
+      'blank.choices': [],
+      'blank.companies': {},
+      'blank.defaulted': ['kept'],
+    });
+  });
+
+  it('gives a blank Pay section that Save refuses until a number is typed', () => {
+    const result = section('pay').valuesSchema.safeParse(blankValuesOf(section('pay')));
+
+    expect(result.success).toBe(false);
+    expect(result.success ? '' : describeIssue(result.error)).toBe(
+      'pay.min_monthly: Enter a whole number.',
+    );
   });
 });

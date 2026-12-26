@@ -72,7 +72,10 @@ export const BoardsPanel = ({
 
   const handleSaved = (values: SectionValues): void => {
     if (openBoard === undefined) return;
-    setSettings((current) => ({ ...current, [openBoard.key]: { values, problem: null } }));
+    setSettings((current) => ({
+      ...current,
+      [openBoard.key]: { values, problem: null, startsBlank: false },
+    }));
   };
 
   return (
@@ -109,6 +112,7 @@ export const BoardsPanel = ({
             sectionId={open.board.key}
             initialValues={open.values}
             problem={open.problem}
+            startsBlank={open.startsBlank}
             offered={{ label: 'From the Role section', entries: searchWords }}
             footer={<BoardFacts board={open.board} />}
             onSaved={handleSaved}

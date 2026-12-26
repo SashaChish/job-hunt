@@ -185,6 +185,29 @@ export const pairsField = (id: string, label: string): RuleField => ({
   schema: pairs,
 });
 
+/** What an editor of each kind shows when it holds nothing. A number is null, which the schema refuses until one is typed. */
+const BLANK_VALUES: Readonly<Record<FieldKind, unknown>> = {
+  stringList: [],
+  searchWords: [],
+  text: '',
+  number: null,
+  checkbox: false,
+  choiceList: [],
+  pairs: {},
+};
+
+/**
+ * The values of a section of which nothing is stored: the default of a field whose schema has one, otherwise what its
+ * editor shows when empty. They are not a default of a rule: the form shows them, and only Save stores them.
+ */
+export const blankValuesOf = ({ fields }: RuleSection): SectionValues =>
+  Object.fromEntries(
+    fields.map(({ id, kind, schema }): [string, unknown] => {
+      const fallback = schema.safeParse(undefined);
+      return [id, fallback.success ? fallback.data : BLANK_VALUES[kind]];
+    }),
+  );
+
 export const toRuleSection = ({ fields, rule, ...section }: SectionOptions): RuleSection => {
   const shape = Object.fromEntries(
     fields.map((field): [string, z.ZodType] => [field.id, field.schema]),

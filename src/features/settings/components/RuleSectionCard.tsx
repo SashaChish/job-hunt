@@ -22,6 +22,8 @@ interface RuleSectionCardProps {
   initialValues: SectionValues;
   /** Null unless the values are not in the expected shape; the form is then replaced by the problem. */
   problem: string | null;
+  /** True when nothing of the section is stored yet: the form starts blank, and Save is on before anything is changed. */
+  startsBlank: boolean;
   /** For a section with words to search a board for: the entries offered to pick. */
   offered?: OfferedEntries;
   /** What stands under the fields of the card and is not saved, as the lines of a board that say what else a run asks it for. */
@@ -37,6 +39,7 @@ export const RuleSectionCard = ({
   sectionId,
   initialValues,
   problem,
+  startsBlank,
   offered,
   footer,
   onSaved,
@@ -48,11 +51,12 @@ export const RuleSectionCard = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [formVersion, setFormVersion] = useState(0);
   const [pendingFields, setPendingFields] = useState<ReadonlySet<string>>(new Set());
+  const [isStored, setIsStored] = useState(!startsBlank);
   const showNotice = useAppStore((state) => state.showNotice);
   const dismissNotice = useAppStore((state) => state.dismissNotice);
 
   const isChanged = JSON.stringify(draft) !== JSON.stringify(saved) || pendingFields.size > 0;
-  const canSave = isChanged && !isSaving;
+  const canSave = (isChanged || !isStored) && !isSaving;
 
   useUnsavedChangesGuard(isChanged);
 
@@ -112,6 +116,7 @@ export const RuleSectionCard = ({
       const stored = await saveRuleSection({ section: section.id, values });
       setSaved(stored);
       setDraft(stored);
+      setIsStored(true);
       rebuildForm();
       onSaved?.(stored);
       showNotice({
@@ -155,6 +160,11 @@ export const RuleSectionCard = ({
     <section className="card settings-board">
       <h2>{section.title}</h2>
       <p className="section-note">{section.note}</p>
+      {hasForm && !isStored && (
+        <p className="section-note settings-hint">
+          Nothing of this section is stored yet. Fill it in and save it.
+        </p>
+      )}
       {hasPills && (
         <p className="section-note settings-hint">
           Click an entry to edit it; its cross removes it. Enter or comma adds one. A word is found

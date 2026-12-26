@@ -15,4 +15,6 @@ export interface BoardValues {
   readonly values: SectionValues;
   /** Null unless the values are not in the expected shape. */
   readonly problem: string | null;
+  /** True when nothing of the board is stored yet and its form starts blank. */
+  readonly startsBlank: boolean;
 }

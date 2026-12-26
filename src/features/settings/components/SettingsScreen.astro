@@ -53,8 +53,8 @@ const boardsTabOf = async (pool: Pool, userId: string, boardKey: string | undefi
     searchWords: toStringList(snapshotOf(sections, 'role').values['role.titles_any']),
     settingsByBoard: Object.fromEntries(
       BOARDS.map((board) => {
-        const { values, problem } = snapshotOf(sections, board.key);
-        return [board.key, { values, problem } satisfies BoardValues];
+        const { values, problem, startsBlank } = snapshotOf(sections, board.key);
+        return [board.key, { values, problem, startsBlank } satisfies BoardValues];
       }),
     ),
   };
@@ -135,6 +135,7 @@ const title = openTab === null ? 'Settings' : openTab.title;
           sectionId={generalTab.open.id}
           initialValues={generalTab.snapshot.values}
           problem={generalTab.snapshot.problem}
+          startsBlank={generalTab.snapshot.startsBlank}
         />
       </div>
     </div>

@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import type { Pool } from 'pg';
 import { EDITABLE_SECTIONS } from '@/core/schemas/boards';
-import { RULE_SECTIONS, type RuleSection, type SectionValues } from '@/core/schemas/ruleSections';
+import {
+  blankValuesOf,
+  RULE_SECTIONS,
+  type RuleSection,
+  type SectionValues,
+} from '@/core/schemas/ruleSections';
 import { uniqueSorted } from '@/core/utils/uniqueSorted';
 import { describeIssue } from '@/core/utils/errors';
 import { inTransaction, type Queryable } from '@/server/db/database';
@@ -27,6 +32,8 @@ export interface SectionSnapshot {
   readonly values: SectionValues;
   /** Null unless the values are not in the expected shape. The section cannot be edited until they are. */
   readonly problem: string | null;
+  /** True when nothing of the section is stored and it cannot be read without it: the form starts blank, and Save stores it. */
+  readonly startsBlank: boolean;
 }
 
 export interface Rules {
@@ -44,8 +51,11 @@ const readSection = (stored: Record<string, unknown>, section: RuleSection): Sec
     section.fields.map(({ id }): [string, unknown] => [id, valueAt(stored, id.split('.'))]),
   );
   const parsed = section.valuesSchema.safeParse(values);
-  if (parsed.success) return { id: section.id, values: parsed.data, problem: null };
-  return { id: section.id, values: {}, problem: describeIssue(parsed.error) };
+  if (parsed.success)
+    return { id: section.id, values: parsed.data, problem: null, startsBlank: false };
+  if (Object.values(values).every((value) => value === undefined))
+    return { id: section.id, values: blankValuesOf(section), problem: null, startsBlank: true };
+  return { id: section.id, values: {}, problem: describeIssue(parsed.error), startsBlank: false };
 };
 
 /** Reads every section of the search rules. Only the keys the page edits are checked; the rest is left alone. */
