@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { collectRoles, listedApplications } from '@/core/domain/roles';
 import { appDatabase } from '@/server/appDatabase';
 import { readApplications } from '@/server/db/applications';
@@ -10,7 +11,7 @@ import { toListedRoleRows } from '@/features/search/utils/searchRows';
 
 const db = appDatabase();
 const userId = currentUserId();
-const [{ days }, { applications }] = await Promise.all([
+const [{ days }, { applications, problem }] = await Promise.all([
   loadDayHeads(db, userId),
   readApplications(db, userId),
 ]);
@@ -25,6 +26,12 @@ const roles = collectRoles(days);
       filtered out and shows why.
     </p>
   </div>
+
+  {problem !== null && (
+    <ErrorNotice
+      text={`${problem} Those roles show no status here and are left out of a status filter.`}
+    />
+  )}
 
   {roles.length > 0 ? (
     <SearchBoard

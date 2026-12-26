@@ -389,7 +389,7 @@ describe('finishCrawl', () => {
       ended: ENDED_AT,
       checked: 0,
     });
-    expect(await loadDayHeads(database.pool, OWNER_ID)).toEqual({ days: [], unreadableDays: [] });
+    expect(await loadDayHeads(database.pool, OWNER_ID)).toEqual({ days: [], dayProblems: [] });
     expect(await count('matches')).toBe(0);
     expect(await count('postings')).toBe(0);
   });

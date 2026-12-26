@@ -32,11 +32,21 @@ const toApplication = ({ status, note, since, updated }: ApplicationRow): Applic
 });
 
 export interface ApplicationsRecord {
+  /** The statuses that are in the expected shape. */
   applications: Applications;
-  /** Null unless the stored statuses are not in the expected shape. */
+  /** The keys of the stored statuses that are not: those roles have a status that cannot be shown. */
+  unreadableKeys: string[];
+  /** Null unless some stored statuses are not in the expected shape. */
   problem: string | null;
 }
 
+const storedRowSchema = applicationRowSchema.extend({ role_key: z.string() });
+const keyOf = (row: unknown): string[] => {
+  const key = z.object({ role_key: z.string() }).safeParse(row);
+  return key.success ? [key.data.role_key] : [];
+};
+
+/** Every status of the person. A row that is not in the expected shape is left out alone and named in the problem. */
 export const readApplications = async (
   db: Queryable,
   userId: string,
@@ -45,18 +55,20 @@ export const readApplications = async (
     'select role_key, status, note, since, updated from applications where user_id = $1 order by role_key',
     [userId],
   );
-  try {
-    const stored = z
-      .array(applicationRowSchema.extend({ role_key: z.string() }))
-      .parse(rows)
-      .map(({ role_key, ...row }): [string, Application] => [role_key, toApplication(row)]);
-    return { applications: applicationsSchema.parse(Object.fromEntries(stored)), problem: null };
-  } catch (error) {
-    return {
-      applications: {},
-      problem: `The statuses are not in the expected shape (${describeProblem(error)})`,
-    };
-  }
+  const results = rows.map((row) => ({ row, result: storedRowSchema.safeParse(row) }));
+  const stored = results.flatMap(({ result }) =>
+    result.success ? [[result.data.role_key, toApplication(result.data)] as const] : [],
+  );
+  const unreadable = results.filter(({ result }) => !result.success);
+  const firstError = unreadable[0]?.result.error;
+  return {
+    applications: applicationsSchema.parse(Object.fromEntries(stored)),
+    unreadableKeys: unreadable.flatMap(({ row }) => keyOf(row)),
+    problem:
+      firstError === undefined
+        ? null
+        : `${unreadable.length} ${unreadable.length === 1 ? 'status is' : 'statuses are'} not in the expected shape (${describeProblem(firstError)}).`,
+  };
 };
 
 /** Whether a run of the person that ended well listed the role with this key. */

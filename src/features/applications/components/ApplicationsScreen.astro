@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { appDatabase } from '@/server/appDatabase';
 import { readApplications } from '@/server/db/applications';
 import { loadDayHeads } from '@/server/db/days';
@@ -10,7 +11,7 @@ import { ApplicationsBoard } from './ApplicationsBoard';
 
 const db = appDatabase();
 const userId = currentUserId();
-const [{ days }, { applications }] = await Promise.all([
+const [{ days }, { applications, problem }] = await Promise.all([
   loadDayHeads(db, userId),
   readApplications(db, userId),
 ]);
@@ -25,6 +26,8 @@ const roles = collectRoles(days);
       first.
     </p>
   </div>
+
+  {problem !== null && <ErrorNotice text={`${problem} Those roles are not shown here.`} />}
 
   {roles.length > 0 ? (
     <ApplicationsBoard

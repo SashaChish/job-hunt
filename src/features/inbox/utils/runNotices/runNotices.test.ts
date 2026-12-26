@@ -5,7 +5,7 @@ import { runNotices } from './index';
 const TODAY = '2026-12-15';
 const inOrder = {
   latest: makeDay({ unread: [] }),
-  unreadableDays: [],
+  dayProblems: [],
   applicationsProblem: null,
   today: TODAY,
 };
@@ -39,13 +39,13 @@ describe('runNotices', () => {
   it('reports a day whose report is damaged and statuses that are damaged', () => {
     const notices = runNotices({
       ...inOrder,
-      unreadableDays: [{ date: '2026-12-14', problem: 'not in the expected shape' }],
+      dayProblems: [{ date: '2026-12-14', problem: 'not in the expected shape' }],
       applicationsProblem: 'The statuses are not in the expected shape (status: Invalid input).',
     });
 
     expect(notices).toEqual([
       'The report of 2026-12-14 is not in the expected shape.',
-      'The statuses are not in the expected shape (status: Invalid input). Statuses cannot be shown until they are in order again.',
+      'The statuses are not in the expected shape (status: Invalid input). Those roles are left out of every list until their statuses are in order again.',
     ]);
   });
 });

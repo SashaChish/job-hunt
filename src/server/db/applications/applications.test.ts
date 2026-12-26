@@ -21,6 +21,7 @@ describe('applications', () => {
 
     expect(await readApplications(database.pool, OWNER_ID)).toEqual({
       applications: {},
+      unreadableKeys: [],
       problem: null,
     });
   });
@@ -199,17 +200,22 @@ describe('applications', () => {
     });
   });
 
-  it('reports statuses that are not in the expected shape and shows none of them', async () => {
+  it('leaves out a status that is not in the expected shape, names its key, and keeps the others', async () => {
     await emptyTables(database.pool);
+    await setApplication(database.pool, OWNER_ID, { key: 'other|role|senior', status: 'saved' });
     await database.pool.query(
       'insert into applications (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, null, $5)',
       [OWNER_ID, KEY, 'forgotten', '', '2026-12-10T10:00:00Z'],
     );
 
-    const { applications, problem } = await readApplications(database.pool, OWNER_ID);
+    const { applications, unreadableKeys, problem } = await readApplications(
+      database.pool,
+      OWNER_ID,
+    );
 
-    expect(applications).toEqual({});
-    expect(problem).toContain('The statuses are not in the expected shape');
+    expect(Object.keys(applications)).toEqual(['other|role|senior']);
+    expect(unreadableKeys).toEqual([KEY]);
+    expect(problem).toContain('1 status is not in the expected shape');
   });
 });
 

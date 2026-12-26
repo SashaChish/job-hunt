@@ -9,6 +9,7 @@ Every listed role that has no status yet, newest first, with a warning when the 
 
 ## Traps
 
-- A malformed filtered-out role is not named here, because the Inbox page does not read the filtered-out roles; the Day page of its date names it.
+- A malformed filtered-out role is not named here, because the Inbox page does not read the filtered-out roles; the Day page of its date names it and shows the others.
 - "Not today" compares the date of the latest run with the local date (`todayLocalDate`), not with the time the server runs in.
-- When the statuses cannot be read, every role would look unjudged, so the notice says that statuses cannot be shown instead of listing them all as new.
+- Statuses are read row by row. A role whose stored status cannot be read would look unjudged, so it is left out of To review and the notice names how many statuses are affected; Applications, Search and the Day page show the same problem.
+- Matches and filtered-out roles are read entry by entry too: a malformed entry is left out of its day and named, and the rest of the day is shown.

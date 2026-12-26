@@ -14,19 +14,25 @@ import { droppedSearchSchema, type DroppedSearch } from '@/core/schemas/droppedS
 import { describeProblem } from '@/core/utils/errors';
 import type { Queryable } from '@/server/db/database';
 
-export interface UnreadableDay {
+/** What is wrong with the report of a day, to be read as "The report of <date> is <problem>." */
+export interface DayProblem {
   date: string;
   problem: string;
 }
 
-/** A day as it was read: its report, or why the report is not in the expected shape. */
+/**
+ * A day as it was read: its report, with what was left out of it when some entries are not in the expected shape, or
+ * why the whole report is not in the expected shape.
+ */
 export type TrackedDay<Report = Day> =
-  { date: string; day: Report; problem: null } | { date: string; day: null; problem: string };
+  | { date: string; day: Report; problem: string | null }
+  | { date: string; day: null; problem: string };
 
 export interface DayHeads {
   /** The days whose report could be read, newest first, without their filtered-out roles. */
   days: DayHead[];
-  unreadableDays: UnreadableDay[];
+  /** The days whose report could not be read, and those that were read without some of their entries. */
+  dayProblems: DayProblem[];
 }
 
 export interface AdjacentDates {
@@ -43,13 +49,14 @@ const boardSchema = z.object({
   notes: z.array(z.string()),
 });
 const unreadSchema = z.object({ board: z.string(), reason: z.string() });
+/** The lists of a run. Its matches and filtered-out roles are read one entry at a time, so a malformed entry fails alone. */
 const headPartsSchema = z.object({
   boards: z.array(boardSchema),
   unread: z.array(unreadSchema),
-  matches: z.array(matchSchema),
+  matches: z.array(z.unknown()),
 });
-const partsSchema = headPartsSchema.extend({ rejected: z.array(rejectedSchema) });
-type Parts = z.infer<typeof partsSchema>;
+const partsSchema = headPartsSchema.extend({ rejected: z.array(z.unknown()) });
+type Parts = Pick<RunOfADay, 'boards' | 'unread' | 'matches' | 'rejected'>;
 
 /**
  * A run as a row holds it: the times are Dates, and ended_at is null while the run is open. What it reported comes in
@@ -90,25 +97,78 @@ const toRunOfADay = (
   ...parts,
 });
 
-const foldHead = (date: string, runs: readonly RunRow[]): DayHead =>
-  dayHeadSchema.parse(
-    foldDay(
-      date,
-      runs.map((run) => toRunOfADay(run, { ...headPartsSchema.parse(run), rejected: [] })),
-    ),
-  );
+/** A report, and what was left out of it; null when nothing was. */
+interface ReadReport<Report> {
+  report: Report;
+  leftOut: string | null;
+}
 
-const foldWholeDay = (date: string, runs: readonly RunRow[]): Day =>
-  daySchema.parse(
-    foldDay(
-      date,
-      runs.map((run) => toRunOfADay(run, partsSchema.parse(run))),
-    ),
-  );
+/** The entries of a list that are in the expected shape, and the problem of the first one that is not. */
+const readEach = <Entry>(schema: z.ZodType<Entry>, entries: readonly unknown[]) => {
+  const results = entries.map((entry) => schema.safeParse(entry));
+  return {
+    valid: results.flatMap((result) => (result.success ? [result.data] : [])),
+    errors: results.flatMap((result) => (result.success ? [] : [result.error])),
+  };
+};
 
-const track = <Report>(date: string, readReport: () => Report): TrackedDay<Report> => {
+const countOf = (count: number, noun: string): string =>
+  `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+/** The runs of a day with the entries that are in the expected shape, and what was left out of them. */
+const readRuns = (
+  runs: readonly RunRow[],
+  readParts: (run: RunRow) => {
+    parts: Parts;
+    errors: { matches: z.ZodError[]; rejected: z.ZodError[] };
+  },
+): ReadReport<RunOfADay[]> => {
+  const read = runs.map((run) => ({ run, ...readParts(run) }));
+  const matchErrors = read.flatMap(({ errors }) => errors.matches);
+  const rejectedErrors = read.flatMap(({ errors }) => errors.rejected);
+  const first = matchErrors[0] ?? rejectedErrors[0];
+  const leftOut = [
+    matchErrors.length > 0 && countOf(matchErrors.length, 'listed role'),
+    rejectedErrors.length > 0 && countOf(rejectedErrors.length, 'filtered-out role'),
+  ].filter((part) => part !== false);
+  return {
+    report: read.map(({ run, parts }) => toRunOfADay(run, parts)),
+    leftOut:
+      first === undefined
+        ? null
+        : `partly in the expected shape: ${leftOut.join(' and ')} ${matchErrors.length + rejectedErrors.length === 1 ? 'is' : 'are'} left out (${describeProblem(first)})`,
+  };
+};
+
+const foldHead = (date: string, runs: readonly RunRow[]): ReadReport<DayHead> => {
+  const { report, leftOut } = readRuns(runs, (run) => {
+    const { boards, unread, matches } = headPartsSchema.parse(run);
+    const read = readEach(matchSchema, matches);
+    return {
+      parts: { boards, unread, matches: read.valid, rejected: [] },
+      errors: { matches: read.errors, rejected: [] },
+    };
+  });
+  return { report: dayHeadSchema.parse(foldDay(date, report)), leftOut };
+};
+
+const foldWholeDay = (date: string, runs: readonly RunRow[]): ReadReport<Day> => {
+  const { report, leftOut } = readRuns(runs, (run) => {
+    const { boards, unread, matches, rejected } = partsSchema.parse(run);
+    const readMatches = readEach(matchSchema, matches);
+    const readRejected = readEach(rejectedSchema, rejected);
+    return {
+      parts: { boards, unread, matches: readMatches.valid, rejected: readRejected.valid },
+      errors: { matches: readMatches.errors, rejected: readRejected.errors },
+    };
+  });
+  return { report: daySchema.parse(foldDay(date, report)), leftOut };
+};
+
+const track = <Report>(date: string, read: () => ReadReport<Report>): TrackedDay<Report> => {
   try {
-    return { date, day: readReport(), problem: null };
+    const { report, leftOut } = read();
+    return { date, day: report, problem: leftOut };
   } catch (error) {
     return { date, day: null, problem: `not in the expected shape (${describeProblem(error)})` };
   }
@@ -126,8 +186,8 @@ const isCalendarDate = (text: string): boolean => {
 
 /**
  * Every day of one person, newest first, folded from the runs of that day that ended well, without the roles it
- * filtered out: what the pages that list roles and count days need. A day whose runs, boards or matches are not in
- * the expected shape is named in unreadableDays instead.
+ * filtered out: what the pages that list roles and count days need. A day whose runs or boards are not in the expected
+ * shape is named in dayProblems instead, and so is a day read without the matches that are not.
  */
 export const loadDayHeads = async (db: Queryable, userId: string): Promise<DayHeads> => {
   // The runs of one date in the order they started, which is the order foldDay() needs.
@@ -140,7 +200,7 @@ export const loadDayHeads = async (db: Queryable, userId: string): Promise<DayHe
   );
   return {
     days: tracked.flatMap(({ day }) => (day === null ? [] : [day])),
-    unreadableDays: tracked.flatMap(({ date, problem }) =>
+    dayProblems: tracked.flatMap(({ date, problem }) =>
       problem === null ? [] : [{ date, problem }],
     ),
   };

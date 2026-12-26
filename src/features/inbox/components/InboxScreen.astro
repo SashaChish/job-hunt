@@ -15,14 +15,15 @@ import { summarizeInbox } from '@/features/inbox/utils/inboxSummary';
 
 const db = appDatabase();
 const userId = currentUserId();
-const [{ days, unreadableDays }, { applications, problem: applicationsProblem }] =
+const [{ days, dayProblems }, { applications, unreadableKeys, problem: applicationsProblem }] =
   await Promise.all([loadDayHeads(db, userId), readApplications(db, userId)]);
-const roles = collectRoles(days);
+// A role whose stored status cannot be read has a status all the same, so it is not listed as one to review.
+const roles = collectRoles(days).filter(({ key }) => !unreadableKeys.includes(key));
 const latest = days[0];
 const summary = summarizeInbox({ roles, applications, latestDate: latest?.date });
 const notices = runNotices({
   latest,
-  unreadableDays,
+  dayProblems,
   applicationsProblem,
   today: todayLocalDate(),
 });

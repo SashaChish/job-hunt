@@ -45,8 +45,8 @@ A day is not stored: `foldDay()` (src/core/domain/dayReport/) folds it from the 
 
 | Loader in src/server/db/days/ | Reads | Used by |
 |---|---|---|
-| `loadDayHeads(db, userId)` | every day without its filtered-out roles (`DayHead`), newest first, and the days that could not be read | Inbox, Applications, Search, History |
-| `loadDay(db, userId, date)` | one date with everything, or why it could not be read | the Day page |
+| `loadDayHeads(db, userId)` | every day without its filtered-out roles (`DayHead`), newest first, and the days that could not be read or were read without a malformed match | Inbox, Applications, Search, History |
+| `loadDay(db, userId, date)` | one date with everything but a malformed entry, which it names, or why it could not be read | the Day page |
 | `adjacentDates(db, userId, date)` | the dates before and after with a run that ended well | the Day page |
 | `countRejectedByDayAndBoard(db, userId)` | how many roles each board filtered out on each day; a role dropped by the title rule is left out | History |
 | `searchRejections(db, userId, query)` | the filtered-out roles that match a query, newest first, at most `REJECTED_SEARCH_LIMIT`, with the count of all | GET /api/search/dropped |

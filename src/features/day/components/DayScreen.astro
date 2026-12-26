@@ -7,6 +7,7 @@ import { adjacentDates, type TrackedDay } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 import { formatDayDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import BoardsTable from './BoardsTable.astro';
 import DayMatches from './DayMatches.astro';
 import FilteredOutGroups from './FilteredOutGroups.astro';
@@ -21,7 +22,7 @@ const { tracked } = Astro.props;
 const { date, day, problem } = tracked;
 const db = appDatabase();
 const userId = currentUserId();
-const [{ older, newer }, { applications }] = await Promise.all([
+const [{ older, newer }, { applications, problem: applicationsProblem }] = await Promise.all([
   adjacentDates(db, userId, date),
   readApplications(db, userId),
 ]);
@@ -73,6 +74,10 @@ const summary =
     <ul class="notice-list">
       <li class="notice">The report of this day is {problem}.</li>
     </ul>
+  )}
+
+  {applicationsProblem !== null && (
+    <ErrorNotice text={`${applicationsProblem} Those roles show no status here.`} />
   )}
 
   {day !== null && (

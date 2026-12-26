@@ -186,12 +186,12 @@ describe('the reads of the pages, on three days of runs', () => {
   it('folds every date without its filtered-out roles, newest first', async () => {
     await seedHistory();
 
-    const { days, unreadableDays } = await loadDayHeads(database.pool, OWNER_ID);
+    const { days, dayProblems } = await loadDayHeads(database.pool, OWNER_ID);
 
     expect(days.map(({ date }) => date)).toEqual(['2026-12-17', '2026-12-15', '2026-12-14']);
     expect(days[1]).toEqual(dayHeadSchema.parse(FOLDED_DAY));
     expect(days[1]).not.toHaveProperty('rejected');
-    expect(unreadableDays).toEqual([]);
+    expect(dayProblems).toEqual([]);
   });
 
   it('gives every listed role once, newest first, with the links of every day', async () => {
@@ -385,7 +385,7 @@ describe('loadDayHeads and loadDay', () => {
   it('find nothing before the first run', async () => {
     await emptyTables(database.pool);
 
-    expect(await loadDayHeads(database.pool, OWNER_ID)).toEqual({ days: [], unreadableDays: [] });
+    expect(await loadDayHeads(database.pool, OWNER_ID)).toEqual({ days: [], dayProblems: [] });
     expect(await loadDay(database.pool, OWNER_ID, '2026-12-15')).toBeNull();
     expect(await countRejectedByDayAndBoard(database.pool, OWNER_ID)).toEqual(new Map());
   });
@@ -487,7 +487,7 @@ describe('loadDayHeads and loadDay', () => {
     expect((await loadDay(database.pool, OWNER_ID, '2026-12-15'))?.day).toMatchObject(expected);
   });
 
-  it('name a day whose matches are not in the expected shape, and keep the other days', async () => {
+  it('read a day without the match that is not in the expected shape, and name what was left out', async () => {
     await emptyTables(database.pool);
     await insertRun(database.pool, {
       day: '2026-12-14',
@@ -503,18 +503,46 @@ describe('loadDayHeads and loadDay', () => {
       [damaged, '{"title": "a role without the rest"}'],
     );
 
-    const { days, unreadableDays } = await loadDayHeads(database.pool, OWNER_ID);
+    const { days, dayProblems } = await loadDayHeads(database.pool, OWNER_ID);
 
-    expect(days.map(({ date }) => date)).toEqual(['2026-12-14']);
+    expect(days.map(({ date }) => date)).toEqual(['2026-12-15', '2026-12-14']);
     expect(collectRoles(days)).toHaveLength(1);
-    expect(unreadableDays).toEqual([
-      { date: '2026-12-15', problem: expect.stringContaining('not in the expected shape') },
+    expect(dayProblems).toEqual([
+      {
+        date: '2026-12-15',
+        problem: expect.stringContaining('partly in the expected shape: 1 listed role is left out'),
+      },
     ]);
     expect(await loadDay(database.pool, OWNER_ID, '2026-12-15')).toEqual({
       date: '2026-12-15',
-      day: null,
-      problem: expect.stringContaining('not in the expected shape'),
+      day: expect.objectContaining({ matches: [] }),
+      problem: expect.stringContaining('1 listed role is left out'),
     });
+  });
+
+  it('name a day whose boards are not in the expected shape, and keep the other days', async () => {
+    await emptyTables(database.pool);
+    await insertRun(database.pool, {
+      day: '2026-12-14',
+      startedAt: '2026-12-14T09:00:00+01:00',
+      matches: [FIXTURE_MATCH],
+    });
+    const damaged = await insertRun(database.pool, {
+      day: '2026-12-15',
+      startedAt: '2026-12-15T09:00:00+01:00',
+    });
+    await database.pool.query(
+      'insert into run_boards (run_id, name, listings, fresh, notes) values ($1, \'Ashby\', 1, 0, \'{"not": "a list"}\')',
+      [damaged],
+    );
+
+    const { days, dayProblems } = await loadDayHeads(database.pool, OWNER_ID);
+
+    expect(days.map(({ date }) => date)).toEqual(['2026-12-14']);
+    expect(dayProblems).toEqual([
+      { date: '2026-12-15', problem: expect.stringContaining('not in the expected shape (') },
+    ]);
+    expect((await loadDay(database.pool, OWNER_ID, '2026-12-15'))?.day).toBeNull();
   });
 
   it('leave a filtered-out role that is not in the expected shape to the page of its day', async () => {
@@ -534,13 +562,15 @@ describe('loadDayHeads and loadDay', () => {
       [damaged, '{"title": "a role without the rest"}'],
     );
 
-    const { days, unreadableDays } = await loadDayHeads(database.pool, OWNER_ID);
+    const { days, dayProblems } = await loadDayHeads(database.pool, OWNER_ID);
 
     expect(days.map(({ date }) => date)).toEqual(['2026-12-16', '2026-12-15']);
-    expect(unreadableDays).toEqual([]);
-    expect((await loadDay(database.pool, OWNER_ID, '2026-12-16'))?.problem).toContain(
-      'not in the expected shape',
-    );
+    expect(dayProblems).toEqual([]);
+    expect(await loadDay(database.pool, OWNER_ID, '2026-12-16')).toEqual({
+      date: '2026-12-16',
+      day: expect.objectContaining({ rejected: [] }),
+      problem: expect.stringContaining('1 filtered-out role is left out'),
+    });
     expect(await countRejectedByDayAndBoard(database.pool, OWNER_ID)).toEqual(
       new Map([['2026-12-15', new Map([['Ashby', 1]])]]),
     );
