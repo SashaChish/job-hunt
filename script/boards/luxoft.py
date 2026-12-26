@@ -24,7 +24,6 @@ LUXOFT_POSTING_PATTERN = re.compile(r'<script[^>]+application/ld\+json[^>]*>(.*?
 
 
 def luxoft_cards(html):
-    """The ads of one Luxoft listing page, from the JSON each card carries."""
     cards = []
     for card in LUXOFT_CARD_PATTERN.findall(html):
         match = LUXOFT_CARD_DATA.search(card)
@@ -34,7 +33,7 @@ def luxoft_cards(html):
 
 
 def luxoft_role(job, config):
-    """A Luxoft ad card: title, subtitle (the stack), city. Cards carry no date and do not say hybrid or on-site."""
+    """Cards carry no date and do not say hybrid or on-site."""
     source_config = board_settings(config, KEY, CONSTANTS)
     subtitle = (job.get("subtitle") or "").strip()
     title = f"{job['title']} ({subtitle})" if subtitle else job["title"]
@@ -63,7 +62,7 @@ def luxoft_role(job, config):
 
 
 def luxoft_listings(config, is_first_run):
-    """Search the list for each keyword. Cards carry no date, so a new ad is known by its address."""
+    """Cards carry no date, so a new ad is known by its address."""
     source_config = board_settings(config, KEY, CONSTANTS)
     jobs, notes = {}, []
     for keyword in config["luxoft"]["keywords"]:
@@ -84,7 +83,6 @@ def luxoft_listings(config, is_first_run):
 
 
 def luxoft_posting(html):
-    """The JobPosting data a Luxoft job page carries for search engines."""
     for match in LUXOFT_POSTING_PATTERN.finditer(html):
         data = json.loads(match.group(1))
         for item in data if isinstance(data, list) else [data]:
@@ -94,7 +92,6 @@ def luxoft_posting(html):
 
 
 def luxoft_enrich(role, config):
-    """Return a Luxoft job page's data: the ad text, the posting date and, for a remote ad, where it may be done from."""
     posting = luxoft_posting(fetch_text(board_settings(config, KEY, CONSTANTS)["job_url_format"].format(path=role["detail_ref"])))
     ad_text = matching.plain_text(
         *(posting.get(field) for field in ("description", "responsibilities", "skills", "experienceRequirements"))

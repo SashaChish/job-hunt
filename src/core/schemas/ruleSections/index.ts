@@ -5,12 +5,6 @@ import { MAX_RULE_ENTRY_LENGTH } from '@/core/constants/limits';
 import { REMOTE_REGIONS } from '@/core/constants/remoteRegions';
 import { uniqueSpellings } from '@/core/utils/wordKey';
 
-/**
- * The general sections of the search rules: what the shortlist looks for in a role, wherever the role was found. The
- * Role section says what to look for and is the only one that changes with the job search; the others say what suits
- * the owner. The words of each board, of each level and of each language are in script/vocab.py, so no field here asks
- * for one. The settings of one board are declared in src/core/schemas/boards/.
- */
 export const SECTION_IDS = [
   'role',
   'location',
@@ -23,30 +17,28 @@ export const SECTION_IDS = [
 ] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
-/** A section's values keyed by field id. Zod checks them, so the type stays open. */
 export type SectionValues = Record<string, unknown>;
 
-/** How a field is edited: pills to type, words to search a board for, a text, a number, a checkbox, chips of a fixed set, rows of a token and a name. */
 export type FieldKind =
   'stringList' | 'searchWords' | 'text' | 'number' | 'checkbox' | 'choiceList' | 'pairs';
 
-/** One value a choiceList may hold, and how it is shown. */
 export interface FieldOption {
   readonly value: string;
   readonly label: string;
 }
 
 export interface RuleField {
-  /** The key of the section's values, and the path into the search rules: "location.hybrid_cities" or "nofluffjobs.categories". */
+  /**
+   * It is also the path into the search rules: "location.hybrid_cities" or
+   * "nofluffjobs.categories".
+   */
   readonly id: string;
   readonly label: string;
   readonly kind: FieldKind;
   readonly schema: z.ZodType;
-  /** The values a choiceList may hold. */
   readonly options?: readonly FieldOption[];
 }
 
-/** "Start from a role family" on a section: a preset fills these fields of the draft. Nothing is saved until Save. */
 export interface SectionStarter {
   readonly label: string;
   readonly note: string;
@@ -57,12 +49,10 @@ export interface SectionStarter {
 }
 
 export interface RuleSection {
-  /** The id of the section: that of a general section, or the key of a board. */
   readonly id: string;
   readonly title: string;
   readonly note: string;
   readonly fields: readonly RuleField[];
-  /** Every field of the section, checked together. */
   readonly valuesSchema: z.ZodType<SectionValues>;
   readonly starter?: SectionStarter;
 }
@@ -88,10 +78,6 @@ const entry = z
   .min(1, 'An entry cannot be empty.')
   .max(MAX_RULE_ENTRY_LENGTH, `An entry has at most ${MAX_RULE_ENTRY_LENGTH} characters.`);
 
-/**
- * Entries are trimmed and empty ones dropped, so a row left empty in the form disappears on save. Two that are spelled
- * the same to the search are kept once, the first: it runs when a section is read and when it is saved.
- */
 const trimmedEntries = () =>
   z
     .array(z.string(), {
@@ -112,20 +98,17 @@ const wholeNumber = z
   .int('Enter a whole number.')
   .nonnegative('Enter 0 or more.');
 
-/** One of the options of a field. A stored value the options no longer hold is refused, never read as another one. */
 const oneOf = (options: readonly FieldOption[]) =>
   z.string().refine((value) => options.some(({ value: option }) => option === value), {
     error: 'Choose one of the listed values.',
   });
 
-/** Several of the options of a field, in any order. */
 export const someOf = (options: readonly FieldOption[]) =>
   z.array(oneOf(options), {
     error: (issue) =>
       issue.input === undefined ? 'This setting has not been set.' : 'This setting is not a list.',
   });
 
-/** A list of a token and a name, as the companies of a career page are kept: { token: name }. */
 const pairs = z.record(
   z.string().trim().min(1, 'Every company needs a token.'),
   z.string().trim().min(1, 'Every company needs a name.'),
@@ -171,7 +154,6 @@ export const choiceListField = (
   options: readonly FieldOption[],
   schema: z.ZodType = someOf(options),
 ): RuleField => ({ id, label, kind: 'choiceList', schema, options });
-/** Words to search a board for. The words of the Role section are offered to pick. */
 export const searchWordsField = (id: string, label: string): RuleField => ({
   id,
   label,
@@ -185,7 +167,7 @@ export const pairsField = (id: string, label: string): RuleField => ({
   schema: pairs,
 });
 
-/** What an editor of each kind shows when it holds nothing. A number is null, which the schema refuses until one is typed. */
+/** A number is null, which the schema refuses until one is typed. */
 const BLANK_VALUES: Readonly<Record<FieldKind, unknown>> = {
   stringList: [],
   searchWords: [],
@@ -196,10 +178,7 @@ const BLANK_VALUES: Readonly<Record<FieldKind, unknown>> = {
   pairs: {},
 };
 
-/**
- * The values of a section of which nothing is stored: the default of a field whose schema has one, otherwise what its
- * editor shows when empty. They are not a default of a rule: the form shows them, and only Save stores them.
- */
+/** They are not a default of a rule: the form shows them, and only Save stores them. */
 export const blankValuesOf = ({ fields }: RuleSection): SectionValues =>
   Object.fromEntries(
     fields.map(({ id, kind, schema }): [string, unknown] => {
@@ -222,10 +201,6 @@ export const toRuleSection = ({ fields, rule, ...section }: SectionOptions): Rul
   };
 };
 
-/**
- * The general sections of the search rules the Settings page edits, in the order of the General tab. The page, the
- * store and the endpoint are built from this list and from the boards in src/core/schemas/boards/.
- */
 export const RULE_SECTIONS: readonly RuleSection[] = [
   toRuleSection({
     id: 'role',
@@ -322,10 +297,8 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
 ];
 
 export const settingsChangeSchema = z.object({
-  /** The id of a section the page edits: the boards' switch, a board, or a general section. */
   section: z.string().min(1),
   values: z.record(z.string(), z.unknown()),
-  /** The section as the page last read or saved it. The save is refused when the stored section is no longer that. */
   expected: z.record(z.string(), z.unknown()),
 });
 export type SettingsChange = z.infer<typeof settingsChangeSchema>;

@@ -1,7 +1,6 @@
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from 'react';
 
 export interface PillEditResult {
-  /** The entry as it was typed, or null when the edit was cancelled. */
   readonly text: string | null;
   /** True when Enter or Escape ended the edit. A blur has moved the focus on by itself, a key has not. */
   readonly isByKey: boolean;
@@ -9,14 +8,10 @@ export interface PillEditResult {
 
 interface PillProps {
   text: string;
-  /** True while the entry is an input field instead of its button and cross. */
   isEditing: boolean;
-  /** True for the one pill the Tab key reaches; the arrow keys move between the pills. */
   isTabStop: boolean;
   isDisabled: boolean;
-  /** The most characters the entry may have; the field then takes no more. */
   maxLength?: number;
-  /** The button of the entry, which the list needs in order to focus it. */
   ref?: Ref<HTMLButtonElement>;
   onEditStart: () => void;
   onEditEnd: (result: PillEditResult) => void;
@@ -25,7 +20,6 @@ interface PillProps {
   onFocus: () => void;
 }
 
-/** One entry of a pill list: a button that starts an edit together with its cross, or the field the entry is edited in. */
 export const Pill = ({
   text,
   isEditing,

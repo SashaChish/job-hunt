@@ -12,7 +12,6 @@ export const statusGroupId = (status: Status): string => `status-${status}`;
 
 const isOpen = ({ status }: StatusGroup): boolean => PIPELINE_STATUSES.includes(status);
 
-/** The roles in one status, the one that has waited longest first. */
 const groupItems = (
   items: readonly ApplicationItem[],
   applications: Applications,

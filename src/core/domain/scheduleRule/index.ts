@@ -17,7 +17,6 @@ const formatterIn = (timeZone: string): Intl.DateTimeFormat => {
   return formatter;
 };
 
-/** The calendar day and the clock time a moment has in a time zone, as "YYYY-MM-DD" and "HH:MM". */
 export const localParts = (moment: Date, timeZone: string): { date: string; time: string } => {
   const parts = Object.fromEntries(
     formatterIn(timeZone)
@@ -30,7 +29,6 @@ export const localParts = (moment: Date, timeZone: string): { date: string; time
   };
 };
 
-/** The moment at which a calendar day reaches a clock time in a time zone. */
 export const momentOf = (date: string, time: string, timeZone: string): Date => {
   const [year, month, day] = date.split('-').map(Number);
   const [hour, minute] = time.split(':').map(Number);
@@ -47,7 +45,6 @@ export const momentOf = (date: string, time: string, timeZone: string): Date => 
   return new Date(guess);
 };
 
-/** When the crawl of the day is due: the moment the clock of the schedule reaches its time. */
 export const dueMoment = (now: Date, time: string, timeZone: string): Date =>
   momentOf(localParts(now, timeZone).date, time, timeZone);
 
@@ -55,17 +52,14 @@ export interface DueCheck {
   readonly isEnabled: boolean;
   /** "HH:MM" in the time zone of the schedule. */
   readonly time: string;
-  /** When a scheduled crawl last started; null before the first one. */
   readonly lastStartedAt: Date | null;
-  /** When the schedule was last switched on or moved; null before. */
   readonly changedAt: Date | null;
   readonly timeZone: string;
 }
 
 /**
- * A crawl is due when the schedule is on, the time has come since the schedule was last changed, and no crawl has
- * started since then today. So a dashboard that was not running at the time starts the crawl when it is back, and a
- * schedule switched on or moved to a time already past today waits for the next day.
+ * A dashboard that was not running at the time starts the crawl when it is back; a schedule
+ * switched on or moved to a time already past today waits for the next day.
  */
 export const isCrawlDue = (
   { isEnabled, time, lastStartedAt, changedAt, timeZone }: DueCheck,

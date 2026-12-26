@@ -7,15 +7,13 @@ import { useAppStore } from '@/core/state';
 import { toStringList } from '@/core/utils/fieldValues';
 
 export interface BoardSwitches {
-  /** The boards that are switched off, as the list shows them. A change is shown before the server answers. */
   disabledBoards: readonly string[];
-  /** True while a change is being saved. Every switch is off then, so that two changes cannot cross. */
+  /** Every switch is off then, so that two changes cannot cross. */
   isSaving: boolean;
   errorMessage: string;
   switchBoard: (name: BoardName, isOn: boolean) => Promise<void>;
 }
 
-/** The switches of the board list. Each change is saved at once, shown before the server answers and taken back when it fails. */
 export const useBoardSwitches = (initialDisabledBoards: readonly string[]): BoardSwitches => {
   const [disabledBoards, setDisabledBoards] = useState<readonly string[]>(initialDisabledBoards);
   const [isSaving, setIsSaving] = useState(false);

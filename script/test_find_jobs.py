@@ -1,7 +1,3 @@
-"""Tests of how find_jobs.py reads the boards, judges their postings and reports a run, on boards made up here.
-
-No board, bank or dashboard is called. Run with `python3 -m unittest discover -s script -p "test_*.py"`.
-"""
 import contextlib
 import datetime
 import io
@@ -22,7 +18,6 @@ TODAY = datetime.date(2026, 12, 21)
 
 
 def make_listing(listing_id, **fields):
-    """A listing as a reader gives it, built by the shared role shape of the readers."""
     values = dict(
         source="Test board", source_id="tb", listing_id=listing_id, title="Senior Frontend Developer (React)",
         company="Netguru", work_mode="remote", cities=[], seniorities=["Senior"], salary_from=20000, salary_text="B2B 20 000 PLN/mo",
@@ -33,7 +28,6 @@ def make_listing(listing_id, **fields):
 
 
 def job_page(**fields):
-    """What a reader gives for a job page that every rule passes."""
     details = {
         "musts": ["React", "TypeScript"], "requirement_text": "3 years of experience", "ad_text": "We build web apps in React.",
         "contracts": ["B2B 20 000–25 000 PLN/mo"], "languages": [], "notes": [],
@@ -43,7 +37,7 @@ def job_page(**fields):
 
 
 def make_board(listings, enrich=None):
-    """A board whose listings are made up here; it opens no job page, so the run does not pause before one."""
+    """It opens no job page, so the run does not pause before one."""
 
     def read_listings(config, is_first_run):
         if isinstance(listings, BaseException):
@@ -152,11 +146,7 @@ class Report(unittest.TestCase):
 
 
 class RecordedRun(unittest.TestCase):
-    """How a run tells the dashboard its end; the calls to the dashboard are replaced here."""
-
     def run_recorded(self, finish_errors, run=None):
-        """Runs once with a report the dashboard answers with each of `finish_errors` in turn. Returns the exit code and
-        the calls to finish."""
         calls = []
 
         def finish(*arguments):
@@ -212,8 +202,6 @@ class RecordedRun(unittest.TestCase):
 
 
 class Environment(unittest.TestCase):
-    """What the dashboard starts the script with."""
-
     def test_the_four_variables_are_read(self):
         environment = {"CRAWL_SERVER": "http://localhost:4321", "CRAWL_TOKEN": "token", "CRAWL_RUN_ID": "12", "CRAWL_RUN_LEASE": "lease"}
         self.assertEqual(find_jobs.run_environment(environment), ("http://localhost:4321", "token", 12, "lease"))

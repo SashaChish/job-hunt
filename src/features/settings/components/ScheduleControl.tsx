@@ -19,7 +19,6 @@ const describeSchedule = ({ isEnabled, time, timeZone }: ScheduleState): string 
     ? `On. The dashboard starts the shortlist every day at ${time}, ${timeZone} time.`
     : 'Off. The shortlist runs only when it is started from here.';
 
-/** Sets when the dashboard starts the daily run. */
 export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
   const [schedule, setSchedule] = useState<ScheduleState>(initialSchedule);
   const [isEnabled, setIsEnabled] = useState(initialSchedule.isEnabled);

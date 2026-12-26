@@ -219,7 +219,6 @@ describe('applications', () => {
   });
 });
 
-/** Identities with the cases a key must keep: title words out of alphabetical order, no level, no title word, letters beyond ASCII. */
 const IDENTITIES: Identity[] = [
   makeMatch().identity,
   { company: 'box', tokens: ['react', 'frontend', 'engineer'], levels: [] },

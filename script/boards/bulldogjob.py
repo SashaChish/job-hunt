@@ -21,7 +21,6 @@ BULLDOGJOB_TEXT_FIELDS = ("details", "requirements", "offer", "howWeCode", "howW
 
 
 def bulldogjob_listing(html):
-    """The offers of one Bulldogjob listing page and how many the search has in total."""
     page = next_page_props(html, "Bulldogjob listing")
     if not isinstance(page.get("jobs"), list):
         raise ValueError("Bulldogjob listing page has no offers")
@@ -35,7 +34,7 @@ def bulldogjob_contract_label(job):
 
 
 def bulldogjob_role(job, config):
-    """A Bulldogjob listing card. It does not say whether a role is hybrid or on-site; the job page does."""
+    """It does not say whether a role is hybrid or on-site; the job page does."""
     salary = job.get("denominatedSalaryLong") or {}
     bounds = pay.bulldogjob_bounds(salary.get("money"))
     cities = [city.strip() for city in (job.get("city") or "").split(",") if city.strip()]
@@ -65,7 +64,7 @@ def bulldogjob_role(job, config):
 
 
 def bulldogjob_listings(config, is_first_run):
-    """Read every listing page for the accepted levels; cards carry no date, so new offers are known by their id."""
+    """Cards carry no date, so new offers are known by their id."""
     source_config = board_settings(config, KEY, CONSTANTS)
     jobs, notes = [], []
     for level in vocab.level_words_for(vocab.BULLDOGJOB_LEVELS, config["level"]["accepted"]):
@@ -82,7 +81,7 @@ def bulldogjob_listings(config, is_first_run):
 
 
 def bulldogjob_text(field, locale):
-    """One text section of a Bulldogjob job page; a section can be one text or one text per language."""
+    """A section can be one text or one text per language."""
     if isinstance(field, str):
         return field
     if isinstance(field, dict):
@@ -93,7 +92,6 @@ def bulldogjob_text(field, locale):
 
 
 def bulldogjob_enrich(role, config):
-    """Return a Bulldogjob job page's data: the ad text, the real work mode, contract lines and the posting dates."""
     html = fetch_text(board_settings(config, KEY, CONSTANTS)["job_url_format"].format(slug=urllib.parse.quote(role["detail_ref"])))
     match = NEXT_DATA_PATTERN.search(html)
     state = (json.loads(match.group(1)).get("props", {}).get("pageProps", {}).get("__APOLLO_STATE__") or {}) if match else {}
@@ -106,7 +104,6 @@ def bulldogjob_enrich(role, config):
     requirement_text = ad_text + (f" Minimum {years} years of experience." if years else "")
     salary_from, contracts = pay.bulldogjob_pay(job)
     work_modes = job.get("workModes") or []
-    # A page that names no work mode leaves the one of the listing, which knows a remote role.
     work_mode = next((mode for mode in ("full-remote", "hybrid") if mode in work_modes), "onsite").replace("full-remote", "remote") if work_modes else None
     cities = [(location.get("location") or {}).get("cityPl") for location in job.get("locations") or []]
     posted = iso_date(job.get("publishedAt"))

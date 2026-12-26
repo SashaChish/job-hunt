@@ -6,17 +6,14 @@ import '@/features/settings/styles/settings-list.css';
 
 interface BoardsListProps {
   boards: readonly BoardRow[];
-  /** The key of the board whose settings are open. */
   openKey: string | null;
-  /** Whether the address of the page names the open board. Without it the first board is open, as on /settings/boards. */
   isItemAddress: boolean;
   isDisabled: boolean;
-  /** The key of the board whose form holds changes that are not saved. Its switch stays off, since switching it off would drop them. */
+  /** Its switch stays off, since switching it off would drop them. */
   unsavedKey: string | null;
   onSwitch: (name: BoardName, isOn: boolean) => void;
 }
 
-/** Every board, one row each: its switch, and as a link to its settings its name and what it is asked for. */
 export const BoardsList = ({
   boards,
   openKey,

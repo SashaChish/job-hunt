@@ -1,11 +1,6 @@
 import type { FieldOption } from '@/core/schemas/ruleSections';
 
-/**
- * What a board accepts in the category field of its search, as the board spells it. A picker offers these, so nobody
- * types the word of a board. plans/research/search-settings.md has the sources.
- */
-
-/** No Fluff Jobs: the categories under IT. */
+/** plans/research/search-settings.md has the sources. */
 export const NOFLUFFJOBS_CATEGORIES: readonly FieldOption[] = [
   { value: 'backend', label: 'Backend' },
   { value: 'frontend', label: 'Frontend' },
@@ -26,7 +21,7 @@ export const NOFLUFFJOBS_CATEGORIES: readonly FieldOption[] = [
   { value: 'architecture', label: 'Architecture' },
 ];
 
-/** JustJoin.it: categories are technologies. javascript also covers the frontend and the Node.js roles. */
+/** javascript also covers the frontend and the Node.js roles. */
 export const JUSTJOIN_CATEGORIES: readonly FieldOption[] = [
   { value: 'javascript', label: 'JavaScript' },
   { value: 'html', label: 'HTML' },
@@ -54,7 +49,7 @@ export const JUSTJOIN_CATEGORIES: readonly FieldOption[] = [
   { value: 'support', label: 'Support' },
 ];
 
-/** solid.jobs: a kind of role. The technologies it lists narrow nothing, the skills rule does. */
+/** The technologies it lists narrow nothing, the skills rule does. */
 export const SOLIDJOBS_CATEGORIES: readonly FieldOption[] = [
   { value: 'Developer', label: 'Developer' },
   { value: 'Administrator', label: 'Administrator' },

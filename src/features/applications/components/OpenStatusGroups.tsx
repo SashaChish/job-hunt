@@ -8,7 +8,6 @@ interface OpenStatusGroupsProps {
   editor: ApplicationsEditor;
 }
 
-/** The roles that are still in play, one card per status. */
 export const OpenStatusGroups = ({ groups, editor }: OpenStatusGroupsProps) => (
   <>
     {groups.map((group) => (

@@ -1,6 +1,6 @@
 /**
- * The ladder of levels, the lowest first. script/vocab.py maps the words of each board and of each title onto it, so
- * nobody types the spelling of a board.
+ * script/vocab.py maps the words of each board and of each title onto it, so nobody types the
+ * spelling of a board.
  */
 export const LEVELS = ['trainee', 'junior', 'mid', 'senior', 'lead', 'expert', 'manager'] as const;
 

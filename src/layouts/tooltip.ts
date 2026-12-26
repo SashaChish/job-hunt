@@ -5,7 +5,6 @@
 const ROW_SEPARATOR = '|';
 const TOOLTIP_TARGET_SELECTOR = '[data-tooltip]';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
-/** A value leads with a number, or with the dash of a day without a run. */
 const VALUE_LEAD = /^[\d–]/;
 const SIGN_ATTRIBUTES: [string, string][] = [
   ['width', '12'],
@@ -33,7 +32,6 @@ const appendCategory = (line: string): void => {
   tooltip.append(row);
 };
 
-/** A line such as "3 salary stated": the number leads, the label follows. */
 const appendValue = (line: string): void => {
   const row = document.createElement('div');
   const labelStart = line.indexOf(' ');
@@ -43,7 +41,6 @@ const appendValue = (line: string): void => {
   tooltip.append(row);
 };
 
-/** A triangle with a mark: the sign of a notice, in the colour of the text beside it. */
 const createSign = (): SVGSVGElement => {
   const sign = document.createElementNS(SVG_NAMESPACE, 'svg');
   for (const [name, value] of SIGN_ATTRIBUTES) sign.setAttribute(name, value);
@@ -55,7 +52,6 @@ const createSign = (): SVGSVGElement => {
   return sign;
 };
 
-/** A sentence that says why something is as it is, with a sign before it. */
 const appendNotice = (text: string): void => {
   const row = document.createElement('div');
   row.className = 'tooltip-notice';
@@ -99,7 +95,6 @@ const relatedNode = (event: PointerEvent): Node | null =>
 const tooltipTarget = (element: EventTarget | null): HTMLElement | null =>
   element instanceof Element ? element.closest<HTMLElement>(TOOLTIP_TARGET_SELECTOR) : null;
 
-/** The tooltip target the pointer is entering or leaving, or null when it moves inside one. */
 const crossedTarget = (event: PointerEvent): HTMLElement | null => {
   const target = tooltipTarget(event.target);
   return target !== null && !target.contains(relatedNode(event)) ? target : null;

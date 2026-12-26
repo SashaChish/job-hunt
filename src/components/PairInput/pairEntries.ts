@@ -9,7 +9,6 @@ export type NewPairCheck =
 
 export const duplicateNote = (key: string): string => `${key} is already in the list.`;
 
-/** Whether a typed token and name may be added to a list that holds the given tokens. A pair with no token or no name is not a company. */
 export const checkNewPair = (
   heldKeys: readonly string[],
   typedKey: string,

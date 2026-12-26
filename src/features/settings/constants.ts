@@ -7,5 +7,4 @@ export const RUN_OUTCOME_LABELS: Record<RunOutcome, string> = {
   interrupted: 'Did not finish',
 };
 
-/** The tabs of the Settings page. Run lives at /settings; Boards and General name a folder of addresses under it. */
 export type SettingsTab = 'run' | 'boards' | 'general';

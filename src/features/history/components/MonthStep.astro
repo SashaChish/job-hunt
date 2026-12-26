@@ -4,14 +4,11 @@ import { formatMonth } from '@/core/utils/formatDate';
 import '@/features/history/styles/month-step.css';
 
 interface Props {
-  /** "Previous month": what a reader of the screen hears, and the first line of the tooltip. */
   name: string;
   /** The month the step leads to, as YYYY-MM. */
   target: string;
-  /** The lines of the arrow. */
   paths: string[];
   isEnabled: boolean;
-  /** Why the step is off, when it is. */
   reason: string;
 }
 

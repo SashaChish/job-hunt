@@ -9,7 +9,6 @@ export interface MatchCardItem {
 
 interface MatchCardsProps {
   cards: readonly MatchCardItem[];
-  /** The statuses of the whole list, kept by the one island that holds it. */
   editor: ApplicationsEditor;
 }
 

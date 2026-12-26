@@ -31,7 +31,6 @@ const clockTimeOf = (moment: string): string => {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 };
 
-/** A role found on Greenhouse, without a stated salary or level. */
 const BOX_ROLE = makeMatch({
   source: 'Greenhouse',
   title: 'Frontend Engineer',
@@ -42,14 +41,13 @@ const BOX_ROLE = makeMatch({
   links: [['Greenhouse', 'https://example.com/box']],
   identity: { company: 'box', tokens: ['frontend'], levels: [] },
 });
-/** The same role on another board, with more title words: the fold of one day takes it for BOX_ROLE. */
+/** The fold of one day takes it for BOX_ROLE. */
 const BOX_ROLE_WIDER = makeMatch({
   ...BOX_ROLE,
   source: 'Ashby',
   links: [['Ashby', 'https://example.com/box-wider']],
   identity: { company: 'box', tokens: ['frontend', 'engineer'], levels: ['senior'] },
 });
-/** BOX_ROLE found again on a later day, on another board. */
 const BOX_ROLE_AGAIN = makeMatch({
   ...BOX_ROLE,
   source: 'Ashby',
@@ -87,10 +85,6 @@ const LOST_DROP: Rejected = {
   reason: 'onsite',
 };
 
-/**
- * Three days of one person with the cases the fold decides: a role found again on the same day and on another, a
- * filtered-out role found again, boards read in two runs, a failed run, and a run of another person.
- */
 const seedHistory = async (): Promise<void> => {
   await emptyTables(database.pool);
   await database.pool.query('insert into users (id) values ($1) on conflict do nothing', [
@@ -156,7 +150,6 @@ const seedHistory = async (): Promise<void> => {
   });
 };
 
-/** The report of 2026-12-15 as foldDay() makes it from its two runs that ended well. */
 const FOLDED_DAY: Day = {
   date: '2026-12-15',
   first_run: false,

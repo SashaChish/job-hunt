@@ -1,7 +1,3 @@
-/*
- * The report of a day on paper. The frame and the controls go, a role and a table row are never cut in two, and a
- * link prints its address. Paper is always light: the dark roles of tokens.css are for a screen only.
- */
 @media print {
   @page {
     margin: 12mm;
@@ -54,7 +50,6 @@
     break-inside: avoid;
   }
 
-  /* The column heads come back on every page of a long table. */
   thead {
     display: table-header-group;
   }

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Verifies that Prettier, oxlint, stylelint, commitlint and the Husky hooks work on this machine.
-# Run after cloning:  pnpm check:code-quality-setup
 
 set -u
 
@@ -14,9 +12,6 @@ else
   G=''; Y=''; R=''; B=''; N=''
 fi
 
-# The live hook test below stages a throwaway file. Clean it up on every exit
-# path - success, failure, or an interrupt - so a half-finished run never leaves
-# a stray file staged in the developer's index.
 TMP_CHECK_FILE=''
 cleanup_tmp() {
   [ -n "$TMP_CHECK_FILE" ] || return 0
@@ -25,8 +20,6 @@ cleanup_tmp() {
   rm -f "$TMP_CHECK_FILE"
   TMP_CHECK_FILE=''
 }
-# INT/TERM must exit after cleaning up, or Ctrl+C would only kill the running
-# check and the script would carry on with the next one.
 trap cleanup_tmp EXIT
 trap 'cleanup_tmp; exit 130' INT
 trap 'cleanup_tmp; exit 143' TERM
@@ -40,19 +33,15 @@ cd "$(dirname "$0")/.." || exit 1
 
 printf '%sChecking local tooling setup%s\n' "$B" "$N"
 
-# ---------------------------------------------------------------- environment
 head_ 'Environment'
 
 node_version=$(node -p 'process.versions.node' 2>/dev/null)
 node_major=${node_version%%.*}
 node_minor=$(printf '%s' "$node_version" | cut -d. -f2)
-# The major from the first line of .nvmrc ("24", "v24.1.0"); empty when the file
-# is missing or holds an alias such as lts/iron.
 want_major=$(sed -n '1s/^[[:space:]]*v\{0,1\}\([0-9][0-9]*\).*/\1/p' .nvmrc 2>/dev/null)
 
 node_patch=$(printf '%s' "$node_version" | cut -d. -f3)
 
-# Astro 7 needs >=22.23.4, the engines field of package.json (lint-staged 16 needs >=20.17, already covered).
 node_supported() {
   [ "$node_major" -ge 23 ] ||
     { [ "$node_major" -eq 22 ] && [ "$node_minor" -gt 23 ]; } ||
@@ -80,14 +69,12 @@ else
   bad 'node_modules missing' 'Run: pnpm install'
 fi
 
-# Not `[ -d .git ]`: in a worktree or submodule .git is a file.
 if git rev-parse --git-dir >/dev/null 2>&1; then
   ok 'git repository found (hooks can be installed)'
 else
   bad 'not inside a git repository' 'Downloaded as a ZIP? Hooks only work in a real clone.'
 fi
 
-# ----------------------------------------------------------------- hook wiring
 head_ 'Husky hook wiring'
 
 hp=$(git config core.hooksPath 2>/dev/null)
@@ -110,7 +97,6 @@ else
   bad '.husky/pre-commit missing'
 fi
 
-# Both directions: a non-zero exit alone also happens when commitlint cannot run.
 if [ -f .husky/commit-msg ]; then
   if ! printf 'chore: check the commit format\n' | npx --no -- commitlint >/dev/null 2>&1; then
     bad 'commitlint cannot run, or rejects a valid message' \
@@ -136,10 +122,6 @@ else
   warn 'blame.ignoreRevsFile is not set' 'git blame will show the Prettier format commit. Run: pnpm install'
 fi
 
-# GUI git clients do not load your shell profile, so a version-managed node is
-# invisible to them and a hook aborts with exit 127. Prove it does not, by
-# running the real husky entrypoints with a bare PATH. XDG_CONFIG_HOME is passed
-# through because husky reads ~/.config/husky/init.sh from it.
 bare_path_hook() {
   env -i HOME="$HOME" ${XDG_CONFIG_HOME:+XDG_CONFIG_HOME="$XDG_CONFIG_HOME"} \
     PATH=/usr/bin:/bin:/usr/sbin:/sbin sh "$@" >/dev/null 2>&1
@@ -174,7 +156,6 @@ else
   rm -f "$msg_file"
 fi
 
-# ------------------------------------------------------------------ toolchain
 head_ 'Toolchain versions'
 
 want_prettier=$(node -p "require('./package.json').devDependencies.prettier" 2>/dev/null)
@@ -196,7 +177,6 @@ else
   bad 'node_modules is NOT gitignored' 'lint-staged would pick up lint-staged configs from dependencies.'
 fi
 
-# --------------------------------------------------------------------- checks
 head_ 'Repository checks (may take a moment)'
 
 if pnpm run --silent format:check >/dev/null 2>&1; then
@@ -211,15 +191,12 @@ else
   bad 'lint fails' 'Run: pnpm lint  to see the errors'
 fi
 
-# stylelint checks the CSS files and the style blocks of .astro files, which
-# oxlint ignores. The repo has no stylelint problems and the hook enforces it.
 if pnpm run --silent stylelint >/dev/null 2>&1; then
   ok 'stylelint passes'
 else
   bad 'stylelint reports problems' 'Run: pnpm stylelint  (pnpm stylelint:fix fixes the mechanical ones)'
 fi
 
-# ------------------------------------------------------------ live hook test
 head_ 'Live pre-commit hook test'
 
 if [ -n "$(git diff --cached --name-only 2>/dev/null)" ]; then
@@ -229,8 +206,6 @@ elif [ ! -d node_modules ] || [ ! -f .husky/pre-commit ]; then
   warn 'skipped - prerequisites above failed'
 else
   tmp='src/__setup_check__.ts'
-  # Registered with the trap above so the file is unstaged and removed even if
-  # the hook fails, or the run is interrupted (Ctrl+C) partway through.
   TMP_CHECK_FILE="$tmp"
   printf 'const  x   =    {a:1,b:2}\nexport default x\n' > "$tmp"
   git add "$tmp" 2>/dev/null
@@ -246,7 +221,6 @@ else
   cleanup_tmp
 fi
 
-# --------------------------------------------------------------------- result
 printf '\n%s%d passed, %d warnings, %d failed%s\n' "$B" "$PASS" "$WARN" "$FAIL" "$N"
 if [ "$FAIL" -gt 0 ]; then
   printf '%sSetup is not ready - fix the ✗ items above.%s\n' "$R" "$N"

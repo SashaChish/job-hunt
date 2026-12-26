@@ -57,7 +57,6 @@ describe('summarizeBoardYield', () => {
     ],
   });
   const newer = makeDay();
-  /** The filtered-out roles of both days, and of a day that is not given, which is left out. */
   const rejectedCounts = new Map([
     ['2026-12-15', new Map([['Ashby', 1]])],
     ['2026-12-14', new Map([['Ashby', 1]])],

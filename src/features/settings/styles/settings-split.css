@@ -1,4 +1,3 @@
-/* The list of a tab beside the form of the item chosen in it. A phone shows one of the two, as data-view says. */
 .settings-split {
   display: grid;
   grid-template-columns: 288px minmax(0, 1fr);
@@ -19,7 +18,6 @@
   max-width: 720px;
 }
 
-/* The way back to the list, for a phone that shows the form alone. */
 .settings-back {
   display: none;
   justify-self: start;

@@ -8,10 +8,9 @@ import {
 const NO_STATUS = '';
 
 interface StatusSelectProps {
-  /** The accessible name of the select. */
   label: string;
   status: Status | null;
-  /** True while a change is being saved. The select stays enabled, so it keeps the focus. */
+  /** The select stays enabled while it saves, so it keeps the focus. */
   isSaving: boolean;
   onStatusChange: (status: Status | null) => void;
 }

@@ -3,10 +3,8 @@ import { ROUTES } from '@/core/constants/routes';
 import '@/features/settings/styles/settings-list.css';
 
 interface Props {
-  /** The sections of the list: the address of each is made from its id. */
   items: readonly { readonly id: string; readonly title: string; readonly note: string }[];
   selectedId: string;
-  /** Whether the address of the page names the open section. Without it the first one is open, as on /settings/general. */
   isItemAddress: boolean;
 }
 

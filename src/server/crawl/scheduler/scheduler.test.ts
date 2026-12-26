@@ -11,7 +11,6 @@ const database = ownTestDatabase();
 
 const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const ACCESS = { server: 'http://localhost:4321', token: 's3cret' };
-/** A clock that stands still at a local time of today. */
 const clockAt = (time: string): (() => Date) => {
   const now = new Date();
   return () => momentOf(localParts(now, ZONE).date, time, ZONE);

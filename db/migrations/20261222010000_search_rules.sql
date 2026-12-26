@@ -1,9 +1,3 @@
--- One row per section of the search rules, in the shape find_jobs.py reads since the rules stopped naming one role.
--- For every person, the rows of the earlier shape are converted once: the levels and the languages the owner typed in
--- the words of the boards become the ladder and the codes of script/vocab.py, and each career page gets a row of its
--- own. The address, the page limits and the pay conversion of a board are constants of the script now.
--- The conversion stores when the rules changed (rules_changed_at), so the next run judges again what was dropped before.
-
 -- migrate:up
 
 with old as (
@@ -62,7 +56,6 @@ converted as (
   select o.user_id, 'role' as key, jsonb_build_object(
     'titles_any', coalesce(o.rules -> 'required_title_words_any', '["frontend", "react"]'::jsonb),
     'titles_none', (
-      -- Of the spellings of one word, the first the owner stored stays.
       select coalesce(jsonb_agg(x.word order by x.ordinality), '[]'::jsonb)
       from (select distinct on (t.folded) t.word, t.ordinality from excluded_titles t where t.user_id = o.user_id
             order by t.folded, t.ordinality) x
@@ -74,7 +67,6 @@ converted as (
   union all
   select o.user_id, 'location', jsonb_build_object(
     'remote_regions', (
-      -- In the order of the ladder of regions, from the nearest.
       select coalesce(
         jsonb_agg(x.region order by array_position(array['poland', 'europe', 'worldwide'], x.region)), '[]'::jsonb
       )
@@ -85,7 +77,6 @@ converted as (
       from (select distinct r.word from region_words r where r.user_id = o.user_id and r.region is null) y
     ),
     'hybrid_cities', (
-      -- Of the spellings of one city, the first the owner stored stays.
       select coalesce(jsonb_agg(z.city order by z.ordinality), '[]'::jsonb)
       from (select distinct on (c.folded) c.ordinality, c.city from cities c where c.user_id = o.user_id order by c.folded, c.ordinality) z
     ),
@@ -140,7 +131,6 @@ converted as (
     ('ashby', jsonb_build_object('companies', coalesce(o.rules -> 'career_pages' -> 'ashby' -> 'companies', '{}'::jsonb)))
   ) as k(key, value)
   union all
-  -- The conversion changed the rules: the next run judges again what was dropped before it.
   select o.user_id, 'rules_changed_at', to_jsonb(now()) from old o
 )
 insert into settings (user_id, key, value)

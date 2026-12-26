@@ -23,22 +23,18 @@ export interface SpawnRequest {
   readonly command: string;
   readonly args: readonly string[];
   readonly cwd: string;
-  /** The file the process writes everything it prints to. */
   readonly logPath: string;
-  /** Everything the process has in its environment: a few variables of the server, and what the run needs. */
   readonly environment: Readonly<Record<string, string>>;
 }
 
 export interface SpawnedRun {
   readonly pid: number | undefined;
-  /** True once the process has ended, or could not be started. */
   readonly hasEnded: boolean;
   onEnd: (handler: () => void) => void;
 }
 
 export type RunSpawner = (request: SpawnRequest) => SpawnedRun;
 
-/** How the script reaches the dashboard again: its address, and the token the crawl endpoints ask for. */
 export interface CrawlAccess {
   readonly server: string;
   readonly token: string | undefined;
@@ -49,22 +45,18 @@ export type StartRunResult =
   | { readonly kind: 'conflict' }
   | { readonly kind: 'failed'; readonly message: string };
 
-/** What a start works with. Every part can be replaced, so the tests use a temporary folder and a fake spawner. */
 export interface StartRunContext {
   readonly spawner: RunSpawner;
   readonly db: Pool;
   readonly userId: string;
   readonly crawl: CrawlAccess;
-  /** The file the process writes everything it prints to. */
   readonly logPath: string;
   readonly pythonPath: string;
   readonly now: Date;
   readonly waitMs: number;
-  /** When the process with a pid started; null when there is none. */
   readonly processStartedAt: RunContext['processStartedAt'];
 }
 
-/** How a start ended: the script claimed its run, or ended before it could, or is still starting. */
 type StartOutcome = 'claimed' | 'ended' | 'unconfirmed';
 
 /**
@@ -144,7 +136,6 @@ const statusNow = async (context: StartRunContext): Promise<RunStatus> =>
     processStartedAt: context.processStartedAt,
   });
 
-/** Waits until the script has claimed the run, or has ended, or has taken longer than a start may. */
 const waitForClaim = async (
   runId: number,
   run: SpawnedRun,
@@ -163,7 +154,7 @@ const waitForClaim = async (
   }
 };
 
-/** The last line the script printed since the start, which is where a Python that cannot begin says why. */
+/** A Python that cannot begin says why in the last line it printed. */
 const lastPrintedLine = (logPath: string, offset: number): string => {
   const printed = existsSync(logPath)
     ? readFileSync(logPath).subarray(offset).toString('utf8')
@@ -172,11 +163,6 @@ const lastPrintedLine = (logPath: string, offset: number): string => {
   return line === '' ? 'it printed nothing' : line.slice(-MAX_RUN_LOG_CHARS);
 };
 
-/**
- * Starts one run of find_jobs.py: opens its record, starts the process with the run id and a lease that claims it,
- * and waits until the script has claimed it, so the page is never told of a run that never began. A start that fails
- * after the record was opened closes it as failed, with the reason, so the Run tab and the Inbox show it.
- */
 export const startRun = async (context: StartRunContext): Promise<StartRunResult> => {
   if (context.crawl.token === undefined) {
     return {

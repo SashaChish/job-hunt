@@ -7,10 +7,8 @@ import '@/features/history/styles/month-step.css';
 interface Props {
   /** The month shown, as YYYY-MM. */
   month: string;
-  /** The date of the first report and the date of today: the picker offers the months between the two. */
   firstReport: string;
   today: string;
-  /** The id of the heading of the month, which names the table of its days. */
   titleId: string;
 }
 
@@ -38,7 +36,6 @@ const currentMonth = monthOf(today);
 const isTracked = (candidate: string): boolean =>
   candidate >= firstMonth && candidate <= currentMonth;
 
-/* Why a step of a year is off: the page it would show holds no month of the range. */
 const NOTHING_BEFORE = `No reports before ${formatMonth(firstMonth)}.`;
 const NOTHING_AFTER = `No reports after ${formatLongDate(today)}.`;
 const years = yearsBetween(firstMonth, currentMonth);
@@ -168,7 +165,6 @@ const years = yearsBetween(firstMonth, currentMonth);
   const EDGE_GAP = 8;
   const GAP_BELOW = 6;
 
-  /** Shows the page of the year next to the one shown. A step that is off asks for a year outside the range, and nothing happens. */
   const turnYear = (picker: HTMLElement, step: HTMLElement): void => {
     const pages = [...picker.querySelectorAll<HTMLElement>(YEAR_PAGE)];
     const shown = pages.findIndex((page) => page.contains(step));
@@ -181,8 +177,8 @@ const years = yearsBetween(firstMonth, currentMonth);
   };
 
   /**
-   * Puts the panel under its button, centred on it and inside the window. The panel lies in the top
-   * layer of the page, where it takes its place from the window and not from the button it hangs under.
+   * The panel lies in the top layer of the page, where it takes its place from the window and not
+   * from the button it hangs under.
    */
   const place = (panel: HTMLElement, button: HTMLElement): void => {
     const box = button.getBoundingClientRect();
@@ -213,7 +209,6 @@ const years = yearsBetween(firstMonth, currentMonth);
       if (step) turnYear(panel, step);
     });
 
-    /* The panel closes when the focus leaves it for anything but its button, as it closes when the pointer leaves it. */
     document.addEventListener('focusin', (event) => {
       const { target } = event;
       const isInside = target === button || (target instanceof Node && panel.contains(target));
@@ -239,7 +234,11 @@ const years = yearsBetween(firstMonth, currentMonth);
     color: var(--ink-secondary);
   }
 
-  /* The browser centres a popover in the window and draws a frame of its own. The script places this one under its button, before it opens: its left is the middle of the button, and the margin pulls it back by half. The rest is of the theme. */
+  /*
+   * The browser centres a popover in the window and draws a frame of its own. The script places
+   * this one under its button, before it opens: its left is the middle of the button, and the
+   * margin pulls it back by half.
+   */
   .month-picker-panel {
     --panel-width: 260px;
 
@@ -291,7 +290,6 @@ const years = yearsBetween(firstMonth, currentMonth);
     background: var(--hover-wash);
   }
 
-  /* The month shown, marked as the date of today is in the grid */
   .month-picker-month[aria-current] {
     background: var(--ink);
     color: var(--surface);

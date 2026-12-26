@@ -1,7 +1,3 @@
-/*
- * A step of the calendar: an arrow that leads a month or a year on, or back.
- * Shared by the arrows of the head (MonthStep.astro) and by the arrows of the year in the month picker.
- */
 .month-step {
   display: grid;
   place-items: center;

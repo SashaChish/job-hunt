@@ -22,7 +22,6 @@ SOLIDJOBS_URL_CODE = re.compile(r"/o/([^/?#]+)")
 
 
 def solidjobs_role(job, config):
-    """A SolidJobs offer: the listing already carries the whole ad, the pay for each contract and the languages."""
     lower, contracts = pay.solidjobs_pay(job)
     code_match = SOLIDJOBS_URL_CODE.search(job.get("url") or "")
     code = code_match.group(1) if code_match else job["jobOfferKey"]
@@ -52,8 +51,8 @@ def solidjobs_role(job, config):
 
 
 def solidjobs_listings(config, is_first_run):
-    """Read the offers of every category the owner chose, one request for each; SolidJobs documents this API for
-    public use. An offer that several categories list is read once."""
+    """SolidJobs documents this API for public use. An offer that several categories list is read
+    once."""
     source_config = board_settings(config, KEY, CONSTANTS)
     offers = {}
     for category in config["solidjobs"]["categories"]:

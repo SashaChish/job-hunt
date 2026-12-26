@@ -8,13 +8,11 @@ const tickStep = (value: number): number => {
   );
 };
 
-/** A round ceiling at or above the largest value, so the axis ends on a clean number. */
 export const axisMax = (value: number): number => {
   if (value <= 4) return 4;
   return Math.ceil(value / tickStep(value)) * tickStep(value);
 };
 
-/** Tick values from 0 up to and including the axis maximum. */
 export const axisTicks = (maximum: number): number[] => {
   if (maximum <= 4) return Array.from({ length: maximum + 1 }, (_unused, index) => index);
   const step = tickStep(maximum);

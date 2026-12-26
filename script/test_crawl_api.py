@@ -1,7 +1,3 @@
-"""Tests of the two calls the script makes to the dashboard. No dashboard is called: urlopen answers as each test says.
-
-Run with `python3 -m unittest discover -s script -p "test_*.py"`.
-"""
 import contextlib
 import io
 import json
@@ -13,8 +9,6 @@ import crawl_api
 
 
 class Answer:
-    """What urlopen gives back for an answer that is taken."""
-
     def __init__(self, body):
         self.body = json.dumps(body).encode("utf-8")
 
@@ -43,7 +37,6 @@ class Calls(unittest.TestCase):
         self.addCleanup(crawl_api.configure, None, None, None, None)
 
     def answer_with(self, *answers):
-        """urlopen gives each of `answers` in turn: an exception is raised, anything else is the JSON of the answer."""
         remaining = list(answers)
 
         def urlopen(request, timeout):

@@ -12,7 +12,6 @@ import {
 const SCRIPT_DIR = join(DASHBOARD_DIR, 'script');
 const PYTHON_TIMEOUT_MS = 10000;
 
-/** What the script puts on the wire, built by its own client in Python and read here as the dashboard reads it. */
 const bodyFromScript = (statements: string, input?: string): unknown => {
   const output = execFileSync(
     resolvePythonPath(),

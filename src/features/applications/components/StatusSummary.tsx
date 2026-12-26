@@ -12,7 +12,6 @@ interface StatusSummaryProps {
   links: readonly StatusSummaryLink[];
 }
 
-/** One link per status that has roles; each jumps to its group on the page. */
 export const StatusSummary = ({ links }: StatusSummaryProps) => (
   <ul className="status-summary">
     {links.map((link) => (

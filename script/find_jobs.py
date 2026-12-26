@@ -1,12 +1,4 @@
 #!/usr/bin/env python3
-"""Find today's new vacancies of the looked-for role on the configured job boards.
-
-Listing rules run on every new posting; each role that passes is then checked
-against its own job page (required skills, years, language). The dashboard is the memory of the shortlist: a run takes
-its rules and the postings already judged from it when it starts, and reports what it found when it ends. The
-dashboard opens the record of the run and starts the script with CRAWL_SERVER, CRAWL_TOKEN, CRAWL_RUN_ID and
-CRAWL_RUN_LEASE in its environment; without them nothing runs.
-"""
 import datetime
 import http.client
 import os
@@ -22,25 +14,23 @@ import sources
 
 # How long a run judges postings: what is not judged by then is left for the next run, and the run reports the rest.
 RUN_DEADLINE_SECONDS = 50 * 60
-# The dashboard, its token, and the record of the run it opened with the lease that goes with it.
 RUN_VARIABLES = ("CRAWL_SERVER", "CRAWL_TOKEN", "CRAWL_RUN_ID", "CRAWL_RUN_LEASE")
 # The exit code of a process that SIGTERM stopped, as a shell gives it: 128 and the number of the signal.
 TERMINATED_EXIT_CODE = 128 + signal.SIGTERM
 
 
 class RunFailed(Exception):
-    """A run that stops before anything is reported; the message is the reason, for stderr and the run record."""
+    pass
 
 
 class Terminated(BaseException):
-    """SIGTERM stopped the run. Like KeyboardInterrupt it is not an Exception, so no board boundary catches it."""
+    """Like KeyboardInterrupt it is not an Exception, so no board boundary catches it."""
 
 
 def stop_on_terminate(signal_number, frame):
     raise Terminated()
 
 
-# What reading the bank's rates can fail with: a connection problem, or an answer in a shape that is not expected.
 NETWORK_ERRORS = (
     urllib.error.URLError, TimeoutError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError, IndexError, OSError,
 )
@@ -49,13 +39,11 @@ REASON_LENGTH = 300
 
 
 def error_reason(error):
-    """An error as a short reason for the report: its name and the start of its message."""
     reason = f"{type(error).__name__}: {error}"
     return reason if len(reason) <= REASON_LENGTH else reason[: REASON_LENGTH - 1] + "…"
 
 
 def enabled_sources(config):
-    """The boards a run reads, in the order of SOURCES: every board not switched off in "disabled_boards"."""
     disabled = config.get("disabled_boards", [])
     unknown = [name for name in disabled if name not in sources.SOURCES]
     if unknown:
@@ -64,7 +52,6 @@ def enabled_sources(config):
 
 
 def load_exchange_rates(cached):
-    """Today's central-bank rates (PLN per currency), and whether they are today's. Otherwise the last ones the dashboard kept."""
     try:
         table = sources.fetch_json(sources.EXCHANGE_RATES_URL)[0]
         return {rate["code"]: rate["mid"] for rate in table["rates"]}, True
@@ -73,8 +60,6 @@ def load_exchange_rates(cached):
 
 
 def representative_copy(copies, config):
-    """Pick the copy of a role to show: remote first, then one with an office in a city accepted for a hybrid role."""
-
     def distance_from_preferred(role):
         has_accepted_city = matching.passes_work_mode("hybrid", role["cities"], config["location"])
         return (role["work_mode"] != "remote", not has_accepted_city, role["id"])
@@ -87,10 +72,9 @@ def past_deadline(deadline):
 
 
 def assess_role(source, role, config, today, unreadable_pages):
-    """Check a role against its job page: (role, None) to list it, (None, (stage, reason)) when it cannot be listed.
-
-    A job page that cannot be fetched raises its connection error, and the caller leaves the role for the next run. A
-    page in a shape the reader does not expect lists the role, and adds its error name to unreadable_pages."""
+    """A job page that cannot be fetched raises its connection error, and the caller leaves the role
+    for the next run. A page in a shape the reader does not expect lists the role, and adds its
+    error name to unreadable_pages."""
     try:
         details = source["enrich"](role, config)
     except sources.CONNECTION_ERRORS:
@@ -132,67 +116,54 @@ def assess_role(source, role, config, today, unreadable_pages):
 
 
 class BoardRun:
-    """What a run read and judged on one board, kept where it judges it.
-
-    The memory a run starts with is read and never grown: the report and the counts of the run are made from the runs
-    of the boards.
-    """
+    """The memory a run starts with is read and never grown: the report and the counts of the run
+    are made from the runs of the boards."""
 
     def __init__(self, name, memory, is_first_run):
         self.name = name
         self.memory = memory
         self.is_first_run = is_first_run
         self.listings = 0
-        # The postings of the board that are new to the run, without the ones it judges again.
         self.fresh = 0
         self.notes = []
         self.matches = []
-        # The roles the day lists as filtered out, each with the rule that dropped it and the reason.
         self.dropped = []
         # The roles the title rule dropped that the day does not list: a first run counts them.
         self.title_drops = 0
         self.listed = []
         self.dismissed = {}
-        # The postings judged again. They were dropped before the search rules last changed, so they are not news.
+        # They were dropped before the search rules last changed, so they are not news.
         self.judged_again = set()
 
     def judge_listed(self, posting_ids):
-        """Records the postings the run listed, and which of them it judged again."""
         for posting_id in posting_ids:
             self.listed.append(posting_id)
             if posting_id in self.memory["rejudged"]:
                 self.judged_again.add(posting_id)
 
     def judge_dropped(self, posting_ids, reason):
-        """Records the postings the run dropped, and which of them it judged again."""
         for posting_id in posting_ids:
             self.dismissed[posting_id] = reason
             if posting_id in self.memory["rejudged"]:
                 self.judged_again.add(posting_id)
 
     def drop(self, role, failure, posting_ids, *, is_news):
-        """Drops a role and records its postings. The day lists the role when the drop is news."""
         self.judge_dropped(posting_ids, failure[1])
         if is_news:
             self.dropped.append((role, failure))
 
     def drop_from_listing(self, role, failure, posting_ids, dropped_before):
-        """Drops a role on what its listing says. A role dropped before the search rules last changed and dropped again
-        from its listing is not news; a first run does not list what the title rule dropped, it counts it."""
         if failure[0] == "title" and not dropped_before:
             self.title_drops += 1
         self.drop(role, failure, posting_ids, is_news=matching.is_listed_drop(failure[0], dropped_before, self.is_first_run))
 
     def report(self):
-        """What the report of the run says about the board."""
         return {"name": self.name, "listings": self.listings, "fresh": self.fresh, "notes": self.notes}
 
 
 def assess_source(source_name, source, config, memory, is_first_run, today, deadline):
-    """Read one board and judge every posting that is new to the run. Returns the run of the board.
-
-    A posting the board gives twice is judged once: paging by offset or by page can repeat an offer while the board
-    changes, and the report must hold each posting once."""
+    """A posting the board gives twice is judged once: paging by offset or by page can repeat an
+    offer while the board changes, and the report must hold each posting once."""
     listings, notes = source["listings"](config, is_first_run)
     board = BoardRun(source_name, memory, is_first_run)
     board.listings, board.notes = len(listings), notes
@@ -254,7 +225,6 @@ def assess_source(source_name, source, config, memory, is_first_run, today, dead
 
 
 def listing_precheck_failure(role, config):
-    """What the listing itself already says against a role, before its job page is opened."""
     failure = matching.listed_language_failure(role.get("languages") or [], config["languages"]["spoken"])
     if failure:
         return failure
@@ -267,11 +237,8 @@ def match_ratio(role):
 
 
 def read_boards(boards_to_read, config, memory, is_first_run, today, deadline):
-    """Run every enabled board; a board that cannot be read is reported without stopping the others.
-    Returns the run of each board that was read, and a line for each board that was not.
-
-    Whatever a board fails with stops that board alone, and its traceback goes to the log. A stop from the keyboard is
-    not an Exception, so it still ends the run."""
+    """Whatever a board fails with stops that board alone, and its traceback goes to the log. A stop
+    from the keyboard is not an Exception, so it still ends the run."""
     boards, unread = [], []
     for source_name, source in boards_to_read.items():
         if past_deadline(deadline):
@@ -286,7 +253,6 @@ def read_boards(boards_to_read, config, memory, is_first_run, today, deadline):
 
 
 def merge_copies(roles, config):
-    """One entry per role: a role found on several boards is shown once, with a link for each board."""
     entries = []
     for role in roles:
         for entry in entries:
@@ -307,7 +273,6 @@ def merge_copies(roles, config):
 
 
 def split_by_salary_disclosure(roles):
-    """Return (roles with a salary that clears the floor, roles with no stated salary)."""
     stated = [role for role in roles if role["salary_from"] is not None]
     return stated, [role for role in roles if role["salary_from"] is None]
 
@@ -356,7 +321,6 @@ def summary_lines(role):
 
 
 def match_to_json(role):
-    """A listed role as the day's report stores it: what is shown, and what tells it apart from other roles."""
     return {
         "source": role["source"],
         "title": role["title"],
@@ -377,7 +341,6 @@ def match_to_json(role):
 
 
 def drop_to_json(role, failure):
-    """A dropped role as the day's report stores it: what is shown, why it was dropped, and by which rule."""
     stage, reason = failure
     return {
         "source": role["source"],
@@ -391,11 +354,6 @@ def drop_to_json(role, failure):
 
 
 def memory_from(judged):
-    """The memory a run reads: the postings it does not judge again, those it judges again, and the roles reported before.
-
-    The dashboard sends only the last 90 days of it, and only the ids of the dismissed postings; their reasons are not read.
-    A posting dismissed since the search rules last changed is not judged again; one dismissed before that is.
-    """
     return {
         "known": set(judged["postings"]) | set(judged["dismissed"]),
         "rejudged": set(judged["rejudged"]),
@@ -404,10 +362,6 @@ def memory_from(judged):
 
 
 def run(start):
-    """Search the enabled boards. Returns the headline, what the run found, and today's exchange rates when it got them.
-
-    Raises RunFailed when a rule keeps the run from reporting anything.
-    """
     rules = start["rules"]
     missing = [name for name in sources.SETTINGS_KEYS if name not in rules]
     if missing:
@@ -440,7 +394,6 @@ def run(start):
     judged_again = sum(len(board.judged_again) for board in boards)
     checked_posting_count = len(listed) + len(dismissed) - judged_again
     board_reports = [board.report() for board in boards]
-    # How the headline ends: with the number judged again when the rules changed since they were dropped.
     headline_end = f". {judged_again} postings dropped before the search rules last changed were judged again." if judged_again else "."
 
     for line in unread_boards:
@@ -483,7 +436,6 @@ def run(start):
 
 
 def report_end(outcome, detail):
-    """Tells the dashboard how a run ended. When it cannot be told, the reason is printed and the exit code is the run's own."""
     try:
         crawl_api.finish(outcome, detail)
     except crawl_api.CrawlRejected as error:
@@ -491,8 +443,6 @@ def report_end(outcome, detail):
 
 
 def run_recorded():
-    """One run, recorded by the dashboard when it starts and when it ends. Returns the exit code. A stop from the
-    keyboard or by SIGTERM, at any point of the run, ends it as interrupted."""
     try:
         return run_and_report()
     except KeyboardInterrupt:
@@ -504,7 +454,6 @@ def run_recorded():
 
 
 def run_and_report():
-    """Starts the run the dashboard opened, runs it and reports it. Returns the exit code."""
     try:
         start = crawl_api.start(os.getpid(), datetime.date.today().isoformat())
     except crawl_api.CrawlRejected as error:
@@ -532,8 +481,6 @@ def run_and_report():
 
 
 def run_environment(environment):
-    """The dashboard, its token, the run id and the lease the dashboard starts the script with, or None when one of
-    them is missing or the run id is not a positive whole number."""
     server, token, run_id, lease = (environment.get(name) for name in RUN_VARIABLES)
     if not (server and token and lease and run_id and run_id.isdecimal() and int(run_id) > 0):
         return None

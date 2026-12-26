@@ -13,8 +13,8 @@ import { describeProblem } from '@/core/utils/errors';
 import { inTransaction, type Queryable } from '@/server/db/database';
 
 /**
- * A status as a row holds it: the times are Dates. The status is null on a role that keeps only its note, and since is
- * null then and on an entry written before statuses were dated.
+ * The status is null on a role that keeps only its note, and since is null then and on an entry
+ * written before statuses were dated.
  */
 const applicationRowSchema = z.object({
   status: z.enum(STATUSES).nullable(),
@@ -32,11 +32,8 @@ const toApplication = ({ status, note, since, updated }: ApplicationRow): Applic
 });
 
 export interface ApplicationsRecord {
-  /** The statuses that are in the expected shape. */
   applications: Applications;
-  /** The keys of the stored statuses that are not: those roles have a status that cannot be shown. */
   unreadableKeys: string[];
-  /** Null unless some stored statuses are not in the expected shape. */
   problem: string | null;
 }
 
@@ -46,7 +43,6 @@ const keyOf = (row: unknown): string[] => {
   return key.success ? [key.data.role_key] : [];
 };
 
-/** Every status of the person. A row that is not in the expected shape is left out alone and named in the problem. */
 export const readApplications = async (
   db: Queryable,
   userId: string,
@@ -71,7 +67,6 @@ export const readApplications = async (
   };
 };
 
-/** Whether a run of the person that ended well listed the role with this key. */
 export const roleExists = async (db: Queryable, userId: string, key: string): Promise<boolean> => {
   const { rows } = await db.query(
     "select 1 from matches m join runs r on r.id = m.run_id where r.user_id = $1 and r.outcome = 'ok' and m.role_key = $2 limit 1",
@@ -94,11 +89,6 @@ const storedApplication = async (
   return rows.length === 0 ? undefined : toApplication(applicationRowSchema.parse(rows[0]));
 };
 
-/**
- * Saves one role's status, its note, or both; what the change leaves out stays as it is. A role with neither a status
- * nor a note has no entry. The change is one transaction under a lock of the role's key, taken before the row is read,
- * so that two changes to one role both arrive, the first change of a role included, when there is no row to lock yet.
- */
 export const setApplication = async (
   pool: Pool,
   userId: string,

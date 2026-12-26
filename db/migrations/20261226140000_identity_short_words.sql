@@ -1,14 +1,5 @@
--- The identity of a role now keeps the short words of a title that say what the role is (SHORT_TITLE_WORDS in
--- script/vocab.py), reads CSharp as C#, and leaves "S.A." and the spelled-out Polish legal forms out of a company
--- (role_identity and company_key in script/matching.py). The identities stored are rewritten by the same rules, and so
--- are the keys of the statuses: a status whose role now splits into several goes with each of them, and of statuses
--- whose roles now merge, the one changed last stays. The rewrite gives the same result when it runs again.
--- reported_roles keeps no title, so a role reported before keeps its words: same_role still finds it, as its words
--- are a part of the new ones.
-
 -- migrate:up
 
--- company_key: a legal ending is taken off, again and again, unless nothing would be left.
 create function migration_company_key(company text) returns text
     language plpgsql immutable
 as $$
@@ -27,7 +18,6 @@ begin
 end
 $$;
 
--- vocab.fold: the solid letters spelled out, the accents dropped, lower case.
 create function migration_fold(value text) returns text
     language sql immutable
     return lower(regexp_replace(
@@ -36,7 +26,6 @@ create function migration_fold(value text) returns text
             'ß', 'ss'), 'æ', 'ae'), 'Æ', 'AE'), 'œ', 'oe'), 'Œ', 'OE'),
         '[^\x01-\x7f]', '', 'g'));
 
--- The words of a title in SHORT_TITLE_WORDS, read as role_identity reads a word.
 create function migration_short_words(title text) returns text[]
     language sql immutable
     return (
@@ -48,7 +37,6 @@ create function migration_short_words(title text) returns text[]
         where token = any (array['3d', 'ai', 'ar', 'bi', 'c', 'c#', 'go', 'js', 'ml', 'qa', 'ts', 'ui', 'ux', 'vr'])
     );
 
--- The words of an identity, with the short words of its title, in the order identity_to_json gives.
 create function migration_tokens(tokens text[], title text) returns text[]
     language sql immutable
     return (
@@ -75,13 +63,11 @@ where jsonb_typeof(entry -> 'identity') = 'object'
     and jsonb_typeof(entry #> '{identity,company}') = 'string'
     and jsonb_typeof(entry #> '{identity,tokens}') = 'array';
 
--- A key a match had, and each key the same match has now.
 create temporary table moved_keys as
     select distinct moved.old_key, matches.role_key as new_key
     from moved_matches as moved join matches using (id)
     where moved.old_key is not null and matches.role_key is not null;
 
--- A key no match holds is rewritten from its own words: its company and C#, as it has no title.
 create function migration_key(role_key text) returns text
     language sql immutable
     return migration_company_key(split_part(role_key, '|', 1)) || '|'
@@ -104,7 +90,6 @@ delete from applications;
 insert into applications (user_id, role_key, status, note, since, updated)
     select user_id, role_key, status, note, since, updated from moved_applications;
 
--- Of two reported roles that are now one, the first stays.
 delete from reported_roles as later
 using reported_roles as earlier
 where earlier.user_id = later.user_id
@@ -130,6 +115,4 @@ drop function migration_company_key(text);
 
 -- migrate:down
 
--- The identities before the rewrite are not kept, so they cannot be restored; the rules of the script that made them
--- are in its history.
 select 1;

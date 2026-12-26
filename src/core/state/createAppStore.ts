@@ -12,7 +12,6 @@ export type AppStore = SnackbarSlice;
 
 const SNACKBAR_STORAGE_KEY = 'snackbarNotice';
 
-/** The one store of the dashboard, made of its slices. It takes its storage as a parameter, so a test hands it a fake one. */
 export const createAppStore = (getStorage: () => StateStorage) => {
   const store = create<AppStore>()(
     subscribeWithSelector(

@@ -16,7 +16,6 @@ import type {
 const compareText = (first: string, second: string, direction: SortDirection): number =>
   (direction === 'ascending' ? 1 : -1) * first.localeCompare(second);
 
-/** A missing value sorts after every present one, whichever way the column is sorted. */
 const compareNumbers = (
   first: number | null,
   second: number | null,

@@ -5,10 +5,6 @@ interface BoardFactsProps {
   board: Board;
 }
 
-/**
- * The lines under the fields of a board: what a run searches for when the board takes nothing, and what else a run
- * asks the board for from the General tab.
- */
 export const BoardFacts = ({ board }: BoardFactsProps) => {
   const search = board.search;
   const alsoAsked = board.alsoAsked.flatMap((id) => generalFieldOf(id) ?? []);

@@ -6,7 +6,6 @@ const identitySchema = z.object({
   levels: z.array(z.string()),
 });
 
-/** A listed role as find_jobs.py stores it: what is shown, and what tells it apart from other roles. */
 export const matchSchema = z.object({
   source: z.string(),
   title: z.string(),
@@ -25,7 +24,7 @@ export const matchSchema = z.object({
   identity: identitySchema,
 });
 
-/** The URL was not stored for filtered-out roles before the evening of 2026-12-15, nor the rule that dropped a role before the search rules became role-agnostic. */
+/** Rows kept before the URL and the rule that dropped a role were stored lack both. */
 export const rejectedSchema = z.object({
   source: z.string(),
   title: z.string(),
@@ -44,7 +43,6 @@ const boardSchema = z.object({
   notes: z.array(z.string()),
 });
 
-/** A board that could not be read in one run, and why. */
 const unreadBoardSchema = z.object({ board: z.string(), reason: z.string() });
 
 export const daySchema = z.object({
@@ -60,7 +58,6 @@ export const daySchema = z.object({
   updated: z.string(),
 });
 
-/** A day without its filtered-out roles: what the pages that list roles and count days read. */
 export const dayHeadSchema = daySchema.omit({ rejected: true });
 
 export type Day = z.infer<typeof daySchema>;

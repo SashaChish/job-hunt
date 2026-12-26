@@ -9,7 +9,6 @@ export const STATUSES = [
 ] as const;
 export type Status = (typeof STATUSES)[number];
 
-/** Statuses a role moves through while it is still open. */
 export const PIPELINE_STATUSES: readonly Status[] = [
   'saved',
   'applied',
@@ -17,7 +16,6 @@ export const PIPELINE_STATUSES: readonly Status[] = [
   'interview',
   'offer',
 ];
-/** Statuses that close a role: the company said no, or Alex did. */
 export const CLOSED_STATUSES: readonly Status[] = ['rejected', 'not-interested'];
 
 const STATUS_LABELS: Record<Status, string> = {

@@ -16,7 +16,6 @@ interface MatchCardProps {
   onNoteSave: (note: string) => Promise<boolean>;
 }
 
-/** One listed role: what it is, where it was found, and its status and note. */
 export const MatchCard = ({
   match,
   application,

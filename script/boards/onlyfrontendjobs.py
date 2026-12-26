@@ -13,7 +13,6 @@ CONSTANTS = {"feed_url": "https://www.onlyfrontendjobs.com/feed.xml"}
 
 
 def feed_date(value):
-    """The date of an RSS publication date such as "Mon, 14 Dec 2026 09:00:00 +0000", or None."""
     try:
         return parsedate_to_datetime(value).date() if value else None
     except (TypeError, ValueError):
@@ -21,8 +20,8 @@ def feed_date(value):
 
 
 def feed_title(title, location):
-    """Split an RSS title such as "Senior Frontend Engineer — Plentific (Remote - Europe)" into role and company. A title
-    that names no company is malformed: the feed says it nowhere else, and roles without one would share one company."""
+    """A title that names no company is malformed: the feed says it nowhere else, and roles without
+    one would share one company."""
     if "—" not in title:
         raise ValueError("the title names no company")
     role_title, company = title.split("—", 1)
@@ -34,7 +33,7 @@ def feed_title(title, location):
 
 
 def onlyfrontendjobs_role(item, config):
-    """A role of the RSS feed. The feed gives no level and, for a hybrid role, one place: the city it names."""
+    """The feed gives no level and, for a hybrid role, one place: the city it names."""
     categories = [category.text or "" for category in item.findall("category")]
     tag, location = (categories[0].lower(), categories[1]) if len(categories) >= 2 else ("", "")
     title, company = feed_title(item.findtext("title") or "", location)
@@ -61,7 +60,7 @@ def onlyfrontendjobs_role(item, config):
 
 
 def onlyfrontendjobs_listings(config, is_first_run):
-    """Read the RSS feed: its 50 newest roles each carry a summary with location, years, stack and pay."""
+    """Its 50 newest roles each carry a summary with location, years, stack and pay."""
     feed = ElementTree.fromstring(fetch_text(board_settings(config, KEY, CONSTANTS)["feed_url"]))
     return rows_to_roles(list(feed.iter("item")), lambda item: onlyfrontendjobs_role(item, config))
 

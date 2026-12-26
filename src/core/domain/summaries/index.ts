@@ -1,8 +1,7 @@
 import type { DayHead } from '@/core/schemas/daySchema';
 
 /**
- * How many roles each board filtered out on each day, date to board to count. A role filtered out again on the same
- * day for the same reason counts once, as foldDay() keeps it.
+ * A role filtered out again on the same day for the same reason counts once, as foldDay() keeps it.
  */
 export type RejectedCounts = ReadonlyMap<string, ReadonlyMap<string, number>>;
 
@@ -36,18 +35,15 @@ export const summarizeDay = (day: DayHead, rejectedCounts: RejectedCounts): DayS
   };
 };
 
-/** What one board gave over every day, and how many listings it returned on the latest day. */
 export interface BoardYield {
   name: string;
   listings: number;
   newPostings: number;
   filteredOut: number;
   matches: number;
-  /** Why the board could not be read on its latest day; null when it was read. */
   problem: string | null;
 }
 
-/** One row per board, in the order the boards are listed in the reports. */
 export const summarizeBoardYield = (
   days: readonly DayHead[],
   rejectedCounts: RejectedCounts,
@@ -95,7 +91,6 @@ export const summarizeBoardYield = (
   }));
 };
 
-/** Every calendar day from the first to the last, gaps included, oldest first. */
 export const calendarDays = (first: string, last: string): string[] => {
   const current = new Date(`${first}T00:00:00Z`);
   const final = new Date(`${last}T00:00:00Z`);

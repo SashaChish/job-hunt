@@ -8,7 +8,6 @@ interface ApplicationGroupProps {
   editor: ApplicationsEditor;
 }
 
-/** The roles in one status, the one that has waited longest first. */
 export const ApplicationGroup = ({ items, editor }: ApplicationGroupProps) => (
   <div className="table-wrap">
     <table className="data">

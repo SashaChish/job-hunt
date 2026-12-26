@@ -36,7 +36,6 @@ const parsedValuesOf = (config: Record<string, unknown>, sectionId: SectionId) =
     ),
   );
 
-/** The first problem of values that are not in the expected shape, as the page shows it. */
 const problemOf = (sectionId: SectionId, values: Record<string, unknown>): string => {
   const parsed = section(sectionId).valuesSchema.safeParse(values);
   return parsed.success ? '' : describeIssue(parsed.error);

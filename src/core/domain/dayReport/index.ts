@@ -1,17 +1,14 @@
 import { BOARD_NAMES } from '@/core/constants/boards';
 import type { Board, Day, Identity, Match, Rejected } from '@/core/schemas/daySchema';
 
-/** A board that could not be read in one run, and why. */
 export interface UnreadBoard {
   readonly board: string;
   readonly reason: string;
 }
 
-/** One run of a day, with everything it reported. */
 export interface RunOfADay {
   readonly id: number;
   readonly startedAt: Date;
-  /** Null while the run is open. */
   readonly endedAt: Date | null;
   readonly isFirstRun: boolean;
   readonly checked: number;
@@ -28,10 +25,7 @@ const isPartOf = (part: readonly string[], whole: readonly string[]): boolean =>
 const isSameSet = (first: readonly string[], second: readonly string[]): boolean =>
   first.length === second.length && isPartOf(first, second);
 
-/**
- * Whether two identities are one role, as find_jobs.py judges it: one company, and the title words of the one
- * contained in the other's. The levels must be the same when both state them.
- */
+/** Whether two identities are one role, as find_jobs.py judges it. */
 const sameRole = (first: Identity, second: Identity): boolean => {
   if (first.company !== second.company || first.tokens.length === 0 || second.tokens.length === 0)
     return false;
@@ -44,11 +38,9 @@ const sameRole = (first: Identity, second: Identity): boolean => {
   return isPartOf(first.tokens, second.tokens) || isPartOf(second.tokens, first.tokens);
 };
 
-/** Two filtered-out roles with one key are one drop: the same board, title, company and reason. */
 const dropKey = ({ source, title, company, reason }: Rejected): string =>
   JSON.stringify([source, title, company, reason]);
 
-/** The boards in the order they are listed in BOARD_NAMES; a board that is not listed there comes last. */
 const inBoardOrder = (boards: readonly Board[]): Board[] => {
   const position = (name: string): number => {
     const index = BOARD_NAMES.findIndex((board) => board === name);
@@ -66,12 +58,6 @@ const latestEnd = (runs: readonly RunOfADay[]): Date | undefined =>
     return latest === undefined || moment > latest ? moment : latest;
   }, undefined);
 
-/**
- * The report of one day, folded from its runs in the order they ran. A role found again is not added twice. A board
- * read in any run is listed, with the listings of the latest run that read it and its new postings added up over the
- * day, as are the postings checked and the other titles. The warnings and the boards that could not be read are those
- * of the latest run that read any board.
- */
 export const foldDay = (date: string, runs: readonly RunOfADay[]): Day => {
   const matches: Match[] = [];
   const rejected: Rejected[] = [];

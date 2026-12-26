@@ -1,7 +1,3 @@
-"""Tests of the rules of matching.py. The titles and the companies are those of roles the dashboard stored.
-
-Run with `python3 -m unittest discover -s script -p "test_*.py"`.
-"""
 import copy
 import datetime
 import unittest
@@ -10,7 +6,6 @@ import matching
 
 
 def make_config(**sections):
-    """The search rules in the shape a run reads them."""
     config = {
         "role": {
             "titles_any": ["frontend", "react", "full stack"],
@@ -320,7 +315,6 @@ class LanguageRules(unittest.TestCase):
         english = "About us and the project. We are a team that builds software for clients around the world and at home, and in the team we work remotely and from the office in Krakow."
         self.assertTrue(matching.is_polish_text(polish))
         self.assertFalse(matching.is_polish_text(english))
-
 
 
 class StackRules(unittest.TestCase):

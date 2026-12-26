@@ -22,12 +22,10 @@ NOFLUFFJOBS_STATE_PATTERN = re.compile(r'<script id="serverApp-state" type="appl
 
 
 def epoch_date(milliseconds):
-    """The UTC date of a timestamp in milliseconds, or None."""
     return datetime.datetime.fromtimestamp(milliseconds / 1000, datetime.timezone.utc).date() if isinstance(milliseconds, (int, float)) else None
 
 
 def nofluffjobs_state(html, page):
-    """The JSON that a No Fluff Jobs page embeds for its own scripts."""
     match = NOFLUFFJOBS_STATE_PATTERN.search(html)
     if not match:
         raise ValueError(f"No Fluff Jobs {page} has no embedded data")
@@ -40,8 +38,8 @@ def nofluffjobs_city_slug(city):
 
 
 def nofluffjobs_search_url(source_config, config):
-    """Search for the wanted categories: remote roles, plus hybrid roles with an office in an allowed city. The levels
-    the board has no word for are not asked for; the level rule drops what they let in."""
+    """The levels the board has no word for are not asked for; the level rule drops what they let
+    in."""
     location = config["location"]
     criteria = ["category=" + ",".join(source_config["categories"])]
     criteria.append("city=" + ",".join(dict.fromkeys(["remote"] + [nofluffjobs_city_slug(city) for city in location["hybrid_cities"]])))
@@ -102,7 +100,6 @@ def nofluffjobs_posting(html):
 
 
 def nofluffjobs_enrich(role, config):
-    """Return a No Fluff Jobs job page's data: required skills, texts, contract lines and required languages."""
     posting = nofluffjobs_posting(fetch_text(board_settings(config, KEY, CONSTANTS)["job_page_url_format"].format(slug=role["detail_ref"])))
     requirements = posting.get("requirements") or {}
     musts = [item["value"] for item in requirements.get("musts") or [] if item.get("type") == "main"]

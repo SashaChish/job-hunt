@@ -108,7 +108,6 @@ describe('runs', () => {
 const NOW = new Date('2026-12-15T14:00:00+01:00');
 const LEASE = '0123456789abcdef0123456789abcdef';
 const gone = () => null;
-/** A process that started at this moment. */
 const startedAt = (moment: string) => () => new Date(moment);
 
 const open = (processStartedAt: (pid: number) => Date | null = gone, now = NOW) =>

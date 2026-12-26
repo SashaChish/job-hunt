@@ -17,7 +17,6 @@ const section = (id: string): RuleSection => {
   return found;
 };
 
-/** Saves a section over what is stored now, as a page that has just been loaded does. */
 const saveSection = async (id: string, values: SectionValues) => {
   const { sections } = await readRules(database.pool, OWNER_ID);
   const expected = sections.find(({ id: sectionId }) => sectionId === id)?.values ?? {};
@@ -27,7 +26,6 @@ const saveSection = async (id: string, values: SectionValues) => {
 const sectionOf = async (id: string, userId = OWNER_ID): Promise<SectionSnapshot | undefined> =>
   (await readRules(database.pool, userId)).sections.find(({ id: sectionId }) => sectionId === id);
 
-/** Stores the rules as rows of the settings table: one row per top-level key. */
 const storeConfig = async (config: Record<string, unknown>, userId = OWNER_ID): Promise<void> => {
   for (const [key, value] of Object.entries(config)) {
     if (value === undefined) continue;
@@ -59,7 +57,6 @@ const CATEGORIES_MIGRATION = readFileSync(
 const [CATEGORIES_UP = '', CATEGORIES_DOWN = ''] = CATEGORIES_MIGRATION.split('-- migrate:down');
 const upOf = (sql: string): string => sql.replace('-- migrate:up', '');
 
-/** The rules as a run read them before they stopped naming one role: the values of the owner, cut to what matters. */
 const RULES_BEFORE = {
   nofluffjobs: {
     search_url: 'https://nofluffjobs.com/pl',

@@ -10,10 +10,9 @@ import {
 import { uniqueSpellings } from '@/core/utils/wordKey';
 import type { BoardValues } from '@/features/settings/types';
 
-/** How many entries of a list its line shows before it counts the rest. The list of the Boards tab is narrow. */
+/** The list of the Boards tab is narrow. */
 const SHOWN_ENTRIES = 2;
 
-/** A list as its line shows it: entries spelled the same count once. */
 const listLine = (entries: readonly string[]): string => {
   const spelled = uniqueSpellings(entries);
   return spelled.length <= SHOWN_ENTRIES
@@ -21,11 +20,9 @@ const listLine = (entries: readonly string[]): string => {
     : `${spelled.slice(0, SHOWN_ENTRIES).join(', ')} +${spelled.length - SHOWN_ENTRIES}`;
 };
 
-/** A value of a picker as it is shown there; a stored value the picker no longer offers is shown as it is stored. */
 const optionLabel = (field: RuleField, value: string): string =>
   field.options?.find(({ value: option }) => option === value)?.label ?? value;
 
-/** What a field holds, in the fewest words; empty for a checkbox that is off or a number that is not one. */
 const fieldLine = (field: RuleField, value: unknown): string => {
   switch (field.kind) {
     case 'stringList':
@@ -50,12 +47,6 @@ const fieldLine = (field: RuleField, value: unknown): string => {
   }
 };
 
-/**
- * One line on what a board is asked for, for its row in the list: "Search for: Frontend", "Search for: react,
- * frontend +2", "Companies to read: 16". A board that cannot be asked for anything says what a run reads: "Levels
- * only". A board that is off starts with "Off. ", one of which nothing is stored yet says so, and one whose stored
- * settings are not in the expected shape says so.
- */
 export const boardSummary = (
   board: Board,
   { values, problem, startsBlank }: BoardValues,

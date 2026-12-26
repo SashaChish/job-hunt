@@ -1,4 +1,3 @@
-/* The list takes no room of its own, so its pills and the add field share one wrapping row. */
 .pill-input-items {
   display: flex;
   flex-wrap: wrap;
@@ -67,7 +66,6 @@
   opacity: 0.55;
 }
 
-/* The focus ring goes round the whole pill; the control inside shows none of its own. */
 .pill:has(> .pill-text:focus-visible),
 .pill:has(> .pill-edit:focus-visible) {
   outline: 2px solid var(--accent);
@@ -97,7 +95,7 @@
   background: var(--surface);
 }
 
-/* Both fields take the width of their text. A browser without field-sizing keeps the usual width of an input. */
+/* A browser without field-sizing keeps the usual width of an input. */
 .pill-edit,
 .pill-add {
   field-sizing: content;
@@ -130,7 +128,6 @@
   background: var(--page);
 }
 
-/* Entries offered to pick, under the field: the shape of a pill with the dashed edge of the add field. */
 .pill-input-offered {
   display: flex;
   flex-wrap: wrap;
@@ -144,7 +141,6 @@
   font-size: 12px;
 }
 
-/* The list and its items take no room of their own, so the offered chips share the row of their label. */
 .pill-input-offered-list,
 .pill-input-offered-list > li {
   display: contents;

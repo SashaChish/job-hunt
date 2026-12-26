@@ -6,13 +6,11 @@ import { chartPeak, hasRunOn } from '@/features/history/utils/chartPeak';
 
 interface ChartSeries {
   name: string;
-  /** One value per date; null when there is no run for that day. */
   values: (number | null)[];
 }
 
 interface Props {
   title: string;
-  /** Oldest first. */
   dates: string[];
   series: ChartSeries[];
 }
@@ -197,7 +195,6 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
     --max-bar: calc(var(--plot-height) - var(--cap-room));
   }
 
-  /* One band per day; hover shows every value of that day, and a day with a run links to its page */
   .bands {
     position: relative;
     display: flex;
@@ -251,7 +248,6 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
     filter: brightness(1.12);
   }
 
-  /* Bars stay thin: at most 24px wide, with a 2px surface gap between two series */
   .columns {
     display: flex;
     align-items: flex-end;
@@ -276,7 +272,6 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
     max-width: 12px;
   }
 
-  /* Only the tallest bar carries its value */
   .cap-label {
     position: absolute;
     bottom: calc(var(--top, 0) * var(--max-bar) + 3px);

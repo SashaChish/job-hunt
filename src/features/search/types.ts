@@ -7,7 +7,6 @@ export type StatusFilter = typeof ALL | typeof NO_STATUS | Status;
 
 export type SortColumn = (typeof SORT_COLUMNS)[number];
 
-/** One listed role as the search table shows it. */
 export interface ListedRoleRow {
   key: string;
   title: string;

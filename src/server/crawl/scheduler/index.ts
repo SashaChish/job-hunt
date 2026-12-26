@@ -16,8 +16,8 @@ export type TickOutcome =
   | { readonly kind: 'failed'; readonly message: string };
 
 /**
- * What the log says of a tick that was due and started nothing; null for one that started the crawl or was not due.
- * The day stays claimed, so a start that fails is not tried again every 30 seconds; a run it opened shows the reason.
+ * The day stays claimed, so a start that fails is not tried again every 30 seconds; a run it opened
+ * shows the reason.
  */
 export const describeTickOutcome = (outcome: TickOutcome): string | null => {
   switch (outcome.kind) {
@@ -36,7 +36,6 @@ export const describeTickOutcome = (outcome: TickOutcome): string | null => {
   }
 };
 
-/** What a tick works with. Every part can be replaced, so the tests use a database and a fake start. */
 export interface TickContext {
   readonly pool: Pool;
   readonly userId: string;
@@ -45,7 +44,6 @@ export interface TickContext {
   readonly start: (access: CrawlAccess) => Promise<StartRunResult>;
 }
 
-/** Starts the crawl of the day when it is due. A tick that finds the day claimed by another instance starts nothing. */
 export const startDueCrawl = async ({
   pool,
   userId,
@@ -73,10 +71,7 @@ declare global {
   var jobhuntScheduler: NodeJS.Timeout | undefined;
 }
 
-/**
- * Starts the scheduler of this process when it is not running: a check at once, then every 30 seconds. It begins
- * with the first request. A reload of the dev server makes this module anew, so the timer is kept on globalThis.
- */
+/** A reload of the dev server makes this module anew, so the timer is kept on globalThis. */
 export const ensureScheduler = (
   pool: () => Pool,
   userId: () => string,

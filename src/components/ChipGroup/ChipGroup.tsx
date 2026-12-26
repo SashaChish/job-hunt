@@ -7,13 +7,12 @@ export type { Choice };
 interface ChipGroupProps {
   label: string;
   options: readonly Choice[];
-  /** The options that are on. A value that is not among the options is shown as it is stored and stays until its chip is switched off. */
   values: readonly string[];
   isDisabled: boolean;
   onChange: (values: string[]) => void;
 }
 
-/** Ticks several of a fixed set of options, one chip each and in the order of the options. A chip that is on carries a tick, so the state is not shown by colour alone. */
+/** A chip that is on carries a tick, so the state is not shown by colour alone. */
 export const ChipGroup = ({ label, options, values, isDisabled, onChange }: ChipGroupProps) => {
   const labelId = useId();
   const ticked = new Set(values);

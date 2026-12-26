@@ -15,13 +15,9 @@ interface PendingChange {
 
 export interface ApplicationsEditor {
   applications: Applications;
-  /** The role keys whose change is being saved. */
   savingKeys: ReadonlySet<string>;
-  /** Why the last change of a role was not saved, by role key; a role whose change was saved has none. */
   errors: Readonly<Record<string, string>>;
-  /** Resolves to true when the server stored the change. */
   changeStatus: (key: string, status: Status | null) => Promise<boolean>;
-  /** Resolves to true when the server stored the change; does nothing when the note is unchanged. */
   changeNote: (key: string, note: string) => Promise<boolean>;
 }
 
@@ -35,7 +31,6 @@ const withEntry = (
 ): Applications =>
   application === null ? withoutKey(applications, key) : { ...applications, [key]: application };
 
-/** An entry with this status and note; null for neither, which is a role without an entry. */
 const entryOf = (
   status: Status | null,
   note: string,
@@ -46,7 +41,6 @@ const entryOf = (
   return { status, note, ...(status === null || since === undefined ? {} : { since }), updated };
 };
 
-/** What a role shows while its new status is saved: its note stays, and the status is dated anew when it changes. */
 export const withStatus = (
   previous: Application | undefined,
   status: Status | null,
@@ -59,7 +53,6 @@ export const withStatus = (
     now,
   );
 
-/** What a role shows while its new note is saved: its status and the date of it stay. */
 export const withNote = (
   previous: Application | undefined,
   note: string,
@@ -67,7 +60,6 @@ export const withNote = (
 ): Application | null =>
   entryOf(previous?.status ?? null, note, previous === undefined ? undefined : previous.since, now);
 
-/** The entries after a change was not saved: it is taken back only while it is still on screen, so a newer one stays. */
 export const takeBack = (
   current: Applications,
   key: string,
@@ -77,8 +69,8 @@ export const takeBack = (
   (current[key] ?? null) === optimistic ? withEntry(current, key, previous ?? null) : current;
 
 /**
- * Edits the status and note of roles and saves every change, showing it before the server answers. The changes of one
- * role are sent one after another, so the server stores them in the order they were made.
+ * The changes of one role are sent one after another, so the server stores them in the order they
+ * were made.
  */
 export const useApplications = (initial: Applications): ApplicationsEditor => {
   const [applications, setApplications] = useState<Applications>(initial);

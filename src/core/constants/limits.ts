@@ -11,14 +11,12 @@ export const REJECTED_SEARCH_LIMIT = 50;
 
 export const MAX_RULE_ENTRY_LENGTH = 100;
 
-/** How long starting a run waits for the script to write its record, and how often the page asks for the run status. */
 export const RUN_START_WAIT_MS = 5000;
 export const RUN_POLL_INTERVAL_MS = 2000;
-/** How long the snackbar shows a notice that nothing holds. */
 export const SNACKBAR_DURATION_MS = 4000;
 /**
- * How far the start of a process may lie from the start of the run record it belongs to. A process with the pid of a run
- * that started at another time is a later process that reuses the pid, and the run is over.
+ * A process with the pid of a run that started at another time is a later process that reuses the
+ * pid, and the run is over.
  */
 export const PROCESS_START_SLACK_MS = 30_000;
 export const RECENT_RUNS_SHOWN = 5;

@@ -14,7 +14,6 @@ interface ListedRolesTableProps {
   sort: Sort;
   applications: Applications;
   savingKeys: ReadonlySet<string>;
-  /** Why the last status change of a role was not saved, by role key. */
   errors: Readonly<Record<string, string>>;
   onSort: (sort: Sort) => void;
   onStatusChange: (key: string, status: Status | null) => void;

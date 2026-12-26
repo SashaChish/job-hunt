@@ -10,9 +10,7 @@ import {
 import { inTransaction } from '@/server/db/database';
 import { RULES_CHANGED_KEY } from '@/server/db/settings';
 
-/** The settings row that keeps the exchange rates the script fetched last. It is not a rule. */
 const EXCHANGE_RATES_KEY = 'exchange_rates';
-/** The settings rows a crawl is not sent as rules. */
 const NOT_RULE_KEYS: readonly string[] = [EXCHANGE_RATES_KEY, RULES_CHANGED_KEY];
 const LISTED = 'listed';
 const DISMISSED = 'dismissed';
@@ -30,14 +28,9 @@ const reportedRoleRowSchema = z.object({
   levels: z.string(),
   reported_on: z.string(),
 });
-/** The record of a run as the claim and the report check it. */
 const leasedRunRowSchema = z.object({ outcome: z.string(), lease: z.string().nullable() });
 const words = (joined: string): string[] => (joined === '' ? [] : joined.split(' '));
 
-/**
- * The postings judged in the memory window. One is "judged after the change" when it was judged since the search
- * rules last changed; both times come from the clock of the database.
- */
 const JUDGED_POSTINGS_SQL = `select posting_id, verdict,
   judged_at > coalesce(
     (select (value #>> '{}')::timestamptz from settings where user_id = $1 and key = $4), '-infinity'
@@ -50,10 +43,8 @@ export type CrawlStart =
   | { readonly kind: 'not leased' }
   | { readonly kind: 'claimed' };
 
-/** Why a request about a run is refused: no such run, a lease that is not the run's, or a run that is not waiting for it. */
 type Refusal = { readonly kind: 'unknown' } | { readonly kind: 'not leased' };
 
-/** Reads the record of a run under a lock, and refuses a request whose lease is not the one the dashboard gave the run. */
 const leasedRun = async (
   client: PoolClient,
   userId: string,
@@ -75,12 +66,6 @@ const leasedRun = async (
   return { outcome: stored.outcome };
 };
 
-/**
- * Claims the run the dashboard opened for the script, with the lease it gave it, and says what the script needs: the
- * rules, the postings judged and the roles reported in the last CRAWL_MEMORY_DAYS days, and the last exchange rates.
- * A posting dismissed before the search rules last changed is sent as rejudged, not as dismissed, so the run judges it
- * again. The run notes when it read the rules: the postings it judges are stamped with that time.
- */
 export const startCrawl = async (
   pool: Pool,
   userId: string,
@@ -163,11 +148,6 @@ export const startCrawl = async (
 
 export type CrawlFinish = 'stored' | 'unknown' | 'not leased' | 'closed';
 
-/**
- * Stores how a run ended, and what it found, in one transaction. A run that is unknown, whose lease is another, or that
- * was closed already, is left as it is. The postings it judged are stamped with the time it read the rules, so a rule
- * saved while it ran judges them again on the next run.
- */
 export const finishCrawl = async (
   pool: Pool,
   userId: string,

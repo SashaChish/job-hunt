@@ -3,7 +3,6 @@ export interface Choice {
   readonly label: string;
 }
 
-/** The stored values that the options no longer offer, as choices labelled with the value as it is stored. */
 export const withheldChoices = (
   options: readonly Choice[],
   values: readonly string[],
@@ -14,7 +13,6 @@ export const withheldChoices = (
     .map((value) => ({ value, label: value }));
 };
 
-/** The values after one is toggled: those the options offer in the order of the options, then those they no longer offer as they were stored. */
 export const toggleChoice = (
   options: readonly Choice[],
   values: readonly string[],

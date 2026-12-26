@@ -14,22 +14,14 @@ import { BoardsList } from './BoardsList';
 import { RuleSectionCard } from './RuleSectionCard';
 
 interface BoardsPanelProps {
-  /** The key of the board whose settings are open. The first board when null, as on /settings/boards. */
   boardKey: string | null;
-  /** The boards that are switched off, as stored. */
   disabledBoards: readonly string[];
-  /** Null unless disabled_boards is not in the expected shape. The switches are then off. */
   switchesProblem: string | null;
-  /** The settings of every board as stored, by key. */
   settingsByBoard: Readonly<Record<string, BoardValues>>;
-  /** The titles of the Role section: the words offered to a board that is asked for free words. */
   searchWords: readonly string[];
 }
 
-/**
- * The Boards tab: the list of every board, each with a switch that saves at once, and the settings of the board that is
- * open. Both are one tree, so a switch reaches the card and a save reaches the row.
- */
+/** Both are one tree, so a switch reaches the card and a save reaches the row. */
 export const BoardsPanel = ({
   boardKey,
   disabledBoards,

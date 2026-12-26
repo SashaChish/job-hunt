@@ -1,14 +1,6 @@
-/*
- * The theme: the palette and the roles that take their values from it.
- * The only file with a colour value: a component uses the roles, never a palette tone or a colour of its own.
- * The neutrals, the status colours and the second series come from the data-viz reference palette; the palette is the brown palette of the reference pin.
- * docs/theme.md has both tables, the contrast floors and the steps to extend them; .claude/rules/ui.md has the rules to use them.
- */
-
 :root {
   color-scheme: light;
 
-  /* One warm hue, light to dark. The number rises as the tone darkens. */
   --brown-50: #f9f3ee;
   --brown-100: #f1e4dc;
   --brown-200: #e8c0ab;
@@ -21,8 +13,6 @@
   --brown-800: #592711;
   --brown-900: #3f1c0d;
   --brown-950: #211009;
-
-  /* Neutral roles. Large areas stay grey: a palette tone goes on small things only. */
   --page: #f9f9f9;
   --surface: #ffffff;
   --ink: #191919;
@@ -31,16 +21,10 @@
   --axis: #c2c2c2;
   --border: rgba(11, 11, 11, 0.1);
   --hover-wash: rgba(11, 11, 11, 0.05);
-
-  /* Accent roles. */
   --link: var(--brown-600);
   --accent: var(--brown-450);
-
-  /* Status roles: fixed and never a palette tone, so that a state never looks like a brand colour. Always with an icon and a label. */
   --critical: #dc3c3d;
   --warning: #f18a59;
-
-  /* Notice roles: the four kinds of Snackbar. Each keeps its basic colour, the warning from the palette, and lies on the surface with a share of that colour. */
   --notice-info: #1b64be;
   --notice-success: #006c10;
   --notice-warning: var(--brown-600);
@@ -59,27 +43,17 @@
   );
   --notice-danger-fill: color-mix(in srgb, var(--notice-danger) var(--notice-tint), var(--surface));
   --notice-ink: var(--ink-on-dark-fill);
-
-  /* Data roles. The first series is the accent tone; the second is the one cool contrast to the warm palette. */
   --series-1: var(--brown-450);
   --series-2: #257de0;
-
-  /* The ink on a light fill and on a dark one. */
   --ink-on-light-fill: #191919;
   --ink-on-dark-fill: #ffffff;
-
-  /* The fill of a day of the History calendar, lowest to highest number of matches: the surface with a share of the accent. A quiet day recedes, a busy one stands out, and the ink of the page reads on every step. */
   --seq-fill-1: color-mix(in srgb, var(--accent) 12%, var(--surface));
   --seq-fill-2: color-mix(in srgb, var(--accent) 21%, var(--surface));
   --seq-fill-3: color-mix(in srgb, var(--accent) 29%, var(--surface));
   --seq-fill-4: color-mix(in srgb, var(--accent) 37%, var(--surface));
-
-  /* Overlay roles: what lies over the page. */
   --scrim: rgba(0, 0, 0, 0.5);
   --shadow-overlay: 0 0 24px rgba(0, 0, 0, 0.35);
   --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.25);
-
-  /* Frame roles: the font, the side panel and the motion of the page frame. */
   --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --side-nav-width: 248px;
   --side-nav-rail-width: 44px;
@@ -93,7 +67,6 @@
   }
 }
 
-/* Dark mode is chosen, not flipped: each role here gets the value that fits the dark surface. It is for a screen only: paper always takes the light values. */
 @media screen and (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;

@@ -17,7 +17,6 @@ export interface StoredRun {
   rejected?: Rejected[];
 }
 
-/** Writes one run and what it reported, the way the report of a crawl is stored, and returns the id of the run. */
 export const insertRun = async (
   db: Queryable,
   {

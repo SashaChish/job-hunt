@@ -61,7 +61,6 @@ export const makeRunRecord = (overrides: Partial<RunRecord> = {}): RunRecord => 
   ...overrides,
 });
 
-/** The search rules with every key the Settings page edits: one row per board that has settings, one per section. */
 export const makeScriptConfig = (
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> => ({

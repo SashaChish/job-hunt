@@ -1,7 +1,4 @@
-/**
- * Languages the owner may tick as spoken, those of the Polish job market first. script/vocab.py knows how each one is
- * named on a board, in a title and in an ad.
- */
+/** script/vocab.py knows how each one is named on a board, in a title and in an ad. */
 export const LANGUAGES = [
   { code: 'en', label: 'English' },
   { code: 'pl', label: 'Polish' },

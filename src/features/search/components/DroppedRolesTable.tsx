@@ -6,11 +6,9 @@ import { isHttpUrl } from '@/core/utils/httpUrl';
 
 interface DroppedRolesTableProps {
   rows: readonly DroppedRoleRow[];
-  /** How many filtered-out roles match in total; more than shown when the limit was reached. */
   totalCount: number;
 }
 
-/** Filtered-out roles that match the search, with the reason each was dropped. */
 export const DroppedRolesTable = ({ rows, totalCount }: DroppedRolesTableProps) => {
   const hiddenCount = totalCount - rows.length;
 

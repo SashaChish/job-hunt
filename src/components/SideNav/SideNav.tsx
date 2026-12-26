@@ -83,7 +83,6 @@ const NavItemIcon = ({ id }: NavItemIconProps) => {
 };
 
 interface SideNavProps {
-  /** Null on a page that belongs to no section, such as the not-found page. */
   section: NavItemId | null;
   initialIsOpen: boolean;
 }

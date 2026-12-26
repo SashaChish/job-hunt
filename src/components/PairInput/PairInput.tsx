@@ -18,11 +18,8 @@ interface PairInputProps {
   label: string;
   entries: readonly NamedEntry[];
   isDisabled: boolean;
-  /** How a token is kept as it is typed, for example in lower case; by default as it comes. */
   formatKey?: (key: string) => string;
-  /** The rows that have a token, in their order. A row without one stays on screen and is not saved. */
   onChange: (entries: NamedEntry[]) => void;
-  /** Called when a token or a name typed in the add row, not yet an entry, appears or goes, so the form can count it as a change. */
   onPendingChange?: (hasPending: boolean) => void;
 }
 
@@ -36,9 +33,8 @@ const toEntries = (rows: readonly EntryRow[]): NamedEntry[] =>
     .map(({ key, name }) => ({ key: key.trim(), name: name.trim() }));
 
 /**
- * Edits a list of a token and a name, one row each, as the companies of a career page are kept. The rows are local
- * state with an id of their own, so a key never depends on the text being typed; the parent builds the input again,
- * through key, to reset the rows.
+ * The rows are local state with an id of their own, so a key never depends on the text being typed;
+ * the parent builds the input again, through key, to reset the rows.
  */
 export const PairInput = ({
   label,

@@ -11,7 +11,6 @@ const board = (key: string) => {
   return found;
 };
 
-/** The board's values in a complete config, under the paths its fields name. */
 const storedValuesOf = (key: string): Record<string, unknown> =>
   Object.fromEntries(
     board(key).fields.map(({ id }) => [id, valueAt(makeScriptConfig(), id.split('.'))]),

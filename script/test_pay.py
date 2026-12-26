@@ -1,7 +1,3 @@
-"""Tests of the pay rules of pay.py. The figures are those the boards give, in the shape each reader reads them.
-
-Run with `python3 -m unittest discover -s script -p "test_*.py"`.
-"""
 import unittest
 
 import pay

@@ -49,7 +49,7 @@ def protocol_role(offer, config):
 
 
 def protocol_listings(config, is_first_run):
-    """Search for each keyword and read its result pages. Only the keyword narrows the list; a page holds 50 ads."""
+    """Only the keyword narrows the list; a page holds 50 ads."""
     source_config = board_settings(config, KEY, CONSTANTS)
     offers, notes = {}, []
     for keyword in config["theprotocol"]["keywords"]:
@@ -76,7 +76,6 @@ def protocol_listings(config, is_first_run):
 
 
 def protocol_enrich(role, config):
-    """Return a theprotocol.it job page's data: the whole ad, the expected technologies and the closing date."""
     offer = next_page_props(fetch_text(board_settings(config, KEY, CONSTANTS)["job_url_format"].format(slug=role["detail_ref"])), "theprotocol.it job").get("offer")
     if not isinstance(offer, dict):
         raise ValueError("theprotocol.it job page has no ad")

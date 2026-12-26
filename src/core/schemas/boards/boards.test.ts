@@ -34,7 +34,6 @@ const BOARD_KEYS = [
   'ashby',
 ];
 
-/** The board's values in a complete config, under the paths its fields name. */
 const storedValuesOf = (
   config: Record<string, unknown>,
   boardKey: string,
@@ -44,7 +43,6 @@ const storedValuesOf = (
   return Object.fromEntries(section.fields.map(({ id }) => [id, valueAt(config, id.split('.'))]));
 };
 
-/** The first problem of values that are not in the expected shape, as the page shows it. */
 const problemIn = (section: RuleSection | undefined, values: Record<string, unknown>): string => {
   const parsed = section?.valuesSchema.safeParse(values);
   return parsed === undefined || parsed.success ? '' : describeIssue(parsed.error);

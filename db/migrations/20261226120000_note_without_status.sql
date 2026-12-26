@@ -1,6 +1,3 @@
--- A role keeps its note when its status is cleared: it goes back to the Inbox with the note. A row holds a status, a
--- note, or both, and since is null while it holds no status.
-
 -- migrate:up
 
 alter table applications alter column status drop not null;

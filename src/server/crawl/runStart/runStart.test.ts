@@ -38,7 +38,6 @@ describe('startRun', () => {
     // The pid of every test is this process, which counts as started with each run.
     processStartedAt: (pid) => (pid === process.pid ? new Date() : null),
   });
-  /** A run of an earlier start whose process is this one. */
   const openRunOfThisProcess = (): Promise<unknown> => {
     const now = new Date();
     return database.pool.query(
@@ -46,7 +45,6 @@ describe('startRun', () => {
       [OWNER_ID, now.toISOString().slice(0, 10), now.toISOString(), process.pid],
     );
   };
-  /** What the script does when it starts: claims the run in its environment with its lease. */
   const claim = ({ environment }: SpawnRequest): Promise<unknown> =>
     database.pool.query("update runs set outcome = 'running' where id = $1 and lease = $2", [
       Number(environment['CRAWL_RUN_ID']),

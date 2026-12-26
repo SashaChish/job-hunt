@@ -16,7 +16,6 @@ const call = {
   }),
 };
 
-/** The answer of a page that is still being rendered: its body fails when it is read, as it does when a screen fails. */
 const pageFailingWith = (error: Error): Response =>
   new Response(
     new ReadableStream<Uint8Array>({

@@ -8,7 +8,6 @@ import { appDatabase } from '@/server/appDatabase';
 import { finishCrawl } from '@/server/db/crawls';
 import { currentUserId } from '@/server/db/users';
 
-/** Stores how a run ended and what it found, in one transaction. */
 export const POST: APIRoute = async ({ request }) => {
   const refused = refuseCrawl(request);
   if (refused !== null) return refused;

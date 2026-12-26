@@ -4,7 +4,6 @@ import { isRunGoingOn, runStateOf, toRunStatus } from './index';
 
 const NOW = new Date('2026-12-15T14:00:00+01:00');
 const OPENED_AT = '2026-12-15T13:59:30+01:00';
-/** A process that started when the record was opened. */
 const startedWithRun = () => new Date(OPENED_AT);
 const gone = () => null;
 const context = { now: NOW, processStartedAt: startedWithRun };

@@ -1,4 +1,3 @@
-"""Tests of vocab.py: run with `python3 -m unittest discover -s script -p "test_*.py"`."""
 import unittest
 
 import vocab

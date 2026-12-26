@@ -1,7 +1,3 @@
-/*
- * The list on the left of the Boards and General tabs: one row per board or per section. The open one looks like the
- * active item of the side navigation.
- */
 .settings-list {
   display: grid;
   gap: 2px;
@@ -29,12 +25,10 @@
   box-shadow: inset 0 0 0 1px var(--border);
 }
 
-/* A board that is off is dimmed; its line says so too. */
 .settings-list > li[data-off] {
   color: var(--ink-secondary);
 }
 
-/* The switch of a row sits in the middle of the line of the title. */
 .settings-list-control {
   display: flex;
   flex: none;
@@ -70,7 +64,6 @@
 }
 
 @media (max-width: 900px) {
-  /* On the list page of a phone nothing is open, so no row is highlighted. */
   .settings-split[data-view='list']
     > .settings-split-list
     > .settings-list

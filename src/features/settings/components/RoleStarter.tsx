@@ -10,10 +10,6 @@ interface RoleStarterProps {
 
 const PRESET_OPTIONS = ROLE_PRESETS.map(({ id, label }) => ({ value: id, label }));
 
-/**
- * "Start from a role family" of the Role section. It holds no value of its own: choosing a family fills the titles and
- * the skills of the draft, and the picker is blank again.
- */
 export const RoleStarter = ({ starter, isDisabled, onStart }: RoleStarterProps) => {
   const handleChoose = (id: string): void => {
     const preset = rolePresetOf(id);

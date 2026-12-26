@@ -30,7 +30,6 @@ const toKebabCase = (name: string): string =>
 const hasPrefix = (className: string, prefix: string): boolean =>
   className === prefix || className.startsWith(`${prefix}-`);
 
-/** The classes of the last compound selector of every rule: the elements the rule styles. */
 export const subjectClassesOf = (css: string): string[] =>
   css
     .replace(COMMENT, '')
@@ -91,7 +90,6 @@ const astroSheets = (): Sheet[] =>
       css: [...readFileSync(path, 'utf8').matchAll(STYLE_BLOCK)].map(([, css]) => css).join('\n'),
     }));
 
-/** A class that two files style as the subject of a rule, other than the classes of global.css. */
 export const sharedClasses = (
   sheets: readonly Sheet[],
   globalClasses: ReadonlySet<string>,

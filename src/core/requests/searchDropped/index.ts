@@ -4,7 +4,6 @@ import { droppedSearchSchema, type DroppedSearch } from '@/core/schemas/droppedS
 
 const SEARCH_FAILED_MESSAGE = 'The filtered-out roles could not be searched.';
 
-/** The filtered-out roles that match the query, as the server finds them. Throws when there is no answer to use. */
 export const searchDropped = async (query: string): Promise<DroppedSearch> => {
   const response = await getJson(ROUTES.searchDropped(query));
   if (!isSuccessful(response)) throw new Error(SEARCH_FAILED_MESSAGE);

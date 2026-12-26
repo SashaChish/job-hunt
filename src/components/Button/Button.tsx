@@ -6,7 +6,6 @@ interface ButtonProps {
   type: 'button' | 'submit' | 'reset';
   variant?: 'default' | 'quiet';
   isDisabled: boolean;
-  /** Only when the visible text does not name the action on its own. */
   ariaLabel?: string;
   onClick?: () => void;
 }

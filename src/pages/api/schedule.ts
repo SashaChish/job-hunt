@@ -7,7 +7,6 @@ import { appDatabase } from '@/server/appDatabase';
 import { saveSchedule, toScheduleState } from '@/server/db/schedules';
 import { currentUserId } from '@/server/db/users';
 
-/** Switches the daily crawl on or off, or moves it to another time. */
 export const POST: APIRoute = async ({ request }) => {
   const parsedChange = scheduleChangeSchema.safeParse(
     await readJsonBody(request, MAX_SCHEDULE_REQUEST_LENGTH),

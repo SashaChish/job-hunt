@@ -8,7 +8,6 @@ import { appDatabase } from '@/server/appDatabase';
 import { startCrawl } from '@/server/db/crawls';
 import { currentUserId } from '@/server/db/users';
 
-/** Claims the run the dashboard opened for the script and says what it needs: the rules, the memory and the last exchange rates. */
 export const POST: APIRoute = async ({ request }) => {
   const refused = refuseCrawl(request);
   if (refused !== null) return refused;

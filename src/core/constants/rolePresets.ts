@@ -1,7 +1,6 @@
 /**
- * The role families the Role section can start from. A preset fills the titles and the skills of the draft; nothing
- * is saved until Save. The titles are those the standards (O*NET, ESCO, the Polish classification) and the boards
- * use; plans/research/search-settings.md has them with their sources.
+ * The titles are those the standards (O*NET, ESCO, the Polish classification) and the boards use;
+ * plans/research/search-settings.md has them with their sources.
  */
 export type RoleGroup = 'engineering' | 'other';
 
@@ -9,12 +8,9 @@ export interface RolePreset {
   readonly id: string;
   readonly label: string;
   readonly group: RoleGroup;
-  /** A title passes when it contains one of these. */
   readonly titlesAny: readonly string[];
   readonly titlesNone: readonly string[];
-  /** A role is of this kind when one of these is among its must-haves or in its title. Empty: the title alone decides. */
   readonly skillsCore: readonly string[];
-  /** Skills that make a role another kind, when it has none of the defining ones. */
   readonly skillsOther: readonly string[];
 }
 

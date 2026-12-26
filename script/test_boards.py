@@ -1,8 +1,3 @@
-"""Tests of the readers of the boards in boards/, of what they share and of the list of them in sources.py, on answers
-made up here; no board is called.
-
-Run with `python3 -m unittest discover -s script -p "test_*.py"`.
-"""
 import email.utils
 import io
 import json

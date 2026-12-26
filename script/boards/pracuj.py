@@ -14,13 +14,11 @@ NAME = "Pracuj.pl"
 KEY = "pracuj"
 # What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {"search_url": "https://www.pracuj.pl/praca", "page_size": 50, "max_pages": 3}
-# The contracts of Pracuj.pl by their folded name, as the reader looks them up.
 PRACUJ_CONTRACTS = {"kontrakt b2b": "B2B", "umowa o prace": "UoP", "umowa zlecenie": "Zlecenie", "umowa o dzielo": "Dzieło"}
 PRACUJ_WORK_MODES = {"praca zdalna": "remote", "praca hybrydowa": "hybrid", "praca stacjonarna": "onsite", "praca mobilna": "onsite"}
 
 
 def embedded_dict(value, key):
-    """The first dictionary anywhere in a nested structure that holds `key`, or None."""
     if isinstance(value, dict):
         if key in value:
             return value
@@ -37,12 +35,10 @@ def embedded_dict(value, key):
 
 
 def pracuj_levels(names):
-    """The levels of an ad of Pracuj.pl: "Starszy specjalista / Starsza specjalistka (senior)" is senior."""
     return set().union(*(vocab.levels_of_tag(name, vocab.PRACUJ_LEVELS) for name in names or []))
 
 
 def pracuj_work_modes(names):
-    """The work modes an ad names: "Praca hybrydowa (3 dni w tyg. stacjonarnie)" is hybrid."""
     return {
         next((mode for start, mode in PRACUJ_WORK_MODES.items() if vocab.fold(name).startswith(start)), "onsite")
         for name in names or []
@@ -50,8 +46,8 @@ def pracuj_work_modes(names):
 
 
 def pracuj_role(offer, config):
-    """One ad on Pracuj.pl. An ad placed in several cities is one group; the listing carries a short ad text. An ad that
-    names no work mode is on-site, like one whose mode the reader does not know."""
+    """An ad placed in several cities is one group. An ad that names no work mode is on-site, like
+    one whose mode the reader does not know."""
     modes = pracuj_work_modes(offer.get("workModes"))
     work_mode = next((mode for mode in ("remote", "hybrid", "onsite") if mode in modes), "onsite")
     places = offer.get("offers") or []
@@ -61,7 +57,6 @@ def pracuj_role(offer, config):
     label = "/".join(dict.fromkeys(PRACUJ_CONTRACTS.get(vocab.fold(kind), kind) for kind in offer.get("typesOfContract") or []))
     if salary_line.startswith("Salary"):
         salary_line = (label or "Salary") + salary_line[len("Salary"):]
-    # The link is that of the ad in a city accepted for a hybrid role, when there is one.
     accepted = {vocab.fold(city) for city in allowed_cities(city_names, config)}
     here = next((place for place, city in placed if vocab.fold(city) in accepted), places[0] if places else {})
     role = build_role(
@@ -85,7 +80,7 @@ def pracuj_role(offer, config):
 
 
 def pracuj_listings(config, is_first_run):
-    """Search for each keyword; the results come as JSON in the page, 50 ads per page."""
+    """The results come as JSON in the page, 50 ads per page."""
     source_config = board_settings(config, KEY, CONSTANTS)
     groups, notes = {}, []
     for keyword in config["pracuj"]["keywords"]:
@@ -108,7 +103,6 @@ def pracuj_listings(config, is_first_run):
 
 
 def pracuj_enrich(role, config):
-    """Return a Pracuj.pl job page's data: the whole ad and the technologies it expects."""
     data = embedded_dict(next_page_props(fetch_text(role["detail_ref"]), "Pracuj.pl job"), "textSections")
     if data is None:
         raise ValueError("Pracuj.pl job page has no ad text")

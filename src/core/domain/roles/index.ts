@@ -5,11 +5,9 @@ import { roleKey } from '@/core/domain/roleKey';
 export interface TrackedRole {
   key: string;
   match: Match;
-  /** The earliest day the role was reported. */
   foundOn: string;
 }
 
-/** Every listed role once, newest first. */
 export const collectRoles = (days: readonly DayHead[]): TrackedRole[] => {
   const roles = new Map<string, TrackedRole>();
   for (const day of days) {
@@ -30,7 +28,6 @@ export const collectRoles = (days: readonly DayHead[]): TrackedRole[] => {
   return [...roles.values()];
 };
 
-/** The stored statuses of the listed roles; entries of roles that are no longer listed are left out. */
 export const listedApplications = (
   roles: readonly TrackedRole[],
   applications: Applications,

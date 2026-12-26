@@ -5,13 +5,12 @@ export interface ReviewCard extends MatchCardItem {
   readonly isFromLatestRun: boolean;
 }
 
-/** The cards whose role has no status yet: a role given one stays on the page until it is opened again. */
+/** A role given one stays on the page until it is opened again. */
 export const awaitingReview = (
   cards: readonly ReviewCard[],
   applications: Applications,
 ): ReviewCard[] => cards.filter(({ roleKey }) => (applications[roleKey]?.status ?? null) === null);
 
-/** The line under the heading of the roles to review, as the statuses stand. */
 export const reviewNote = (cards: readonly ReviewCard[], applications: Applications): string => {
   if (cards.length === 0) return 'Nothing to review. New matches of the next run will appear here.';
   const awaiting = awaitingReview(cards, applications);

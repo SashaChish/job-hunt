@@ -5,7 +5,6 @@ import { noteServerOrigin } from '@/server/crawl/serverOrigin';
 
 const HTML_HEADERS = { 'Content-Type': 'text/html; charset=utf-8' };
 
-/** A page on its own, without the frame of the dashboard: the database it is built from cannot be used. */
 const noticePage = (message: string): string => `<!doctype html>
 <html lang="en">
   <head>
@@ -36,10 +35,8 @@ const renderedToTheEnd = async (response: Response): Promise<Response> => {
 };
 
 /**
- * Refuses a request addressed to any host but this machine, so a page of another site that a DNS record points at the
- * dashboard cannot read it or change anything. Answers a request whose database cannot be used with one sentence that
- * names the command that helps, instead of a broken page: a page for a browser, JSON for a call from the dashboard. Any
- * other error is left to Astro.
+ * Refuses a request addressed to any host but this machine, so a page of another site that a DNS
+ * record points at the dashboard cannot read it or change anything.
  */
 export const onRequest = async (
   { request }: Pick<APIContext, 'request'>,

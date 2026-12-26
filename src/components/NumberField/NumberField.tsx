@@ -4,7 +4,6 @@ const toNumberValue = (text: string): number | null => (text === '' ? null : Num
 
 interface NumberFieldProps {
   label: string;
-  /** Null while the input is empty. */
   value: number | null;
   min?: number;
   isDisabled: boolean;

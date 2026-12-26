@@ -5,7 +5,6 @@
   min-width: 0;
 }
 
-/* The hint follows the note of the section, so it takes less of the gap the note leaves for what comes after it. */
 .settings-hint {
   margin-top: -8px;
 }
@@ -76,7 +75,6 @@
   color: var(--ink-secondary);
 }
 
-/* The lines under the fields of a board: what a run searches for, and what else it asks the board for. */
 .board-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

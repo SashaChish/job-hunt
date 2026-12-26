@@ -1,7 +1,6 @@
 import './time-field.css';
 
 interface TimeFieldProps {
-  /** The accessible name of the input: it sits beside other controls that name it, so it shows no text. */
   label: string;
   /** Hours and minutes as HH:MM. */
   value: string;

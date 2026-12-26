@@ -10,15 +10,14 @@ interface SelectFieldProps {
   label: string;
   options: readonly SelectOption[];
   value: string;
-  /** The first option, shown while nothing is chosen. */
   placeholder?: string;
   isDisabled: boolean;
   onChange: (value: string) => void;
 }
 
 /**
- * Chooses one of a fixed set of options. A value the options do not hold is shown as the placeholder, so the form
- * does not look right while the schema will refuse it.
+ * A value the options do not hold is shown as the placeholder, so the form does not look right
+ * while the schema will refuse it.
  */
 export const SelectField = ({
   label,

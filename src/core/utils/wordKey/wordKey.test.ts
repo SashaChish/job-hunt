@@ -46,7 +46,6 @@ const WORDS = [
   '🚀',
 ];
 
-/** The keys the script gives the same words, read from its own module. */
 const keysFromScript = (): string[] =>
   JSON.parse(
     execFileSync(

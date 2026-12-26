@@ -18,10 +18,8 @@ interface RuleFieldInputProps {
   field: RuleField;
   value: unknown;
   isDisabled: boolean;
-  /** For words to search a board for: the entries offered to pick. */
   offered?: OfferedEntries;
   onChange: (value: unknown) => void;
-  /** Called when text typed in an add field, not yet an entry, appears or goes. */
   onPendingChange: (hasPending: boolean) => void;
 }
 
@@ -31,10 +29,6 @@ const toNamedEntries = (value: unknown): NamedEntry[] =>
 /** A career page knows a company by a token in lower case. */
 const toLowerCase = (key: string): string => key.toLowerCase();
 
-/**
- * The editor that fits a field: pills, words to search a board for, a text, a number, a checkbox, chips of a fixed set,
- * or rows of a token and a name. An emptied number field holds null, which the schema refuses.
- */
 export const RuleFieldInput = ({
   field,
   value,

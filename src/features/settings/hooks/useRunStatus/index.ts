@@ -17,7 +17,6 @@ export interface RunEditor {
   start: () => Promise<void>;
 }
 
-/** The latest runs, refreshed while a run is going on, and the way to start one. */
 export const useRunStatus = (initialStatus: RunStatus): RunEditor => {
   const [status, setStatus] = useState<RunStatus>(initialStatus);
   const [isStarting, setIsStarting] = useState(false);

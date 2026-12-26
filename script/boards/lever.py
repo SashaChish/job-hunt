@@ -16,7 +16,7 @@ CONSTANTS = {
 
 
 def lever_list_text(lists):
-    """The text of a Lever posting's bullet lists; an item is either plain text or an object holding text."""
+    """An item is either plain text or an object holding text."""
     parts = []
     for group in lists or []:
         if isinstance(group, dict):

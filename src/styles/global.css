@@ -1,10 +1,4 @@
 /*
- * Shared by several components: the page frame, cards, notices, tables and form controls.
- * Styles of one component live next to it.
- * Colours come from the roles in tokens.css.
- */
-
-/*
  * Two layers, so that the stylesheet of a component, of a page or of an Astro style block (all unlayered) wins
  * over a rule here without a longer selector.
  */
@@ -20,8 +14,6 @@
     background: var(--page);
     color: var(--ink);
     font: 15px/1.5 var(--font);
-
-    /* Page frame. The side panel pushes the page to the right; the two take the same transition. */
     padding-left: var(--side-nav-rail-width);
     transition: padding-left var(--frame-duration) var(--frame-easing);
   }
@@ -41,14 +33,12 @@
     padding-left: var(--side-nav-width);
   }
 
-  /* Below this width the panel lies over the page, so the page keeps only the room of the rail. */
   @media (max-width: 720px) {
     body:has(.side-nav[data-open]) {
       padding-left: var(--side-nav-rail-width);
     }
   }
 
-  /* The top leaves room for the corner the navigation toggle sits in. */
   .page {
     display: grid;
     gap: 16px;
@@ -78,7 +68,6 @@
     list-style: none;
   }
 
-  /* Cards */
   .card {
     min-width: 0;
     padding: 16px 20px;
@@ -115,7 +104,6 @@
     margin: -6px 0 12px;
   }
 
-  /* Notices */
   .notice-list {
     display: grid;
     gap: 8px;
@@ -142,7 +130,6 @@
     color: var(--warning);
   }
 
-  /* Tables */
   .table-wrap {
     overflow-x: auto;
   }
@@ -202,7 +189,6 @@
     color: var(--ink-secondary);
   }
 
-  /* Form controls */
   .select,
   .text-input {
     min-width: 0;
@@ -218,7 +204,6 @@
     width: 100%;
   }
 
-  /* A labelled control. A fieldset brings its own border, padding and margin. */
   .field {
     display: grid;
     gap: 6px;
@@ -233,7 +218,6 @@
     font-size: 12px;
   }
 
-  /* State marks: a colour with an icon and a label, never colour alone */
   .state {
     display: inline-flex;
     align-items: center;
@@ -249,7 +233,6 @@
     padding-left: 8px;
   }
 
-  /* Tooltip of charts, day cells and a step that is off */
   .tooltip {
     position: fixed;
     z-index: 10;
@@ -271,7 +254,6 @@
     font-weight: 650;
   }
 
-  /* A notice in a tooltip: its sign and its sentence. */
   .tooltip-notice {
     display: flex;
     gap: 6px;

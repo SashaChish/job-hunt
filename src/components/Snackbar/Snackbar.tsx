@@ -139,10 +139,12 @@ const SnackbarCard = ({ notice, barOffsetMs }: SnackbarCardProps) => {
   );
 };
 
-/** The one snackbar of the dashboard, placed by the layout. It shows what the store holds: a notice counts down in the store, also on the page that follows, and takes no focus when it appears. */
+/**
+ * A notice counts down in the store, so it goes on also on the page that follows, and takes no
+ * focus when it appears.
+ */
 export const Snackbar = () => {
   const notice = useAppStore((state) => state.notice);
-  // The bar of a notice that comes from the page before starts where its time left puts it. A notice shown here starts full.
   const [carriedOver] = useState(() => {
     const first = useAppStore.getState().notice;
     return first !== null && !first.isHeld

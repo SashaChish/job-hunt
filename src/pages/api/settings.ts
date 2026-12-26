@@ -11,7 +11,6 @@ import { currentUserId } from '@/server/db/users';
 const CHANGED_ELSEWHERE_MESSAGE =
   'These settings were changed in another tab since this page was loaded. Reload the page to see them.';
 
-/** Saves one section of what find_jobs.py looks for: the boards' switch, a board, or a general section. Every other key of the rules is left as it is. */
 export const POST: APIRoute = async ({ request }) => {
   const parsedChange = settingsChangeSchema.safeParse(
     await readJsonBody(request, MAX_SETTINGS_REQUEST_LENGTH),

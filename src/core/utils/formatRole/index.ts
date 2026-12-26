@@ -8,7 +8,6 @@ export type WorkModeKind = (typeof WORK_MODE_KINDS)[number];
 export const isWorkModeKind = (value: unknown): value is WorkModeKind =>
   WORK_MODE_KINDS.some((kind) => kind === value);
 
-/** The same three kinds the work mode filter offers; anything that is not remote or hybrid counts as on-site. */
 export const workModeKind = (workMode: string | null): WorkModeKind => {
   if (isWorkModeKind(workMode)) return workMode;
   return 'on-site';

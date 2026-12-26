@@ -2,12 +2,10 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Status } from '@/core/constants/applicationStatuses';
 import type { ApplicationsEditor } from '@/core/hooks/useApplications';
 
-/** The attribute of a row of ApplicationRow that names its role, so the board finds the row of a role after it moved. */
 const ROLE_KEY_ATTRIBUTE = 'data-role-key';
 
 interface FollowedRole {
   key: string;
-  /** The role beside it before the change, which takes the focus when the role leaves the page. */
   neighbourKey: string | null;
 }
 
@@ -29,9 +27,8 @@ const isFocusLost = (): boolean =>
   document.activeElement === null || document.activeElement === document.body;
 
 /**
- * A role whose status changes moves to the group of its new status, and the row that held the focus is unmounted. The
- * focus follows the role to its new row, or to the role beside it when it left the page. It moves only when it was
- * lost, so a change taken back after the owner moved on leaves the focus where it is.
+ * The focus moves only when it was lost, so a change taken back after the owner moved on leaves the
+ * focus where it is.
  */
 export const useFollowedFocus = (
   editor: ApplicationsEditor,

@@ -1,4 +1,3 @@
-/* The panel and the toggle take the transition of the page frame in global.css, so they move with the page. */
 .side-nav {
   position: fixed;
   z-index: 20;
@@ -34,7 +33,6 @@
   border-bottom-color: transparent;
 }
 
-/* The toggle covers the first 44px of this row; its bottom edge continues into the divider. */
 .side-nav-head {
   display: flex;
   flex: none;
@@ -66,7 +64,6 @@
   list-style: none;
 }
 
-/* A cell may be narrower than its label, which the link clips while the panel is closed. */
 .side-nav-list > li {
   min-width: 0;
 }
@@ -106,13 +103,11 @@
   white-space: nowrap;
 }
 
-/* Closed, the label takes no room, so the icon sits alone in the middle of the cell. */
 .side-nav:not([data-open]) .side-nav-link > span {
   flex: none;
   width: 0;
 }
 
-/* The wash fills the link slowly from its left edge. */
 .side-nav-link::before {
   content: '';
   position: absolute;
@@ -149,7 +144,6 @@
   flex: none;
 }
 
-/* Closed, the toggle is the first cell of the rail; open, it is the first cell of the panel. */
 .side-nav-toggle {
   position: fixed;
   z-index: 21;
@@ -185,7 +179,6 @@
   border-bottom-color: var(--border);
 }
 
-/* The column of the panel in the icon fills while the panel opens. */
 .side-nav-toggle-fill {
   transform-box: fill-box;
   transform-origin: center;
@@ -217,7 +210,6 @@
   }
 }
 
-/* A narrow window lays the panel over the page instead of pushing it; the scrim closes it from outside. */
 @media (max-width: 720px) {
   .side-nav[data-open] {
     z-index: 30;

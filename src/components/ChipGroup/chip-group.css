@@ -4,7 +4,6 @@
   gap: 6px;
 }
 
-/* The shape of a pill. On: a tick and a pale fill of the palette. */
 .chip-group-option {
   display: inline-flex;
   flex: none;

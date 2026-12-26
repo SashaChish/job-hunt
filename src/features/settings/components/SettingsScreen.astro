@@ -23,14 +23,12 @@ import SettingsList from './SettingsList.astro';
 import SettingsTabs from './SettingsTabs.astro';
 import '@/features/settings/styles/settings-split.css';
 
-/** The stored values of one section the page edits. There is a snapshot of every one. */
 const snapshotOf = (sections: readonly SectionSnapshot[], id: string): SectionSnapshot => {
   const snapshot = sections.find((section) => section.id === id);
   if (snapshot === undefined) throw new Error(`There is no snapshot of the section ${id}.`);
   return snapshot;
 };
 
-/** The Run tab: the latest runs and the daily schedule. */
 const runTabOf = async (pool: Pool, userId: string) => ({
   title: 'Settings',
   runStatus: toRunStatus(await readLatestRuns(pool, userId, RECENT_RUNS_SHOWN), {
@@ -40,7 +38,6 @@ const runTabOf = async (pool: Pool, userId: string) => ({
   schedule: toScheduleState(await readSchedule(pool, userId)),
 });
 
-/** The Boards tab: the switch, the settings of every board, the board that is open by name if any, and the titles of the role, offered to the boards that are asked for free words. */
 const boardsTabOf = async (pool: Pool, userId: string, boardKey: string | undefined) => {
   const { sections } = await readRules(pool, userId);
   const switches = snapshotOf(sections, BOARD_SWITCH_SECTION.id);
@@ -60,7 +57,6 @@ const boardsTabOf = async (pool: Pool, userId: string, boardKey: string | undefi
   };
 };
 
-/** The General tab: the section whose form is open. On the address of the list it is the first one. */
 const generalTabOf = async (pool: Pool, userId: string, sectionId: SectionId | undefined) => {
   const { sections } = await readRules(pool, userId);
   const open = RULE_SECTIONS.find(({ id }) => id === sectionId) ?? RULE_SECTIONS[0];
@@ -74,9 +70,7 @@ const generalTabOf = async (pool: Pool, userId: string, sectionId: SectionId | u
 
 interface Props {
   tab: SettingsTab;
-  /** The board whose settings are open on the Boards tab. The first board when it is left out. */
   boardKey?: string;
-  /** The section whose form is open on the General tab. The first section when it is left out. */
   sectionId?: SectionId;
 }
 

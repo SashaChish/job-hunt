@@ -15,7 +15,7 @@ const clock = (moment: string): string =>
 
 const isMoment = (moment: string): boolean => !Number.isNaN(Date.parse(moment));
 
-/** "today at 13:56", "yesterday at 09:00", "3 days ago at 09:00". A record may lack the time, which the database allows. */
+/** A record may lack the time, which the database allows. */
 export const formatRunMoment = (moment: string, now: Date): string =>
   isMoment(moment)
     ? `${formatTimeAgo(calendarDaysSince(moment, now))} at ${clock(moment)}`
@@ -32,7 +32,6 @@ export const formatDuration = (milliseconds: number): string => {
 const sentence = (detail: string): string =>
   detail === '' || detail.endsWith('.') ? detail : `${detail}.`;
 
-/** The Snackbar for a run that ended while the page was following it. Null for a state that is not an ending. */
 export const runEndedNotice = (
   status: RunStatus,
   onRunAgain: () => void,
@@ -70,7 +69,6 @@ export const runEndedNotice = (
   }
 };
 
-/** One line on how the latest run went. */
 export const describeRunState = (status: RunStatus): string => {
   const run = status.runs[0];
   if (run === undefined) return 'No run has been recorded yet.';
@@ -98,13 +96,11 @@ export const describeRunState = (status: RunStatus): string => {
   }
 };
 
-/** The newest run shows the state the page derived for it; an older one shows what the script recorded. */
 const shownOutcome = (run: RunRecord, state: RunState, isNewest: boolean): RunOutcome => {
   if (!isNewest || state === 'none') return run.outcome;
   return state;
 };
 
-/** The latest runs for the list, newest first. */
 export const toRunHistory = (status: RunStatus): readonly RunHistoryRow[] => {
   const now = new Date(status.now);
   return status.runs.map((run, index) => ({

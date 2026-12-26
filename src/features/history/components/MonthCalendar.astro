@@ -8,10 +8,8 @@ import MonthStep from './MonthStep.astro';
 interface Props {
   /** The month shown, as YYYY-MM. */
   month: string;
-  /** The date of the first report: the calendar moves between its month and the month of today. */
   firstReport: string;
   today: string;
-  /** The days with a report, and how many matches each has. */
   matchesByDate: Map<string, number>;
 }
 
@@ -47,7 +45,6 @@ const currentMonth = monthOf(today);
 const isTracked = (candidate: string): boolean =>
   candidate >= firstMonth && candidate <= currentMonth;
 
-/* Why a step is off: its month lies before the first report, or after today. */
 const NOTHING_BEFORE = `No reports before ${formatMonth(firstMonth)}.`;
 const NOTHING_AFTER = `No reports after ${formatLongDate(today)}.`;
 
@@ -238,7 +235,6 @@ const stepsOn = [
     font-variant-numeric: tabular-nums;
   }
 
-  /* Today: the date in a disc of the ink, which stands out on a day without a report and on every shade. */
   .month-calendar-date[data-today] {
     display: inline-grid;
     place-items: center;
@@ -264,7 +260,7 @@ const stepsOn = [
     margin-left: 3px;
   }
 
-  /* More matches, a deeper shade of one hue. The count is printed, so the colour only repeats it. */
+  /* The count is printed, so the colour only repeats it. */
   a.month-calendar-day {
     background: var(--seq-fill-1);
     color: var(--ink);

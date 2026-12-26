@@ -16,25 +16,16 @@ import { RuleFieldInput } from './RuleFieldInput';
 import '@/features/settings/styles/settings-board.css';
 
 interface RuleSectionCardProps {
-  /** The id of the section, not the section itself: an island receives its props as JSON, which does not carry a Zod schema. */
   sectionId: string;
-  /** The section's values as they are stored. */
   initialValues: SectionValues;
-  /** Null unless the values are not in the expected shape; the form is then replaced by the problem. */
   problem: string | null;
-  /** True when nothing of the section is stored yet: the form starts blank, and Save is on before anything is changed. */
   startsBlank: boolean;
-  /** For a section with words to search a board for: the entries offered to pick. */
   offered?: OfferedEntries;
-  /** What stands under the fields of the card and is not saved, as the lines of a board that say what else a run asks it for. */
   footer?: ReactNode;
-  /** Called with the values the server stored, for what shows them beside the form. */
   onSaved?: (values: SectionValues) => void;
-  /** Called when the form gains or loses changes that are not saved, for what must not drop them, as the switch of the board. */
   onUnsavedChange?: (hasUnsavedChanges: boolean) => void;
 }
 
-/** Edits one section of the script's settings and saves it as a whole. A section with no field shows its lines only. */
 export const RuleSectionCard = ({
   sectionId,
   initialValues,
@@ -85,8 +76,8 @@ export const RuleSectionCard = ({
     setPendingFields(new Set());
   };
 
-  // A preset fills the lists it names in the draft; the stored values are not touched until Save. The form is built
-  // again, because the lists that keep rows of their own (pills) read their values only when they are built.
+  // The form is built again, because the lists that keep rows of their own (pills) read their
+  // values only when they are built.
   const handleStart = (preset: RolePreset): void => {
     if (starter === undefined) return;
     setDraft((current) => ({

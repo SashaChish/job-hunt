@@ -7,15 +7,9 @@ import {
   type DroppedAnswer,
 } from '@/features/search/utils/droppedAnswer';
 
-/** How long the query must stay the same before the server is asked. */
 const SEARCH_DELAY_MS = 250;
 const SEARCH_ERROR_MESSAGE = 'The filtered-out roles could not be searched.';
 
-/**
- * Searches the filtered-out roles on the server once the query has not changed for SEARCH_DELAY_MS. An answer shows
- * only for the query it was asked for, and one that arrives after the query changed is dropped. A query shorter than
- * the minimum finds nothing and asks nothing.
- */
 export const useDroppedSearch = (query: string): Omit<DroppedAnswer, 'query'> => {
   const [answer, setAnswer] = useState<DroppedAnswer | null>(null);
   const words = query.trim();

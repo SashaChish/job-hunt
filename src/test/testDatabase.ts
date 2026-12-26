@@ -28,7 +28,6 @@ export interface TestDatabase {
   readonly connectionString: string;
 }
 
-/** The server the test databases are made on: from the environment first, then from .env. */
 const testServerUrl = (): string => {
   const fromFile = existsSync(ENV_FILE)
     ? parseEnv(readFileSync(ENV_FILE, 'utf8')).TEST_DATABASE_URL
@@ -39,7 +38,6 @@ const testServerUrl = (): string => {
   return url;
 };
 
-/** A pool on `url` that answers, or an error that says how to start PostgreSQL. The pool is closed when it does not answer. */
 const connect = async (url: string): Promise<Pool> => {
   const pool = createDatabase(url);
   try {
@@ -51,7 +49,7 @@ const connect = async (url: string): Promise<Pool> => {
   }
 };
 
-/** Applies every migration that is not applied yet. dbmate makes the database first when it does not exist. */
+/** dbmate makes the database first when it does not exist. */
 const migrate = (databaseUrl: string): Promise<void> =>
   new Promise((resolve, reject) => {
     const args = [
@@ -89,7 +87,7 @@ const isProcessAlive = (pid: number): boolean => {
   }
 };
 
-/** The process that made a test database, or undefined for a name of another shape, which is never dropped. */
+/** Undefined for a name of another shape, which is never dropped. */
 export const ownerPidOf = (databaseName: string): number | undefined => {
   const pid = TEST_DATABASE_NAME.exec(databaseName)?.[1];
   return pid === undefined ? undefined : Number(pid);
@@ -147,7 +145,6 @@ const requireDatabase = (database: TestDatabase | undefined): TestDatabase => {
   return database;
 };
 
-/** Empties every table but users and the record of migrations, so that a test starts from nothing. */
 export const emptyTables = async (pool: Queryable): Promise<void> => {
   const { rows } = await pool.query<{ name: string }>(
     "select table_name as name from information_schema.tables where table_schema = 'public' and table_name not in ('users', 'schema_migrations')",
@@ -155,10 +152,6 @@ export const emptyTables = async (pool: Queryable): Promise<void> => {
   await pool.query(`truncate table ${rows.map(({ name }) => `"${name}"`).join(', ')}`);
 };
 
-/**
- * Gives the test file a database of its own: made and migrated before the first test, dropped after the last.
- * A test that cannot reach PostgreSQL fails with a message that says how to start it. It never skips.
- */
 export const ownTestDatabase = (): TestDatabase => {
   let database: TestDatabase | undefined;
   beforeAll(async () => {

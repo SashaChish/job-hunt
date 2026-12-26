@@ -17,7 +17,6 @@ const isExecutable = (file: string): boolean => {
   }
 };
 
-/** The python3 the dashboard starts the shortlist with: the first one on the PATH of the server, else the interpreter every Mac has. find_jobs.py needs nothing but the standard library. */
 export const resolvePythonPath = (pathEnvironment: string = process.env.PATH ?? ''): string => {
   const folder = pathEnvironment
     .split(pathDelimiter)
@@ -34,10 +33,6 @@ export const elapsedSeconds = (elapsed: string): number | null => {
   return ((Number(days) * 24 + Number(hours)) * 60 + Number(minutes)) * 60 + Number(seconds);
 };
 
-/**
- * When the process with this pid started, to the second, by how long ps says it has been running; null when there is
- * no such process. A process of another user is seen too.
- */
 export const processStartedAt = (pid: number, now: Date = new Date()): Date | null => {
   try {
     const seconds = elapsedSeconds(

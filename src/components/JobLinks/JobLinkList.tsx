@@ -5,7 +5,6 @@ interface JobLinkListProps {
   links: readonly (readonly [string, string])[];
 }
 
-/** One link per board the role was found on; each opens in a new tab. A link that is not a web address is left out. */
 export const JobLinkList = ({ links }: JobLinkListProps) => (
   <ul className="job-link-list">
     {links

@@ -20,25 +20,17 @@ export interface DayProblem {
   problem: string;
 }
 
-/**
- * A day as it was read: its report, with what was left out of it when some entries are not in the expected shape, or
- * why the whole report is not in the expected shape.
- */
 export type TrackedDay<Report = Day> =
   | { date: string; day: Report; problem: string | null }
   | { date: string; day: null; problem: string };
 
 export interface DayHeads {
-  /** The days whose report could be read, newest first, without their filtered-out roles. */
   days: DayHead[];
-  /** The days whose report could not be read, and those that were read without some of their entries. */
   dayProblems: DayProblem[];
 }
 
 export interface AdjacentDates {
-  /** The nearest earlier date with a run that ended well; null when there is none. */
   older: string | null;
-  /** The nearest later date with a run that ended well; null when there is none. */
   newer: string | null;
 }
 
@@ -49,7 +41,10 @@ const boardSchema = z.object({
   notes: z.array(z.string()),
 });
 const unreadSchema = z.object({ board: z.string(), reason: z.string() });
-/** The lists of a run. Its matches and filtered-out roles are read one entry at a time, so a malformed entry fails alone. */
+/**
+ * Its matches and filtered-out roles are read one entry at a time, so a malformed entry fails
+ * alone.
+ */
 const headPartsSchema = z.object({
   boards: z.array(boardSchema),
   unread: z.array(unreadSchema),
@@ -59,8 +54,8 @@ const partsSchema = headPartsSchema.extend({ rejected: z.array(z.unknown()) });
 type Parts = Pick<RunOfADay, 'boards' | 'unread' | 'matches' | 'rejected'>;
 
 /**
- * A run as a row holds it: the times are Dates, and ended_at is null while the run is open. What it reported comes in
- * columns of JSON lists, checked only when its day is folded, so that a malformed list fails its own day alone.
+ * What it reported comes in columns of JSON lists, checked only when its day is folded, so that a
+ * malformed list fails its own day alone.
  */
 const runRowSchema = z
   .object({
@@ -75,7 +70,6 @@ const runRowSchema = z
   .loose();
 type RunRow = z.infer<typeof runRowSchema>;
 
-/** A run and what it reported but its filtered-out roles, each part one JSON list in the order of the report. */
 const RUN_HEAD_COLUMNS = `r.id, r.day, r.started_at, r.ended_at, r.is_first_run, r.checked, r.other_titles,
   coalesce((select jsonb_agg(to_jsonb(b) - 'run_id' order by b.name) from run_boards b where b.run_id = r.id), '[]') as boards,
   coalesce((select jsonb_agg(to_jsonb(u) - 'run_id' order by u.board) from run_unread u where u.run_id = r.id), '[]') as unread,
@@ -97,13 +91,11 @@ const toRunOfADay = (
   ...parts,
 });
 
-/** A report, and what was left out of it; null when nothing was. */
 interface ReadReport<Report> {
   report: Report;
   leftOut: string | null;
 }
 
-/** The entries of a list that are in the expected shape, and the problem of the first one that is not. */
 const readEach = <Entry>(schema: z.ZodType<Entry>, entries: readonly unknown[]) => {
   const results = entries.map((entry) => schema.safeParse(entry));
   return {
@@ -115,7 +107,6 @@ const readEach = <Entry>(schema: z.ZodType<Entry>, entries: readonly unknown[]) 
 const countOf = (count: number, noun: string): string =>
   `${count} ${noun}${count === 1 ? '' : 's'}`;
 
-/** The runs of a day with the entries that are in the expected shape, and what was left out of them. */
 const readRuns = (
   runs: readonly RunRow[],
   readParts: (run: RunRow) => {
@@ -174,14 +165,12 @@ const track = <Report>(date: string, read: () => ReadReport<Report>): TrackedDay
   }
 };
 
-/** The runs grouped by their date, in the order the rows came. */
 const runsByDate = (rows: unknown[]): Map<string, RunRow[]> =>
   Map.groupBy(z.array(runRowSchema).parse(rows), ({ day }) => day);
 
 /** The first day of year 1: JavaScript reads year 0, which PostgreSQL has not got, and refuses the query. */
 const FIRST_STORABLE_DATE = '0001-01-01';
 
-/** Whether the text names a day of the calendar as YYYY-MM-DD that PostgreSQL can hold as a date. */
 export const isCalendarDate = (text: string): boolean => {
   const moment = new Date(`${text}T00:00:00Z`);
   return (
@@ -252,15 +241,9 @@ const foldDayHeads = async (db: Queryable, userId: string): Promise<DayHeads> =>
   };
 };
 
-/**
- * Every day of one person, newest first, folded from the runs of that day that ended well, without the roles it
- * filtered out: what the pages that list roles and count days need. A day whose runs or boards are not in the expected
- * shape is named in dayProblems instead, and so is a day read without the matches that are not.
- */
 export const loadDayHeads = (db: Queryable, userId: string): Promise<DayHeads> =>
   foldedOnce(keptDayHeads, db, userId, () => foldDayHeads(db, userId));
 
-/** One day with everything it reported, or why it could not be read; null when no run of that date ended well. */
 export const loadDay = async (
   db: Queryable,
   userId: string,
@@ -277,7 +260,6 @@ export const loadDay = async (
 
 const nearestDateSchema = z.object({ day: z.string().nullable() });
 
-/** The dates before and after `date` that have a run that ended well, a valid date that loadDay() found. */
 export const adjacentDates = async (
   db: Queryable,
   userId: string,
@@ -324,9 +306,8 @@ const countRejected = async (db: Queryable, userId: string): Promise<RejectedCou
 };
 
 /**
- * How many roles each board filtered out on each day of the runs that ended well. A role counts once per day for
- * each reason, as foldDay() keeps it: the distinct board, title, company and reason. A role dropped by the title rule
- * is not counted: it never was a candidate, and the chart would show little else. An entry without a board is left out.
+ * A role dropped by the title rule is not counted: it never was a candidate, and the chart would
+ * show little else.
  */
 export const countRejectedByDayAndBoard = (
   db: Queryable,
@@ -334,18 +315,12 @@ export const countRejectedByDayAndBoard = (
 ): Promise<RejectedCounts> =>
   foldedOnce(keptRejectedCounts, db, userId, () => countRejected(db, userId));
 
-/** What ILIKE reads as a wildcard or an escape. */
 const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;
 
-/** A pattern of ILIKE that finds the word anywhere in the text, read letter for letter. */
 const containsPattern = (word: string): string =>
   `%${word.replace(LIKE_SPECIAL_CHARACTERS, '\\$&')}%`;
 
-/**
- * Every word must occur in the title or the company, as matchesQuery() has it. A role filtered out again on the same
- * day for the same reason is one row, the first of the day, as foldDay() keeps it; the rows of a day come in the
- * order of its report. The count is taken before the limit.
- */
+/** Every word must occur in the title or the company, as matchesQuery() has it. */
 const SEARCH_REJECTIONS_SQL = `
   with found as (
     select distinct on (r.day, x.entry ->> 'source', x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason')
@@ -362,10 +337,6 @@ const SEARCH_REJECTIONS_SQL = `
   order by date desc, started_at, run_id, position
   limit $3`;
 
-/**
- * The filtered-out roles of every day that match the query, newest day first: at most REJECTED_SEARCH_LIMIT of them,
- * with the count of all. A query shorter than MIN_REJECTED_SEARCH_LENGTH finds nothing.
- */
 export const searchRejections = async (
   db: Queryable,
   userId: string,

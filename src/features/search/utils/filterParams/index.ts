@@ -7,7 +7,7 @@ const BOARD_PARAM = 'board';
 const MODE_PARAM = 'mode';
 const STATUS_PARAM = 'status';
 
-/** The filters a link or a reload carries. A value the page does not know falls back to its default, so an old link still opens. */
+/** A value the page does not know falls back to its default, so an old link still opens. */
 export const filtersFromParams = (
   params: URLSearchParams,
   boardNames: readonly string[],

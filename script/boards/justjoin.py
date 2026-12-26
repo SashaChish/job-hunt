@@ -53,8 +53,8 @@ def justjoin_role(offer, config):
 
 
 def justjoin_listings(config, is_first_run):
-    """Read the offers page by page, each page pointing to the next, up to max_pages. A page that points back to one
-    already read ends the reading, so a board that repeats its pages cannot keep a run reading."""
+    """A page that points back to one already read ends the reading, so a board that repeats its
+    pages cannot keep a run reading."""
     source_config = board_settings(config, KEY, CONSTANTS)
     params = {
         "categories": ",".join(config["justjoin"]["categories"]),
@@ -82,7 +82,6 @@ def justjoin_listings(config, is_first_run):
 
 
 def justjoin_enrich(role, config):
-    """Return a JustJoin.it job page's data: ad text, contract lines and required languages."""
     details = fetch_json(f"{board_settings(config, KEY, CONSTANTS)['api_url']}/{role['detail_ref']}")
     ad_text = matching.plain_text(details.get("body"))
     return {

@@ -1,10 +1,8 @@
 import type { DroppedSearch } from '@/core/schemas/droppedSearchSchema';
 
 export interface DroppedAnswer {
-  /** The trimmed query the server answered. */
   query: string;
   found: DroppedSearch;
-  /** Empty unless the search failed. */
   errorMessage: string;
 }
 

@@ -1,7 +1,5 @@
-/** The parameter of the search of filtered-out roles that holds the words to look for. */
 export const SEARCH_QUERY_PARAMETER = 'q';
 
-/** The parameter of the History page that names the month its calendar shows, as YYYY-MM. */
 export const MONTH_PARAMETER = 'month';
 
 export const ROUTES = {

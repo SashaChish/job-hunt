@@ -1,16 +1,9 @@
-"""Pay rules: how the pay a board gives becomes the monthly figure in PLN that the floor is checked against, and the
-contract lines the report shows.
-
-Each board writes pay its own way, and its reader here returns the monthly lower bound in PLN with the text of its
-contracts. A figure whose period or currency cannot be told is shown and not counted: the run then judges the role as
-one that states no pay, so no role is dropped on a guess. The words each board writes a period or a contract with are
-in vocab.py. Standard library only, like the rest of the script.
-"""
+"""A figure whose period or currency cannot be told is shown and not counted: the run then judges
+the role as one that states no pay, so no role is dropped on a guess."""
 import re
 
 import vocab
 
-# What a pay figure is converted with: the hours and the working days of a month, the months of a year.
 HOURS_PER_MONTH = 168
 DAYS_PER_MONTH = 21
 MONTHS_PER_YEAR = 12
@@ -18,7 +11,6 @@ MONTHS_PER_YEAR = 12
 HOURLY_BELOW_PLN = 1000
 # No role is paid this much a month, so a figure from here on is a yearly one.
 YEARLY_FROM_PLN = 150000
-# A currency of a feed: its code in capitals, as a word of its own, or its sign.
 FEED_CURRENCY = r"(?:(?<![A-Za-z])(?:{codes})(?![A-Za-z])|{signs})".format(
     codes="|".join(vocab.CURRENCY_CODES), signs="|".join(re.escape(sign) for sign in vocab.CURRENCY_SYMBOLS)
 )
@@ -34,7 +26,6 @@ PRACUJ_SALARY = re.compile(
     r"(?P<currency>zł|PLN|[A-Z]{3})\b.*?/\s*(?P<period>[a-z]+)",
     re.IGNORECASE,
 )
-# The pay fields of a Bulldogjob job page, each with the contract it is for.
 BULLDOGJOB_SALARIES = (("b2bSalary", "B2B"), ("employmentSalary", "UoP"), ("otherSalary", "Zlecenie"))
 
 
@@ -48,7 +39,6 @@ def hourly_rate(monthly):
 
 
 def to_monthly(amount, unit):
-    """The monthly value of a pay figure. `unit` is "mo", "h", "day" or "yr"."""
     if unit == "yr":
         return amount / MONTHS_PER_YEAR
     factors = {"mo": 1, "h": HOURS_PER_MONTH, "day": DAYS_PER_MONTH}
@@ -56,13 +46,8 @@ def to_monthly(amount, unit):
 
 
 def period_of(amount, stated, default, rate=1.0):
-    """The period of a pay figure: "mo", "h", "day", "yr", or None when it cannot be told.
-
-    A period a board states in other words than hourly counts as stated. A figure stated hourly is hourly under
-    HOURLY_BELOW_PLN and monthly from there on, for JustJoin.it writes a monthly B2B pay as the hours of a month. A
-    figure without a period is hourly under HOURLY_BELOW_PLN, and from there on it is `default`, monthly on a Polish
-    board. Without a default, as for a figure in another currency, it is yearly from YEARLY_FROM_PLN on, and between
-    the two it could be a month or a year, so its period is None and the figure does not count towards the floor."""
+    """A figure stated hourly is hourly under HOURLY_BELOW_PLN and monthly from there on, for
+    JustJoin.it writes a monthly B2B pay as the hours of a month."""
     if stated not in (None, "h"):
         return stated
     in_pln = amount * rate
@@ -76,12 +61,11 @@ def period_of(amount, stated, default, rate=1.0):
 
 
 def pln_rate(currency, rates):
-    """PLN for one unit of a currency: 1 for PLN, else the bank's rate, or None when the bank gives none."""
     return 1.0 if currency == "PLN" else rates.get(currency)
 
 
 def format_contract(label, lower, upper, unit):
-    """One contract's pay range. `unit` is "mo", "h", "day", "yr" or "mo (as h)" (a monthly figure the board labels hourly)."""
+    """The unit "mo (as h)" is a monthly figure the board labels hourly."""
     text = f"{label} {format_amount(lower)}–{format_amount(upper)} PLN/{unit}"
     if unit == "mo":
         return text
@@ -91,8 +75,6 @@ def format_contract(label, lower, upper, unit):
 
 
 def currency_pay_text(currency, lower, upper, unit, monthly):
-    """A pay range in its own currency with its monthly value in PLN. A range without an upper bound shows the lower
-    one, and one without a period says so."""
     amounts = format_amount(lower) if upper is None else f"{format_amount(lower)}–{format_amount(upper)}"
     if unit is None:
         return f"{currency} {amounts} (period not stated)"
@@ -100,8 +82,6 @@ def currency_pay_text(currency, lower, upper, unit, monthly):
 
 
 def nofluffjobs_pay(salary):
-    """(monthly lower bound in PLN, contract line) of the salary of a No Fluff Jobs search result. Pay in another
-    currency does not count towards the floor."""
     unit = vocab.NOFLUFFJOBS_PERIODS.get(salary.get("period"))
     lower, upper = salary.get("from"), salary.get("to")
     monthly = to_monthly(lower, unit) if lower is not None and unit and salary.get("currency") in (None, "PLN") else None
@@ -112,7 +92,6 @@ def nofluffjobs_pay(salary):
 
 
 def nofluffjobs_contracts(contract_types):
-    """The contract lines of a No Fluff Jobs job page: one for each contract with a whole range in a known period."""
     lines = []
     for contract_type, terms in contract_types.items():
         salary_range = terms.get("range") or []
@@ -124,10 +103,6 @@ def nofluffjobs_contracts(contract_types):
 
 
 def justjoin_pay(entry):
-    """(monthly lower bound in PLN, unit of its contract line) of one salary entry of JustJoin.it.
-
-    JustJoin.it gives some monthly B2B pay (an hourly rate x 168) with the unit "Hour"; the size of the figure tells
-    them apart (period_of), and the line then says that the figure is monthly. A day or a year is converted."""
     lower = entry["from"]
     stated = vocab.JUSTJOIN_PERIODS.get(str(entry.get("unit") or "").lower())
     period = period_of(lower, stated, "mo")
@@ -137,8 +112,6 @@ def justjoin_pay(entry):
 
 
 def justjoin_salary(entries):
-    """(monthly lower bound in PLN, contract lines) of the salary entries of a JustJoin.it offer: the highest lower bound
-    among its PLN entries, and a line for each PLN entry with a whole range."""
     bounds, lines = [], []
     for entry in entries:
         if entry.get("currency") != "PLN" or entry.get("from") is None:
@@ -152,8 +125,8 @@ def justjoin_salary(entries):
 
 
 def feed_amount(digits, thousands_marker):
-    """The value of a figure of a feed. A "." or "," followed by three digits separates thousands, so "60.000" and
-    "120,000" are whole thousands; the last one followed by other than three digits is a decimal point, as in "1.5k"."""
+    """A "." or "," followed by three digits separates thousands; the last one followed by other
+    than three digits is a decimal point, as in "1.5k"."""
     groups = re.split(r"[.,]", digits)
     if len(groups) > 1 and len(groups[-1]) != 3:
         value = float("".join(groups[:-1]) + "." + groups[-1])
@@ -163,14 +136,6 @@ def feed_amount(digits, thousands_marker):
 
 
 def foreign_salary_monthly_pln(salary_text, rates):
-    """(monthly lower bound in PLN, display text) for the first pay range of a feed's text, such as "USD 110000 – 120000",
-    "€60k – €80k" or "USD 65 – 120", or (None, None) when it has none in a currency with a rate.
-
-    A currency counts by its sign or by its code in capitals, so "with 3-5 years" and "PHP 7 - 8" name no pay. A figure
-    without a period is read by its size (period_of): under HOURLY_BELOW_PLN an hourly rate of a contract, as the feed
-    writes one, and from YEARLY_FROM_PLN on a yearly pay. Between the two the text is shown with "period not stated"
-    and the figure does not count, so the role is judged as one that states no pay instead of being dropped on a
-    guess. A figure in PLN without a period is monthly, as on the Polish boards."""
     match = FOREIGN_SALARY_PATTERN.search(salary_text)
     if not match:
         return None, None
@@ -186,8 +151,6 @@ def foreign_salary_monthly_pln(salary_text, rates):
 
 
 def solidjobs_pay(job):
-    """(monthly lower bound in PLN, contract lines) of a SolidJobs offer: its pay and its second pay, each when it is
-    in PLN and in a period that is read."""
     salary = job.get("salary") or {}
     lines = []
     for entry in (salary, job.get("secondarySalary") or {}):
@@ -200,13 +163,11 @@ def solidjobs_pay(job):
 
 
 def bulldogjob_bounds(money):
-    """(lower, upper) of a Bulldogjob salary text such as "20 000 - 24 000", whatever space groups its digits, or None."""
     bounds = [int(re.sub(r"\s", "", digits)) for digits in re.findall(r"\d[\d\s]*", money or "")]
     return (bounds[0], bounds[-1]) if bounds else None
 
 
 def bulldogjob_pay(job):
-    """(monthly lower bound in PLN, contract lines) of a Bulldogjob job page: a line for each contract it states in PLN."""
     bounds, lines = [], []
     for field, label in BULLDOGJOB_SALARIES:
         salary = job.get(field) or {}
@@ -219,8 +180,6 @@ def bulldogjob_pay(job):
 
 
 def pracuj_salary(text):
-    """(monthly lower bound in PLN, contract line) for "110–130 zł netto (+ VAT) / godz." or "22 600–28 800 zł brutto / mies."
-    A salary in another currency or period is shown as the board wrote it and does not count towards the floor."""
     match = PRACUJ_SALARY.match(text or "")
     unit = vocab.PRACUJ_PERIODS.get(match["period"].lower(), vocab.PRACUJ_PERIODS.get(match["period"].lower()[:3])) if match else None
     if not match or unit is None:
@@ -237,13 +196,11 @@ def pracuj_salary(text):
 
 
 def protocol_unit(time_unit):
-    """"mo", "h", "day" or "yr" for a theprotocol.it time unit such as {"longForm": "miesięcznie"}, or None."""
     long_form = vocab.fold((time_unit or {}).get("longForm"))
     return next((unit for start, unit in vocab.PROTOCOL_PERIODS.items() if long_form.startswith(start)), None)
 
 
 def protocol_salary(entries):
-    """(monthly lower bound in PLN, contract lines) of the contract entries of a theprotocol.it ad."""
     lines, bounds = [], []
     for entry in entries or []:
         salary = entry.get("salary") or {}
@@ -265,8 +222,6 @@ def career_unit(interval):
 
 
 def career_salary(currency, lower, upper, interval, rates):
-    """(monthly lower bound in PLN, display text) for one pay range of a career page, or (None, None) when its lower
-    bound, its period or the rate of its currency is unknown."""
     unit = career_unit(interval)
     code = str(currency or "").upper()
     rate = pln_rate(code, rates)

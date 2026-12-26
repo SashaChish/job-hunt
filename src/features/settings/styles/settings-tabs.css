@@ -1,4 +1,3 @@
-/* One link per tab of the Settings page. The active one looks like the active item of the side navigation. */
 .settings-tabs {
   padding: 4px;
   border: 1px solid var(--border);
@@ -36,7 +35,6 @@
   font-weight: 600;
 }
 
-/* A phone lays the tabs out as a grid, so that every tab stays in view. */
 @media (max-width: 600px) {
   .settings-tabs ul {
     display: grid;

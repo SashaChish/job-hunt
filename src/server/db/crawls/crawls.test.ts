@@ -23,14 +23,12 @@ const section = (id: string): RuleSection => {
   return found;
 };
 
-/** Saves a section over what is stored now, as a page that has just been loaded does. */
 const saveSection = async (id: string, values: SectionValues) => {
   const { sections } = await readRules(database.pool, OWNER_ID);
   const expected = sections.find(({ id: sectionId }) => sectionId === id)?.values ?? {};
   return writeRuleSection(database.pool, OWNER_ID, section(id), values, expected);
 };
 
-/** Opens a run as the dashboard does before it starts the script, and returns its id. */
 const openLeasedRun = async (now = STARTED_AT): Promise<number> => {
   const opened = await openRun(
     database.pool,
@@ -42,7 +40,6 @@ const openLeasedRun = async (now = STARTED_AT): Promise<number> => {
   return opened.runId;
 };
 
-/** Opens a run and claims it, as the script does when it starts. */
 const start = async (overrides: Partial<CrawlStartRequest> = {}, now = STARTED_AT) =>
   startCrawl(
     database.pool,

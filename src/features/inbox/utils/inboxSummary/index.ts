@@ -5,10 +5,8 @@ import type { TrackedRole } from '@/core/domain/roles';
 import type { Applications } from '@/core/schemas/applicationSchema';
 
 export interface InboxSummary {
-  /** Roles without a status, newest first: the inbox. */
   toReview: TrackedRole[];
   inProgress: number;
-  /** Open roles that have waited in one status for too long. */
   waiting: number;
 }
 

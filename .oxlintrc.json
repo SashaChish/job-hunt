@@ -1,10 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "import"],
-  // Rules are listed explicitly, ported from the former ESLint config (eslint:recommended,
-  // typescript-eslint recommended, react-hooks recommended-latest, react-refresh) plus the import
-  // rules of the Applyft start repos. The rules eslint-plugin-astro gave are not ported: oxlint
-  // reads the scripts of an .astro file, not its template, and `pnpm typecheck` compiles it.
   "categories": {
     "correctness": "off"
   },
@@ -96,7 +92,6 @@
   },
   "overrides": [
     {
-      // React islands and hooks, with the React Compiler rules of react-hooks recommended-latest.
       "files": ["**/*.{ts,tsx}"],
       "rules": {
         "react/jsx-key": "error",

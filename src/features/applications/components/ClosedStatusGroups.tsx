@@ -8,7 +8,6 @@ interface ClosedStatusGroupsProps {
   editor: ApplicationsEditor;
 }
 
-/** The roles that are done, folded away until one is opened. */
 export const ClosedStatusGroups = ({ groups, editor }: ClosedStatusGroupsProps) => (
   <>
     {groups.map((group) => (

@@ -4,7 +4,6 @@ import type { Board } from '@/core/schemas/daySchema';
 
 interface Props {
   boards: readonly Board[];
-  /** Boards that could not be read, with the reason. */
   unread: readonly { board: string; reason: string }[];
 }
 

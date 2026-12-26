@@ -18,7 +18,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export const valueAt = (object: unknown, path: readonly string[]): unknown =>
   path.reduce<unknown>((current, key) => (isRecord(current) ? current[key] : undefined), object);
 
-/** A copy of `object` with `value` at `path`. A parent that is missing or not an object becomes one; other keys keep their place. */
 export const withValueAt = (object: unknown, path: readonly string[], value: unknown): unknown => {
   const [key, ...rest] = path;
   if (key === undefined) return value;
@@ -27,22 +26,16 @@ export const withValueAt = (object: unknown, path: readonly string[], value: unk
 };
 
 export interface SectionSnapshot {
-  /** The id of the section: "boards" for the switch, the key of a board, or the id of a general section. */
   readonly id: string;
-  /** The section's values as they are stored, with their defaults applied; empty when they are not in the expected shape. */
   readonly values: SectionValues;
-  /** Null unless the values are not in the expected shape. The section cannot be edited until they are. */
   readonly problem: string | null;
-  /** True when nothing of the section is stored and it cannot be read without it: the form starts blank, and Save stores it. */
   readonly startsBlank: boolean;
 }
 
 export interface Rules {
-  /** One per section the Settings page edits: the boards' switch, each board, then the general sections. */
   readonly sections: readonly SectionSnapshot[];
 }
 
-/** One stored key of the search rules: a top-level key, with everything under it as its value. */
 const settingRowSchema = z.object({ key: z.string(), value: z.unknown() });
 
 const storedValueSchema = z.object({ value: z.unknown() });
@@ -67,21 +60,18 @@ const toStoredRules = (rows: unknown): Record<string, unknown> =>
       .map(({ key, value }): [string, unknown] => [key, value]),
   );
 
-/** Reads every section of the search rules. Only the keys the page edits are checked; the rest is left alone. */
 export const readRules = async (db: Queryable, userId: string): Promise<Rules> => {
   const { rows } = await db.query('select key, value from settings where user_id = $1', [userId]);
   const stored = toStoredRules(rows);
   return { sections: EDITABLE_SECTIONS.map((section) => readSection(stored, section)) };
 };
 
-/** The top-level keys a section is stored under: a field under a board, such as nofluffjobs.categories, is in the row of that board. */
 const keysOf = (fields: readonly { id: string }[]): string[] =>
   uniqueSorted(fields.map(({ id }) => id.split('.')[0]));
 
 /** Values as they travel as JSON, so a field left undefined and one that is missing compare equal. */
 const asJson = (values: SectionValues): unknown => JSON.parse(JSON.stringify(values));
 
-/** True when the section is stored as `expected` says. A section that cannot be read is never as expected. */
 const isStoredAs = async (
   client: PoolClient,
   userId: string,
@@ -96,28 +86,15 @@ const isStoredAs = async (
   return current.problem === null && isDeepStrictEqual(asJson(current.values), asJson(expected));
 };
 
-/** The settings row that keeps when the search rules last changed. It is not a rule: startCrawl sends a dismissed posting again when it was judged before this time. */
 export const RULES_CHANGED_KEY = 'rules_changed_at';
 
-/**
- * The keys of the general sections: the rules a posting is judged by. The switch of the boards and the search and the
- * companies of a board decide only what a run reads, so a change to them judges nothing again.
- */
 const JUDGING_KEYS: ReadonlySet<string> = new Set(
   RULE_SECTIONS.flatMap(({ fields }) => fields.map(({ id }) => id.split('.')[0])),
 );
 
 export type SectionWrite = 'saved' | 'changed elsewhere';
 
-/**
- * Writes the fields of one section as they are given, in one transaction, so that a section is saved as a whole.
- * `expected` is the section as the page last read or saved it: when the stored section is no longer that, another tab
- * changed it, and nothing is written, so that change is never overwritten. Saves of one owner wait for each other, as
- * a key without a row has nothing to lock.
- * A field the values do not hold is left as it is, and every other key is carried through unchanged and never checked.
- * A save that changes a rule a posting is judged by notes the time of the change, from the clock of the database, the
- * clock that stamps every judged posting; a save that changes nothing else, or the same values saved again, does not.
- */
+/** Saves of one owner wait for each other, as a key without a row has nothing to lock. */
 export const writeRuleSection = async (
   pool: Pool,
   userId: string,

@@ -7,12 +7,9 @@ import {
 } from '@/core/domain/summaries';
 
 export interface History {
-  /** Every calendar day from the first report to today, gaps included, oldest first. */
   dates: string[];
-  /** The days with a readable report, newest first. */
   days: DayHead[];
   summaryByDate: Map<string, DaySummary>;
-  /** The values of one measure for each of the given dates; null where there is no run. */
   valueOn: (
     dates: readonly string[],
     measure: (summary: DaySummary) => number,

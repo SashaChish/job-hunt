@@ -14,7 +14,6 @@ import FilteredOutGroups from './FilteredOutGroups.astro';
 import '@/features/day/styles/print.css';
 
 interface Props {
-  /** The day with everything it reported, or why its report could not be read. */
   tracked: TrackedDay;
 }
 
@@ -120,7 +119,6 @@ const summary =
 
   document.querySelector(PRINT_ITEM)?.addEventListener('click', () => window.print());
 
-  /** On paper every group of filtered-out roles is open. Those the page opened for the print close again on the screen. */
   window.addEventListener('beforeprint', () => {
     openedForPrint = groups().filter((group) => !group.open);
     for (const group of openedForPrint) group.open = true;

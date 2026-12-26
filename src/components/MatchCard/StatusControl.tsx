@@ -5,14 +5,11 @@ import { StatusSelect } from '@/components/StatusSelect/StatusSelect';
 import './status-control.css';
 
 interface StatusControlProps {
-  /** The title of the role, which names its controls for a screen reader. */
   roleTitle: string;
   application: Application | undefined;
   isSaving: boolean;
-  /** Why the last change was not saved; empty when it was. */
   errorMessage: string;
   onStatusChange: (status: Status | null) => void;
-  /** Resolves to true when the server stored the note. */
   onNoteSave: (note: string) => Promise<boolean>;
 }
 
