@@ -1,5 +1,4 @@
 ---
-import MatchCard from '@/components/MatchCard/MatchCard.astro';
 import { ROUTES } from '@/core/constants/routes';
 import { collectRoles } from '@/core/domain/roles';
 import { appDatabase } from '@/server/appDatabase';
@@ -10,6 +9,7 @@ import { formatDayDate, todayLocalDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ProgressSummary from './ProgressSummary.astro';
 import RunNotices from './RunNotices.astro';
+import { ReviewSection } from './ReviewSection';
 import { runNotices } from '@/features/inbox/utils/runNotices';
 import { summarizeInbox } from '@/features/inbox/utils/inboxSummary';
 
@@ -20,7 +20,7 @@ const [{ days, dayProblems }, { applications, unreadableKeys, problem: applicati
 // A role whose stored status cannot be read has a status all the same, so it is not listed as one to review.
 const roles = collectRoles(days).filter(({ key }) => !unreadableKeys.includes(key));
 const latest = days[0];
-const summary = summarizeInbox({ roles, applications, latestDate: latest?.date });
+const summary = summarizeInbox({ roles, applications });
 const notices = runNotices({
   latest,
   dayProblems,
@@ -28,10 +28,17 @@ const notices = runNotices({
   today: todayLocalDate(),
 });
 
-const isAllFromLatestRun = summary.fromLatestRun === summary.toReview.length;
-const reviewNote = isAllFromLatestRun
-  ? 'New matches wait here until you set a status.'
-  : `${summary.fromLatestRun} from the latest run, ${summary.toReview.length - summary.fromLatestRun} from earlier days.`;
+const cards = summary.toReview.map(({ key, match, foundOn }) => ({
+  roleKey: key,
+  match,
+  isFromLatestRun: foundOn === latest?.date,
+}));
+const reviewedApplications = Object.fromEntries(
+  cards.flatMap(({ roleKey }) => {
+    const application = applications[roleKey];
+    return application === undefined ? [] : [[roleKey, application]];
+  }),
+);
 ---
 
 <BaseLayout title="Inbox" section="inbox">
@@ -53,19 +60,7 @@ const reviewNote = isAllFromLatestRun
 
   <RunNotices notices={notices} />
 
-  <section class="card">
-    <h2>
-      To review<span class="count">{summary.toReview.length}</span>
-    </h2>
-    {summary.toReview.length === 0 ? (
-      <p class="section-note">Nothing to review. New matches of the next run will appear here.</p>
-    ) : (
-      <p class="section-note">{reviewNote}</p>
-    )}
-    {summary.toReview.map(({ key, match }) => (
-      <MatchCard match={match} roleKey={key} application={applications[key] ?? null} />
-    ))}
-  </section>
+  <ReviewSection client:load cards={cards} applications={reviewedApplications} />
 
   <ProgressSummary
     hasRoles={roles.length > 0}

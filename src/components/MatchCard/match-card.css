@@ -1,0 +1,48 @@
+.match-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 260px);
+  gap: 8px 20px;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.match-card:last-child {
+  margin-bottom: 0;
+}
+
+.match-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.match-card-title {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.match-card-company,
+.match-card-facts {
+  color: var(--ink-secondary);
+}
+
+.match-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+}
+
+@media (max-width: 860px) {
+  .match-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

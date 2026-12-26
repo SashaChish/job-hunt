@@ -21,13 +21,12 @@ describe('summarizeInbox', () => {
   it('lists the roles without a status, newest first', () => {
     const roles = collectRoles([latest, older]);
 
-    const summary = summarizeInbox({ roles, applications: {}, latestDate: latest.date, now: NOW });
+    const summary = summarizeInbox({ roles, applications: {}, now: NOW });
 
     expect(summary.toReview.map(({ match }) => match.title)).toEqual([
       'Latest unreviewed',
       'Older unreviewed',
     ]);
-    expect(summary.fromLatestRun).toBe(1);
     expect(summary.inProgress).toBe(0);
     expect(summary.waiting).toBe(0);
   });
@@ -36,10 +35,9 @@ describe('summarizeInbox', () => {
     const roles = collectRoles([latest, older]);
     const applications = { [roles[0]?.key ?? '']: makeApplication({ status: 'saved' }) };
 
-    const summary = summarizeInbox({ roles, applications, latestDate: latest.date, now: NOW });
+    const summary = summarizeInbox({ roles, applications, now: NOW });
 
     expect(summary.toReview.map(({ match }) => match.title)).toEqual(['Older unreviewed']);
-    expect(summary.fromLatestRun).toBe(0);
     expect(summary.inProgress).toBe(1);
   });
 
@@ -50,15 +48,17 @@ describe('summarizeInbox', () => {
       [roles[1]?.key ?? '']: makeApplication({ status: 'rejected', since: daysAgo(20) }),
     };
 
-    const summary = summarizeInbox({ roles, applications, latestDate: latest.date, now: NOW });
+    const summary = summarizeInbox({ roles, applications, now: NOW });
 
     expect(summary.inProgress).toBe(1);
     expect(summary.waiting).toBe(1);
   });
 
   it('is empty before anything was listed', () => {
-    expect(
-      summarizeInbox({ roles: [], applications: {}, latestDate: undefined, now: NOW }),
-    ).toEqual({ toReview: [], fromLatestRun: 0, inProgress: 0, waiting: 0 });
+    expect(summarizeInbox({ roles: [], applications: {}, now: NOW })).toEqual({
+      toReview: [],
+      inProgress: 0,
+      waiting: 0,
+    });
   });
 });

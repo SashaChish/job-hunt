@@ -40,8 +40,8 @@
     background: none;
   }
 
-  /* The scoped rule of MatchCard is .match[data-astro-cid-x], so this selector must be longer to win. */
-  body .page .match {
+  /* The rule of MatchCard comes later than this file, so this selector must be longer to win. */
+  body .page .match-card {
     border-left-width: 2px;
     break-inside: avoid;
   }

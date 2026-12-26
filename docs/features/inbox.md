@@ -4,7 +4,8 @@ Every listed role that has no status yet, newest first, with a warning when the 
 
 ## Decisions
 
-- A role leaves the inbox only when it gets a status. There is no "seen" state: an unread role stays until it is judged.
+- A role leaves the inbox only when it gets a status. There is no "seen" state: an unread role stays until it is judged. A role given a status on the page stays on it until the page is opened again, so the change can be taken back, while the count of To review follows at once.
+- The roles to review are one island (ReviewSection), and every list of roles on the Day page is one too (MatchList): a first day lists hundreds of roles, and one island per card hydrated each with its own store of statuses.
 - A note typed on an Inbox card sets no status, and a role whose status is cleared comes back here with its note.
 
 ## Traps

@@ -7,8 +7,6 @@ import type { Applications } from '@/core/schemas/applicationSchema';
 export interface InboxSummary {
   /** Roles without a status, newest first: the inbox. */
   toReview: TrackedRole[];
-  /** How many of those came from the latest run. */
-  fromLatestRun: number;
   inProgress: number;
   /** Open roles that have waited in one status for too long. */
   waiting: number;
@@ -17,7 +15,6 @@ export interface InboxSummary {
 interface InboxInput {
   roles: readonly TrackedRole[];
   applications: Applications;
-  latestDate: string | undefined;
   now?: Date;
 }
 
@@ -27,7 +24,6 @@ const statusOf = (applications: Applications, role: TrackedRole) =>
 export const summarizeInbox = ({
   roles,
   applications,
-  latestDate,
   now = new Date(),
 }: InboxInput): InboxSummary => {
   const isOpen = (role: TrackedRole): boolean => {
@@ -43,7 +39,6 @@ export const summarizeInbox = ({
     .toSorted(newestRoleFirst);
   return {
     toReview,
-    fromLatestRun: toReview.filter((role) => role.foundOn === latestDate).length,
     inProgress: roles.filter(isOpen).length,
     waiting: roles.filter(isWaiting).length,
   };
