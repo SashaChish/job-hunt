@@ -74,6 +74,19 @@ describe('run text', () => {
     );
   });
 
+  it('says the time was not recorded for a run that ended without one', () => {
+    const finished = makeRunRecord({ ended_at: '', detail: '2 new matches' });
+    const failed = makeRunRecord({ outcome: 'failed', ended_at: '', detail: 'no boards' });
+
+    expect(formatRunMoment('', now)).toBe('at a time that was not recorded');
+    expect(describeRunState(statusOf({ runs: [finished], state: 'ok' }))).toBe(
+      'Finished at a time that was not recorded: 2 new matches.',
+    );
+    expect(describeRunState(statusOf({ runs: [failed], state: 'failed' }))).toBe(
+      'Failed at a time that was not recorded: no boards. Nothing was changed.',
+    );
+  });
+
   it('tells why a run failed, and that it changed nothing', () => {
     const failed = makeRunRecord({
       outcome: 'failed',

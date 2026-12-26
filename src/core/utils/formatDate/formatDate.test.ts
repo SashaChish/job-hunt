@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   dayOfMonth,
+  calendarDaysSince,
   daysSince,
   formatDayDate,
   formatLongDate,
@@ -38,6 +39,17 @@ describe('elapsed time', () => {
   it('counts whole days and never goes below zero', () => {
     expect(daysSince('2026-12-05T12:00:00', now)).toBe(10);
     expect(daysSince('2026-12-15T18:00:00', now)).toBe(0);
+  });
+
+  it('counts calendar days for today and yesterday, whatever the hour', () => {
+    const morning = new Date(2026, 11, 16, 9, 0);
+
+    expect(calendarDaysSince(new Date(2026, 11, 15, 23, 30).toISOString(), morning)).toBe(1);
+    expect(calendarDaysSince(new Date(2026, 11, 16, 0, 5).toISOString(), morning)).toBe(0);
+    expect(
+      calendarDaysSince(new Date(2026, 2, 28, 12, 0).toISOString(), new Date(2026, 2, 30, 12, 0)),
+    ).toBe(2);
+    expect(calendarDaysSince(new Date(2026, 11, 17, 8, 0).toISOString(), morning)).toBe(0);
   });
 
   it('names today, yesterday and longer periods', () => {

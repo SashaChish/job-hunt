@@ -29,11 +29,19 @@ export const dayOfMonth = (date: string): number => parseDate(date).getDate();
 export const todayLocalDate = (now = new Date()): string =>
   `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-/** Whole days between a moment and now, never negative. */
+/** Whole days between a moment and now, never negative: elapsed time, for how long something has waited. */
 export const daysSince = (moment: string, now = new Date()): number =>
   Math.max(0, Math.floor((now.getTime() - new Date(moment).getTime()) / DAY_IN_MS));
 
-/** "today", "yesterday" or "N days ago". */
+/** The local calendar day of a moment as a day number, so a change of the clock in spring or autumn does not count. */
+const calendarDay = (moment: Date): number =>
+  Date.UTC(moment.getFullYear(), moment.getMonth(), moment.getDate()) / DAY_IN_MS;
+
+/** Calendar days between a moment and now, never negative: 23:30 yesterday is one day ago at 09:00 today. */
+export const calendarDaysSince = (moment: string, now = new Date()): number =>
+  Math.max(0, calendarDay(now) - calendarDay(new Date(moment)));
+
+/** "today", "yesterday" or "N days ago", for a count of calendar days. */
 export const formatTimeAgo = (days: number): string => RELATIVE_DAYS.format(-days, 'day');
 
 export const uniqueSorted = (values: readonly string[]): string[] =>

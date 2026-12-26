@@ -1,7 +1,7 @@
 import type { SnackbarMessage } from '@/core/schemas/snackbarSchema';
 import { ROUTES } from '@/core/constants/routes';
 import type { RunOutcome, RunRecord, RunState, RunStatus } from '@/core/schemas/runSchema';
-import { daysSince, formatTimeAgo } from '@/core/utils/formatDate';
+import { calendarDaysSince, formatTimeAgo } from '@/core/utils/formatDate';
 
 export interface RunHistoryRow {
   readonly key: string;
@@ -13,9 +13,13 @@ export interface RunHistoryRow {
 const clock = (moment: string): string =>
   new Date(moment).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-/** "today at 13:56", "yesterday at 09:00", "3 days ago at 09:00". */
+const isMoment = (moment: string): boolean => !Number.isNaN(Date.parse(moment));
+
+/** "today at 13:56", "yesterday at 09:00", "3 days ago at 09:00". A record may lack the time, which the database allows. */
 export const formatRunMoment = (moment: string, now: Date): string =>
-  `${formatTimeAgo(daysSince(moment, now))} at ${clock(moment)}`;
+  isMoment(moment)
+    ? `${formatTimeAgo(calendarDaysSince(moment, now))} at ${clock(moment)}`
+    : 'at a time that was not recorded';
 
 export const formatDuration = (milliseconds: number): string => {
   const seconds = Math.max(0, Math.round(milliseconds / 1000));
@@ -77,8 +81,12 @@ export const describeRunState = (status: RunStatus): string => {
       return 'No run has been recorded yet.';
     case 'running':
       return `Running since ${clock(run.started_at)}, ${formatDuration(now.getTime() - startedAt)} so far.`;
-    case 'ok':
-      return `Finished ${formatRunMoment(run.ended_at, now)}, after ${formatDuration(new Date(run.ended_at).getTime() - startedAt)}: ${sentence(run.detail)}`;
+    case 'ok': {
+      const duration = isMoment(run.ended_at)
+        ? `, after ${formatDuration(Date.parse(run.ended_at) - startedAt)}`
+        : '';
+      return `Finished ${formatRunMoment(run.ended_at, now)}${duration}: ${sentence(run.detail)}`;
+    }
     case 'failed':
       return `Failed ${formatRunMoment(run.ended_at, now)}: ${sentence(run.detail)} Nothing was changed.`;
     case 'interrupted':

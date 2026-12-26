@@ -60,4 +60,13 @@ describe('formatTimeInStatus', () => {
       'Reply yesterday',
     );
   });
+
+  it('counts calendar days, so a status set late last night was set yesterday', () => {
+    const lateLastNight = new Date('2026-12-14T23:00:00').toISOString();
+    const thisMorning = new Date('2026-12-15T09:00:00');
+
+    expect(
+      formatTimeInStatus(makeApplication({ status: 'applied', since: lateLastNight }), thisMorning),
+    ).toBe('Applied yesterday');
+  });
 });
