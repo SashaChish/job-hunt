@@ -76,10 +76,6 @@
   color: var(--ink-secondary);
 }
 
-.settings-time {
-  width: 110px;
-}
-
 /* The lines under the fields of a board: what a run searches for, and what else it asks the board for. */
 .board-facts {
   display: grid;

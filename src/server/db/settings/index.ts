@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Pool } from 'pg';
 import { EDITABLE_SECTIONS } from '@/core/schemas/boards';
 import { RULE_SECTIONS, type RuleSection, type SectionValues } from '@/core/schemas/ruleSections';
-import { uniqueSorted } from '@/core/utils/formatDate';
+import { uniqueSorted } from '@/core/utils/uniqueSorted';
 import { describeIssue } from '@/core/utils/errors';
 import { inTransaction, type Queryable } from '@/server/db/database';
 

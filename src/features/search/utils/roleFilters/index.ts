@@ -4,9 +4,13 @@ import type { Applications } from '@/core/schemas/applicationSchema';
 import { isWorkModeKind, type WorkModeKind } from '@/core/utils/formatRole';
 import { matchesQuery } from '@/core/utils/search';
 import { ALL, NO_STATUS } from '@/features/search/constants';
-import type { ListedRoleRow, RowFilters, Sort, SortColumn } from '@/features/search/types';
-
-type StatusFilter = 'all' | 'none' | Status;
+import type {
+  ListedRoleRow,
+  RowFilters,
+  Sort,
+  SortColumn,
+  StatusFilter,
+} from '@/features/search/types';
 
 const compareText = (first: string, second: string, direction: SortDirection): number =>
   (direction === 'ascending' ? 1 : -1) * first.localeCompare(second);

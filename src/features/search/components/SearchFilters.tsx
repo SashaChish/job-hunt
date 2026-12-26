@@ -1,6 +1,7 @@
+import { SelectField } from '@/components/SelectField/SelectField';
 import { getStatusLabel, STATUSES } from '@/core/constants/applicationStatuses';
 import { WORK_MODE_KINDS, type WorkModeKind } from '@/core/utils/formatRole';
-import { uniqueSorted } from '@/core/utils/formatDate';
+import { uniqueSorted } from '@/core/utils/uniqueSorted';
 import { ALL, NO_STATUS } from '@/features/search/constants';
 import type { ListedRoleRow, RowFilters } from '@/features/search/types';
 import { toModeFilter, toStatusFilter } from '@/features/search/utils/roleFilters';
@@ -11,6 +12,17 @@ const MODE_LABELS: Record<WorkModeKind, string> = {
   'on-site': 'On-site',
 };
 
+const MODE_OPTIONS = [
+  { value: ALL, label: 'Any' },
+  ...WORK_MODE_KINDS.map((kind) => ({ value: kind, label: MODE_LABELS[kind] })),
+];
+
+const STATUS_OPTIONS = [
+  { value: ALL, label: 'Any' },
+  { value: NO_STATUS, label: 'Not set' },
+  ...STATUSES.map((status) => ({ value: status, label: getStatusLabel(status) })),
+];
+
 interface SearchFiltersProps {
   filters: RowFilters;
   rows: readonly ListedRoleRow[];
@@ -18,7 +30,13 @@ interface SearchFiltersProps {
 }
 
 export const SearchFilters = ({ filters, rows, onChange }: SearchFiltersProps) => {
-  const boards = uniqueSorted(rows.flatMap(({ links }) => links.map(([name]) => name)));
+  const boardOptions = [
+    { value: ALL, label: 'All boards' },
+    ...uniqueSorted(rows.flatMap(({ links }) => links.map(([name]) => name))).map((name) => ({
+      value: name,
+      label: name,
+    })),
+  ];
 
   return (
     <div className="search-filters">
@@ -32,52 +50,27 @@ export const SearchFilters = ({ filters, rows, onChange }: SearchFiltersProps) =
           onChange={(event) => onChange({ query: event.target.value })}
         />
       </label>
-      <label>
-        Board
-        <select
-          className="select"
-          value={filters.board}
-          onChange={(event) => onChange({ board: event.target.value })}
-        >
-          <option value={ALL}>All boards</option>
-          {boards.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Mode
-        <select
-          className="select"
-          value={filters.mode}
-          onChange={(event) => onChange({ mode: toModeFilter(event.target.value) })}
-        >
-          <option value={ALL}>Any</option>
-          {WORK_MODE_KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {MODE_LABELS[kind]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Status
-        <select
-          className="select"
-          value={filters.status}
-          onChange={(event) => onChange({ status: toStatusFilter(event.target.value) })}
-        >
-          <option value={ALL}>Any</option>
-          <option value={NO_STATUS}>Not set</option>
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {getStatusLabel(status)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectField
+        label="Board"
+        options={boardOptions}
+        value={filters.board}
+        isDisabled={false}
+        onChange={(board) => onChange({ board })}
+      />
+      <SelectField
+        label="Mode"
+        options={MODE_OPTIONS}
+        value={filters.mode}
+        isDisabled={false}
+        onChange={(mode) => onChange({ mode: toModeFilter(mode) })}
+      />
+      <SelectField
+        label="Status"
+        options={STATUS_OPTIONS}
+        value={filters.status}
+        isDisabled={false}
+        onChange={(status) => onChange({ status: toStatusFilter(status) })}
+      />
     </div>
   );
 };

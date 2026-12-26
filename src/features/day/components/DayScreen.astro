@@ -1,5 +1,5 @@
 ---
-import '@/components/Button/button.css';
+import { Button } from '@/components/Button/Button';
 import { ROUTES } from '@/core/constants/routes';
 import { appDatabase } from '@/server/appDatabase';
 import { readApplications } from '@/server/db/applications';
@@ -58,10 +58,10 @@ const summary =
           <a href={ROUTES.day(newer)}>{formatDayDate(newer)} →</a>
         </li>
       )}
-      <li>
-        <button type="button" class="button print-button" data-print>
+      <li class="print-button" data-print>
+        <Button type="button" isDisabled={false}>
           Print this report
-        </button>
+        </Button>
       </li>
     </ul>
   </div>
@@ -110,7 +110,7 @@ const summary =
 </BaseLayout>
 
 <script>
-  const PRINT_BUTTON = '[data-print]';
+  const PRINT_ITEM = '[data-print]';
   const GROUP = 'details.group';
 
   const groups = (): HTMLDetailsElement[] => [
@@ -118,7 +118,7 @@ const summary =
   ];
   let openedForPrint: HTMLDetailsElement[] = [];
 
-  document.querySelector(PRINT_BUTTON)?.addEventListener('click', () => window.print());
+  document.querySelector(PRINT_ITEM)?.addEventListener('click', () => window.print());
 
   /** On paper every group of filtered-out roles is open. Those the page opened for the print close again on the screen. */
   window.addEventListener('beforeprint', () => {

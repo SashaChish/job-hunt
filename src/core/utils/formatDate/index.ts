@@ -43,6 +43,3 @@ export const calendarDaysSince = (moment: string, now = new Date()): number =>
 
 /** "today", "yesterday" or "N days ago", for a count of calendar days. */
 export const formatTimeAgo = (days: number): string => RELATIVE_DAYS.format(-days, 'day');
-
-export const uniqueSorted = (values: readonly string[]): string[] =>
-  [...new Set(values)].toSorted();

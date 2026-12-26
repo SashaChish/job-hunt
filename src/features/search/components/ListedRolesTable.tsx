@@ -42,7 +42,6 @@ export const ListedRolesTable = ({
                 key={column}
                 label={label}
                 sortDirection={sortDirectionOf(column)}
-                isNumeric={false}
                 onSort={() => onSort(nextSort(sort, column))}
               />
             ))}

@@ -10,7 +10,6 @@ import {
   formatTimeAgo,
   shortMonth,
   todayLocalDate,
-  uniqueSorted,
 } from './index';
 
 describe('date formats', () => {
@@ -56,11 +55,5 @@ describe('elapsed time', () => {
     expect(formatTimeAgo(0)).toBe('today');
     expect(formatTimeAgo(1)).toBe('yesterday');
     expect(formatTimeAgo(10)).toBe('10 days ago');
-  });
-});
-
-describe('uniqueSorted', () => {
-  it('removes repeats and sorts', () => {
-    expect(uniqueSorted(['No Fluff Jobs', 'Ashby', 'Ashby'])).toEqual(['Ashby', 'No Fluff Jobs']);
   });
 });

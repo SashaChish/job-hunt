@@ -1,7 +1,8 @@
-import { useState, type ChangeEvent, type SubmitEvent } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
 import { Checkbox } from '@/components/Checkbox/Checkbox';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
+import { TimeField } from '@/components/TimeField/TimeField';
 import { saveSchedule } from '@/core/requests/saveSchedule';
 import type { ScheduleState } from '@/core/schemas/runSchema';
 import { describeError } from '@/core/utils/errors';
@@ -38,8 +39,8 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
     dismissNotice();
   };
 
-  const handleTimeChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    setTime(event.target.value);
+  const handleTimeChange = (nextTime: string): void => {
+    setTime(nextTime);
     dismissNotice();
   };
 
@@ -72,12 +73,10 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
             isDisabled={isSaving}
             onChange={handleEnabledChange}
           />
-          <input
-            className="text-input settings-time"
-            type="time"
+          <TimeField
+            label="Time of the daily run"
             value={time}
-            disabled={!isEnabled || isSaving}
-            aria-label="Time of the daily run"
+            isDisabled={!isEnabled || isSaving}
             onChange={handleTimeChange}
           />
           <Button type="submit" isDisabled={!canSave}>

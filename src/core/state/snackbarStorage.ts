@@ -20,7 +20,7 @@ export const toStoredNotice = (notice: SnackbarNotice): StoredNotice =>
     : { isHeld: false, message: toStoredMessage(notice.message), expiresAt: notice.expiresAt };
 
 /** The notice the page before left, while it still has time. One it left held counts on at once: nothing holds it here. */
-export const reviveNotice = (stored: StoredNotice, nowMs: number): SnackbarNotice | null => {
+const reviveNotice = (stored: StoredNotice, nowMs: number): SnackbarNotice | null => {
   const remainingMs = stored.isHeld ? stored.remainingMs : stored.expiresAt - nowMs;
   if (remainingMs <= 0) return null;
   return { message: stored.message, isHeld: false, expiresAt: nowMs + remainingMs };

@@ -1,9 +1,9 @@
 import type { Status } from '@/core/constants/applicationStatuses';
 import type { SortDirection } from '@/core/constants/sort';
 import type { WorkModeKind } from '@/core/utils/formatRole';
-import type { ALL, SORT_COLUMNS } from '@/features/search/constants';
+import type { ALL, NO_STATUS, SORT_COLUMNS } from '@/features/search/constants';
 
-type StatusFilter = 'all' | 'none' | Status;
+export type StatusFilter = typeof ALL | typeof NO_STATUS | Status;
 
 export type SortColumn = (typeof SORT_COLUMNS)[number];
 
