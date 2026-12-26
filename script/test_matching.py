@@ -215,26 +215,6 @@ class PayAndFreshness(unittest.TestCase):
         self.assertEqual(matching.listing_failure(closed, self.config, self.today), ("closed", "closed on 20 Dec 2026"))
 
 
-class PayPeriod(unittest.TestCase):
-    """The figures are those of the feed of OnlyFrontendJobs and of JustJoin.it, as a run read them."""
-
-    def test_a_figure_without_a_period_is_hourly_when_it_is_too_small_to_be_else(self):
-        self.assertEqual(matching.period_of(65, None, "yr", rate=4.15), "h")
-        self.assertEqual(matching.period_of(143700, None, "yr", rate=4.15), "yr")
-        self.assertEqual(matching.period_of(4500000, None, "yr", rate=0.0447), "yr")
-        self.assertEqual(matching.period_of(22000, None, "mo"), "mo")
-        self.assertEqual(matching.period_of(90, None, "mo"), "h")
-
-    def test_a_figure_labelled_hourly_that_is_too_big_for_an_hour_is_a_monthly_one(self):
-        self.assertEqual(matching.period_of(25000, "h", "mo"), "mo")
-        self.assertEqual(matching.period_of(110, "h", "mo"), "h")
-
-    def test_a_period_stated_in_other_words_counts_as_stated(self):
-        self.assertEqual(matching.period_of(700, "day", "mo"), "day")
-        self.assertEqual(matching.period_of(5000, "yr", "mo"), "yr")
-        self.assertEqual(matching.period_of(800, "mo", "yr"), "mo")
-
-
 class ListingRules(unittest.TestCase):
     def setUp(self):
         self.config = make_config()

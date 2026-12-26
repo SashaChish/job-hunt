@@ -7,6 +7,7 @@ role. The words of each level and language are in vocab.py.
 import re
 from html import unescape
 
+import pay
 import vocab
 
 MIN_WORDS_FOR_LANGUAGE = 20
@@ -58,10 +59,6 @@ def is_on_cv(must, cv_keys, longest):
 
 def plain_text(*html_fragments):
     return unescape(" ".join(TAG_PATTERN.sub(" ", fragment) for fragment in html_fragments if fragment))
-
-
-def format_amount(value):
-    return f"{value:,.0f}".replace(",", " ")
 
 
 def title_failure(title, role):
@@ -122,26 +119,9 @@ def work_mode_failure(role, location):
     return "location", f"{mode or 'on-site'}{place}"
 
 
-# No role is paid this much an hour, and none is paid this little a month or a year.
-HOURLY_BELOW_PLN = 1000
-
-
-def period_of(amount, stated, default, rate=1.0):
-    """The period of a pay figure: "mo", "h", "day" or "yr". A period a board states in other words than hourly counts
-    as stated. Otherwise the size of the figure in PLN decides: under HOURLY_BELOW_PLN it is an hourly rate, and from
-    there on it is not one, for JustJoin.it writes a monthly B2B pay as the hours of a month. `default` is what a
-    figure without a period is: monthly in PLN, yearly in another currency."""
-    if stated not in (None, "h"):
-        return stated
-    is_hourly = amount * rate < HOURLY_BELOW_PLN
-    if stated is None:
-        return "h" if is_hourly else default
-    return "h" if is_hourly else "mo"
-
-
-def pay_failure(salary_from, pay):
-    if salary_from is not None and salary_from < pay["min_monthly"]:
-        return "pay", f"offers from {format_amount(salary_from)} PLN/mo (floor {format_amount(pay['min_monthly'])})"
+def pay_failure(salary_from, rules):
+    if salary_from is not None and salary_from < rules["min_monthly"]:
+        return "pay", f"offers from {pay.format_amount(salary_from)} PLN/mo (floor {pay.format_amount(rules['min_monthly'])})"
     return None
 
 

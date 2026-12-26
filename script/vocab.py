@@ -108,6 +108,35 @@ PLACE_WORDS = (
 
 TITLE_SYNONYMS = {"developer": "engineer", "programmer": "engineer", "programista": "engineer", "inzynier": "engineer"}
 
+# How each board writes the period of a pay figure, as the periods of pay.py: "mo", "h", "day" and "yr". Pracuj.pl
+# and theprotocol.it are read by how their word starts, a career page by a word its interval holds ("per-year-salary",
+# "1 YEAR"). SolidJobs is read in months, the one period it has been seen to give.
+NOFLUFFJOBS_PERIODS = {"Month": "mo", "Hour": "h", "Day": "day", "Year": "yr"}
+JUSTJOIN_PERIODS = {"month": "mo", "hour": "h", "day": "day", "year": "yr"}
+SOLIDJOBS_PERIODS = {"Month": "mo"}
+BULLDOGJOB_PERIODS = {"month": "mo", "hour": "h", "day": "day", "year": "yr"}
+PRACUJ_PERIODS = {"godz": "h", "h": "h", "mies": "mo", "mc": "mo", "dzi": "day", "rok": "yr"}
+PROTOCOL_PERIODS = {"mies": "mo", "month": "mo", "godz": "h", "hour": "h", "dzi": "day", "day": "day", "rok": "yr", "year": "yr"}
+CAREER_PERIODS = (("year", "yr"), ("annual", "yr"), ("month", "mo"), ("hour", "h"), ("daily", "day"), ("day", "day"))
+# How a feed of jobs writes the period after a pay figure.
+FEED_PERIODS = {"/hr": "h", "/hour": "h", "/h": "h", "/day": "day", "/yr": "yr", "/year": "yr", "/mo": "mo", "/month": "mo"}
+# The currencies a pay figure of a feed is read in: by its code, in capitals, or by its sign. The codes are PLN and
+# those the central bank gives a rate for, but PHP, which in an ad names the language far more often than the peso.
+CURRENCY_CODES = (
+    "PLN", "USD", "EUR", "GBP", "CHF", "CAD", "AUD", "NZD", "SEK", "NOK", "DKK", "ISK", "CZK", "HUF", "RON", "BGN", "UAH",
+    "TRY", "ILS", "JPY", "CNY", "HKD", "SGD", "KRW", "INR", "IDR", "MYR", "THB", "ZAR", "BRL", "MXN", "CLP",
+)
+CURRENCY_SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "₹": "INR"}
+# What the report calls a contract, from the word or the number a board gives it.
+CONTRACT_LABELS = {
+    "b2b": "B2B",
+    "permanent": "UoP",
+    "mandate_contract": "Zlecenie",
+    "zlecenie": "Zlecenie",
+    "b2b_permanent": "B2B/UoP",
+}
+PROTOCOL_CONTRACTS = {0: "UoP", 1: "Zlecenie", 2: "Zlecenie", 3: "B2B"}
+
 # A word of a text: letters and digits, with the + or # stuck to its end, so C++ and C# stay whole.
 WORD = re.compile(r"[a-z0-9]+[+#]*")
 # The most words of a text that may be written as one name: front end, full stack, amazon web services.

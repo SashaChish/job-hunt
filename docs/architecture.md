@@ -4,7 +4,7 @@ The map of the dashboard: its folders, its data, its endpoints and its build. CL
 
 ## The folders
 
-- `script/`: find_jobs.py with its modules: sources.py (a reader per board), matching.py (the rules) and vocab.py (the words of levels, languages, regions and technologies); and crawl_api.py, its two calls to the dashboard.
+- `script/`: find_jobs.py with its modules: sources.py (a reader per board), matching.py (the rules), pay.py (the rules of pay: reading a figure and converting it to PLN a month) and vocab.py (the words of levels, languages, regions, technologies, pay periods and currencies); and crawl_api.py, its two calls to the dashboard.
 - `db/migrations/`: the schema, one SQL file per change, applied by dbmate. `compose.yml`: PostgreSQL in Podman. `.env`: the secrets and the address of the database; `.env.example` says what each line is. Neither `.env` nor the database is under version control.
 - `logs/run.log`: everything find_jobs.py prints, appended by the dashboard.
 - `src/core/`: shared code with no UI of its own that may run in the browser, in constants, domain, hooks, schemas, requests, state and utils. `requests/` holds every call the browser makes to the endpoints, `schemas/` the Zod schemas the types are derived from, and `state/` the zustand store.

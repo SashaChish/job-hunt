@@ -17,6 +17,7 @@ from email.utils import parsedate_to_datetime
 from html import unescape
 
 import matching
+import pay
 import vocab
 
 REQUEST_TIMEOUT_SECONDS = 120
@@ -28,29 +29,8 @@ USER_AGENT = "job-shortlist/1.0"
 CONNECTION_ERRORS = (urllib.error.URLError, TimeoutError, socket.timeout, http.client.HTTPException, ConnectionError)
 TOO_MANY_REQUESTS = 429
 ROW_ERRORS = (KeyError, TypeError, ValueError, AttributeError, IndexError)
-CONTRACT_LABELS = {
-    "b2b": "B2B",
-    "permanent": "UoP",
-    "mandate_contract": "Zlecenie",
-    "zlecenie": "Zlecenie",
-    "b2b_permanent": "B2B/UoP",
-}
-NOFLUFFJOBS_PERIODS = {"Month": "mo", "Hour": "h", "Day": "day", "Year": "yr"}
 NOFLUFFJOBS_STATE_PATTERN = re.compile(r'<script id="serverApp-state" type="application/json">(.*?)</script>', re.S)
-# How a feed of jobs writes the period of a pay figure after it; nothing when the figure says none.
-FEED_PERIODS = {"/hr": "h", "/hour": "h", "/h": "h", "/day": "day", "/yr": "yr", "/year": "yr", "/mo": "mo", "/month": "mo"}
 DATE_PREFIX = re.compile(r"\d{4}-\d{2}-\d{2}")
-CURRENCY_SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP", "₹": "INR"}
-FOREIGN_SALARY_PATTERN = re.compile(
-    r"(?P<currency>[A-Z]{3}|[$€£₹])\s*(?P<lower>[\d.,]+)\s*(?P<lower_k>k)?\s*(?:–|-|to)\s*"
-    r"(?:[A-Z]{3}|[$€£₹])?\s*(?P<upper>[\d.,]+)\s*(?P<upper_k>k)?"
-    r"\s*(?P<period>/month|/hour|/hr|/mo|/h|/day|/year|/yr)?",
-    re.IGNORECASE,
-)
-# What a pay figure is converted with: the hours and the working days of a month, the months of a year.
-HOURS_PER_MONTH = 168
-DAYS_PER_MONTH = 21
-MONTHS_PER_YEAR = 12
 EXCHANGE_RATES_URL = "https://api.nbp.pl/api/exchangerates/tables/a/?format=json"
 
 # What each reader is built around. What the owner sets is the board's row of the search rules; these are constants,
@@ -216,41 +196,6 @@ def feed_date(value):
         return None
 
 
-def hourly_rate(monthly):
-    hourly = monthly / HOURS_PER_MONTH
-    return f"{hourly:.2f}".rstrip("0").rstrip(".")
-
-
-def to_monthly(amount, unit):
-    """The monthly value of a pay figure. `unit` is "mo", "h", "day" or "yr"."""
-    if unit == "yr":
-        return amount / MONTHS_PER_YEAR
-    factors = {"mo": 1, "h": HOURS_PER_MONTH, "day": DAYS_PER_MONTH}
-    return amount * factors[unit]
-
-
-def format_contract(label, lower, upper, unit):
-    """One contract's pay range. `unit` is "mo", "h", "day", "yr" or "mo (as h)" (a monthly figure the board labels hourly)."""
-    amount = matching.format_amount
-    text = f"{label} {amount(lower)}–{amount(upper)} PLN/{unit}"
-    if unit == "mo":
-        return text
-    if unit == "mo (as h)":
-        return text + f" (≈{hourly_rate(lower)}–{hourly_rate(upper)} PLN/h)"
-    return text + f" (≈{amount(to_monthly(lower, unit))}–{amount(to_monthly(upper, unit))}/mo)"
-
-
-def salary_unit(is_hourly, taken_as_monthly=False):
-    if taken_as_monthly:
-        return "mo (as h)"
-    return "h" if is_hourly else "mo"
-
-
-def nofluffjobs_monthly(amount, period):
-    """Monthly PLN value of a No Fluff Jobs salary figure, or None when it is missing or in a period we do not convert."""
-    return to_monthly(amount, NOFLUFFJOBS_PERIODS[period]) if amount is not None and period in NOFLUFFJOBS_PERIODS else None
-
-
 def nofluffjobs_state(html, page):
     """The JSON that a No Fluff Jobs page embeds for its own scripts."""
     match = NOFLUFFJOBS_STATE_PATTERN.search(html)
@@ -285,18 +230,8 @@ def nofluffjobs_search_result(html):
 
 
 def nofluffjobs_role(posting, config):
-    salary = posting.get("salary") or {}
     location = posting.get("location") or {}
-    period = salary.get("period")
-    salary_from = nofluffjobs_monthly(salary.get("from"), period) if salary.get("currency") in (None, "PLN") else None
-    salary_text = ""
-    if salary.get("from") is not None and salary.get("to") is not None and period in NOFLUFFJOBS_PERIODS:
-        salary_text = format_contract(
-            CONTRACT_LABELS.get(salary.get("type"), str(salary.get("type") or "salary").title()),
-            salary["from"],
-            salary["to"],
-            NOFLUFFJOBS_PERIODS[period],
-        )
+    salary_from, salary_text = pay.nofluffjobs_pay(posting.get("salary") or {})
     seniorities = posting.get("seniority") or []
     role = build_role(
         source="No Fluff Jobs",
@@ -348,54 +283,18 @@ def nofluffjobs_enrich(role, config):
         " ".join((posting.get("specs") or {}).get("dailyTasks") or []),
     )
     contract_types = (posting.get("essentials") or {}).get("originalSalary", {}).get("types") or {}
-    contracts = []
-    for contract_type, terms in contract_types.items():
-        salary_range = terms.get("range") or []
-        unit = NOFLUFFJOBS_PERIODS.get(terms.get("period"))
-        if len(salary_range) != 2 or None in salary_range or unit is None:
-            continue
-        lower_bound, upper_bound = salary_range
-        contracts.append(format_contract(CONTRACT_LABELS.get(contract_type, contract_type), lower_bound, upper_bound, unit))
     return {
         "musts": musts,
         "requirement_text": requirement_text,
         "ad_text": ad_text,
-        "contracts": contracts,
+        "contracts": pay.nofluffjobs_contracts(contract_types),
         "languages": requirements.get("languages") or [],
         "notes": [],
     }
 
 
-def justjoin_monthly_lower_bound(entry):
-    """Return (monthly lower bound, is hourly, mislabelled).
-
-    JustJoin.it returns some monthly B2B salaries (hourly rate x 168) with the unit "Hour"; the size of the figure
-    tells them apart (matching.period_of).
-    """
-    lower_bound = entry.get("from")
-    if lower_bound is None:
-        return None, False, False
-    is_hourly = (entry.get("unit") or "").lower() == "hour"
-    period = matching.period_of(lower_bound, "h" if is_hourly else "mo", "mo")
-    taken_as_monthly = is_hourly and period == "mo"
-    return (lower_bound if taken_as_monthly else to_monthly(lower_bound, period)), is_hourly, taken_as_monthly
-
-
-def justjoin_contracts(entries):
-    """Contract lines for the PLN entries among an offer's salary entries."""
-    lines = []
-    for entry in entries:
-        if entry.get("currency") != "PLN" or entry.get("from") is None or entry.get("to") is None:
-            continue
-        _, is_hourly, taken_as_monthly = justjoin_monthly_lower_bound(entry)
-        label = CONTRACT_LABELS.get(entry.get("type"), str(entry.get("type")).replace("_", " ").title())
-        lines.append(format_contract(label, entry["from"], entry["to"], salary_unit(is_hourly, taken_as_monthly)))
-    return lines
-
-
 def justjoin_role(offer, config):
-    entries = [entry for entry in offer.get("employmentTypes") or [] if entry.get("currency") == "PLN" and entry.get("from") is not None]
-    monthly_bounds = [justjoin_monthly_lower_bound(entry)[0] for entry in entries]
+    salary_from, contracts = pay.justjoin_salary(offer.get("employmentTypes") or [])
     locations = offer.get("locations") or []
     closes_on = iso_date(offer.get("expiredAt"))
     office_days = (offer.get("hybridWorkSchedule") or {}).get("officeDays")
@@ -414,8 +313,8 @@ def justjoin_role(offer, config):
         work_mode=offer.get("workplaceType"),
         cities=sorted({location["city"] for location in locations if location.get("city")}),
         seniorities=seniorities,
-        salary_from=max(monthly_bounds) if monthly_bounds else None,
-        salary_text="; ".join(justjoin_contracts(offer.get("employmentTypes") or [])),
+        salary_from=salary_from,
+        salary_text="; ".join(contracts),
         url=board_settings(config, "justjoin")["job_url_format"].format(slug=offer["slug"]),
         detail_ref=offer["slug"],
         musts=[skill["name"] for skill in offer.get("requiredSkills") or []],
@@ -460,7 +359,7 @@ def justjoin_enrich(role, config):
         "musts": role["musts"],
         "requirement_text": ad_text,
         "ad_text": ad_text,
-        "contracts": justjoin_contracts(details.get("employmentTypes") or []),
+        "contracts": pay.justjoin_salary(details.get("employmentTypes") or [])[1],
         "languages": details.get("languages") or [],
         "notes": [],
     }
@@ -488,38 +387,13 @@ def feed_title(title, location):
     return role_title.strip(), company.strip()
 
 
-def feed_salary_amount(digits, thousands_marker):
-    return float(digits.replace(",", "")) * (1000 if thousands_marker else 1)
-
-
-def foreign_salary_monthly_pln(salary_text, config):
-    """Return (monthly lower bound in PLN, display text) for "USD 110000 – 120000", "€60k – €80k" or "USD 65 – 120"
-    (an hourly rate of a contract, as the feed writes it without a period)."""
-    match = FOREIGN_SALARY_PATTERN.search(salary_text)
-    if not match:
-        return None, None
-    currency = CURRENCY_SYMBOLS.get(match["currency"], match["currency"].upper())
-    rate = 1.0 if currency == "PLN" else config["exchange_rates"].get(currency)
-    if rate is None:
-        return None, None
-    lower = feed_salary_amount(match["lower"], match["lower_k"])
-    upper = feed_salary_amount(match["upper"], match["upper_k"])
-    unit = matching.period_of(lower, FEED_PERIODS.get((match["period"] or "").lower()), "yr" if currency != "PLN" else "mo", rate)
-    monthly = to_monthly(lower, unit) * rate
-    display = (
-        f"{currency} {matching.format_amount(lower)}–{matching.format_amount(upper)}/{unit}"
-        f" (≈{matching.format_amount(monthly)} PLN/mo)"
-    )
-    return monthly, display
-
-
 def onlyfrontendjobs_role(item, config):
     """A role of the RSS feed. The feed gives no level and, for a hybrid role, one place: the city it names."""
     categories = [category.text or "" for category in item.findall("category")]
     tag, location = (categories[0].lower(), categories[1]) if len(categories) >= 2 else ("", "")
     title, company = feed_title(item.findtext("title") or "", location)
     summary = (item.findtext("description") or "").split("📍")[0].strip()
-    salary_from, salary_text = foreign_salary_monthly_pln(summary, config)
+    salary_from, salary_text = pay.foreign_salary_monthly_pln(summary, config["exchange_rates"])
     role = build_role(
         source="OnlyFrontendJobs",
         source_id="ofj",
@@ -566,19 +440,12 @@ SOLIDJOBS_LANGUAGE_CODES = {
 }
 SOLIDJOBS_URL_CODE = re.compile(r"/o/([^/?#]+)")
 NEXT_DATA_PATTERN = re.compile(r'<script[^>]+id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
-BULLDOGJOB_PERIODS = {"month": "mo", "hour": "h", "day": "day", "year": "yr"}
 BULLDOGJOB_TEXT_FIELDS = ("details", "requirements", "offer", "howWeCode", "howWeManage", "howWeTest", "recruitmentProcess")
 
 
 def solidjobs_role(job, config):
     """A SolidJobs offer: the listing already carries the whole ad, the pay for each contract and the languages."""
-    salary = job.get("salary") or {}
-    monthly = salary.get("period") == "Month" and salary.get("currency") == "PLN" and salary.get("from") is not None
-    lower = salary.get("from") if monthly else None
-    contracts = []
-    for entry in [salary] + [job.get("secondarySalary") or {}]:
-        if entry.get("period") == "Month" and entry.get("currency") == "PLN" and entry.get("from") is not None and entry.get("to") is not None:
-            contracts.append(format_contract(entry.get("employmentType") or "Salary", entry["from"], entry["to"], "mo"))
+    lower, contracts = pay.solidjobs_pay(job)
     code_match = SOLIDJOBS_URL_CODE.search(job.get("url") or "")
     code = code_match.group(1) if code_match else job["jobOfferKey"]
     seniority = job.get("experienceLevel")
@@ -650,12 +517,6 @@ def bulldogjob_listing(html):
     return page["jobs"], page.get("totalCount") or 0
 
 
-def bulldogjob_bounds(money):
-    """(lower, upper) PLN of a Bulldogjob salary text such as "20 000 - 24 000", or None."""
-    bounds = [int(digits.replace(" ", "")) for digits in re.findall(r"[\d ]+", money or "") if digits.strip()]
-    return (bounds[0], bounds[-1]) if bounds else None
-
-
 def bulldogjob_contract_label(job):
     if job.get("contractB2b") and job.get("contractEmployment"):
         return "B2B/UoP"
@@ -665,7 +526,7 @@ def bulldogjob_contract_label(job):
 def bulldogjob_role(job, config):
     """A Bulldogjob listing card. It does not say whether a role is hybrid or on-site; the job page does."""
     salary = job.get("denominatedSalaryLong") or {}
-    bounds = bulldogjob_bounds(salary.get("money"))
+    bounds = pay.bulldogjob_bounds(salary.get("money"))
     cities = [city.strip() for city in (job.get("city") or "").split(",") if city.strip()]
     allowed = {vocab.spell_key(city) for city in config["location"]["hybrid_cities"]}
     hybrid_here = any(vocab.spell_key(city) in allowed for city in cities)
@@ -732,14 +593,7 @@ def bulldogjob_enrich(role, config):
     ad_text = matching.plain_text(*(bulldogjob_text(job.get(field), locale) for field in BULLDOGJOB_TEXT_FIELDS))
     years = job.get("minExperienceInYears")
     requirement_text = ad_text + (f" Minimum {years} years of experience." if years else "")
-    contracts, monthly_bounds = [], []
-    for field, label in (("b2bSalary", "B2B"), ("employmentSalary", "UoP"), ("otherSalary", "Zlecenie")):
-        salary = job.get(field) or {}
-        unit = BULLDOGJOB_PERIODS.get(str(salary.get("timeframe") or "").lower())
-        bounds = bulldogjob_bounds(salary.get("money"))
-        if salary.get("currency") == "PLN" and not salary.get("hidden") and bounds and unit:
-            contracts.append(format_contract(label, bounds[0], bounds[1], unit))
-            monthly_bounds.append(to_monthly(bounds[0], unit))
+    salary_from, contracts = pay.bulldogjob_pay(job)
     work_modes = job.get("workModes") or []
     work_mode = next((mode for mode in ("full-remote", "hybrid") if mode in work_modes), "onsite").replace("full-remote", "remote")
     cities = [(location.get("location") or {}).get("cityPl") for location in job.get("locations") or []]
@@ -750,7 +604,7 @@ def bulldogjob_enrich(role, config):
         "requirement_text": requirement_text,
         "ad_text": ad_text,
         "contracts": contracts,
-        "salary_from": max(monthly_bounds) if monthly_bounds else None,
+        "salary_from": salary_from,
         "languages": [],
         "notes": notes,
         "work_mode": work_mode,
@@ -805,36 +659,12 @@ def expected_technologies(data):
 
 
 PRACUJ_CONTRACTS = {"kontrakt b2b": "B2B", "umowa o pracę": "UoP", "umowa zlecenie": "Zlecenie", "umowa o dzieło": "Dzieło"}
-PRACUJ_PERIODS = {"godz": "h", "h": "h", "mies": "mo", "mc": "mo", "dzi": "day", "rok": "yr"}
 PRACUJ_WORK_MODES = {"praca zdalna": "remote", "praca hybrydowa": "hybrid", "praca stacjonarna": "onsite", "praca mobilna": "onsite"}
-PRACUJ_SALARY = re.compile(
-    r"^(?P<lower>\d[\d\s]*(?:[.,]\d+)?)\s*(?:[–—-]\s*(?P<upper>\d[\d\s]*(?:[.,]\d+)?))?\s*"
-    r"(?P<currency>zł|PLN|[A-Z]{3})\b.*?/\s*(?P<period>[a-z]+)",
-    re.IGNORECASE,
-)
 
 
 def pracuj_levels(names):
     """The levels of an ad of Pracuj.pl: "Starszy specjalista / Starsza specjalistka (senior)" is senior."""
     return set().union(*(vocab.levels_of_tag(name, vocab.PRACUJ_LEVELS) for name in names or []))
-
-
-def pracuj_salary(text):
-    """(monthly lower bound in PLN, contract line) for "110–130 zł netto (+ VAT) / godz." or "22 600–28 800 zł brutto / mies."
-    A salary in another currency or period is shown as the board wrote it and does not count towards the floor."""
-    match = PRACUJ_SALARY.match(text or "")
-    unit = PRACUJ_PERIODS.get(match["period"].lower(), PRACUJ_PERIODS.get(match["period"].lower()[:3])) if match else None
-    if not match or unit is None:
-        return None, text or ""
-    if match["currency"].upper() not in ("ZŁ", "PLN"):
-        return None, text
-
-    def amount(digits):
-        return float(re.sub(r"\s", "", digits).replace(",", "."))
-
-    lower, upper = amount(match["lower"]), amount(match["upper"]) if match["upper"] else amount(match["lower"])
-    line = format_contract("Salary", lower, upper, unit)
-    return to_monthly(lower, unit), line
 
 
 def pracuj_work_modes(names):
@@ -852,7 +682,7 @@ def pracuj_role(offer, config):
     places = offer.get("offers") or []
     placed = [(place, str(place.get("displayWorkplace") or "").split(",")[0].strip()) for place in places]
     city_names = list(dict.fromkeys(city for _, city in placed if city))
-    salary_from, salary_line = pracuj_salary(offer.get("salaryDisplayText"))
+    salary_from, salary_line = pay.pracuj_salary(offer.get("salaryDisplayText"))
     label = "/".join(dict.fromkeys(PRACUJ_CONTRACTS.get(vocab.fold(kind), kind) for kind in offer.get("typesOfContract") or []))
     if salary_line.startswith("Salary"):
         salary_line = (label or "Salary") + salary_line[len("Salary"):]
@@ -920,29 +750,6 @@ def pracuj_enrich(role, config):
 
 
 PROTOCOL_WORK_MODES = (("zdaln", "remote"), ("remote", "remote"), ("hybri", "hybrid"), ("stacjon", "onsite"), ("office", "onsite"))
-PROTOCOL_CONTRACTS = {0: "UoP", 1: "Zlecenie", 2: "Zlecenie", 3: "B2B"}
-PROTOCOL_PERIODS = {"mies": "mo", "month": "mo", "godz": "h", "hour": "h", "dzi": "day", "day": "day", "rok": "yr", "year": "yr"}
-
-
-def protocol_unit(time_unit):
-    """"mo", "h", "day" or "yr" for a theprotocol.it time unit such as {"longForm": "miesięcznie"}, or None."""
-    long_form = vocab.fold((time_unit or {}).get("longForm"))
-    return next((unit for start, unit in PROTOCOL_PERIODS.items() if long_form.startswith(start)), None)
-
-
-def protocol_contracts(entries):
-    """(contract lines, monthly lower bounds in PLN) for an ad's contract entries."""
-    lines, bounds = [], []
-    for entry in entries or []:
-        salary = entry.get("salary") or {}
-        unit = protocol_unit(salary.get("timeUnit"))
-        if salary.get("from") is None or salary.get("to") is None or unit is None:
-            continue
-        if str(salary.get("currencySymbol") or salary.get("currency") or "").upper() not in ("ZŁ", "PLN"):
-            continue
-        lines.append(format_contract(PROTOCOL_CONTRACTS.get(entry.get("id"), f"Contract {entry.get('id')}"), salary["from"], salary["to"], unit))
-        bounds.append(to_monthly(salary["from"], unit))
-    return lines, bounds
 
 
 def protocol_role(offer, config):
@@ -950,7 +757,7 @@ def protocol_role(offer, config):
     folded_modes = [vocab.fold(mode) for mode in offer.get("workModes") or []]
     work_mode = next((mode for word, mode in PROTOCOL_WORK_MODES if any(word in folded for folded in folded_modes)), "onsite")
     cities = [city for city in dict.fromkeys(place.get("city") for place in offer.get("workplace") or []) if city]
-    lines, bounds = protocol_contracts(offer.get("typesOfContracts"))
+    salary_from, lines = pay.protocol_salary(offer.get("typesOfContracts"))
     seniorities = [level for level in (str((item or {}).get("value") or "").title() for item in offer.get("positionLevels") or []) if level]
     role = build_role(
         source="theprotocol.it",
@@ -961,7 +768,7 @@ def protocol_role(offer, config):
         work_mode=work_mode,
         cities=[] if work_mode == "remote" else cities,
         seniorities=seniorities,
-        salary_from=max(bounds) if bounds else None,
+        salary_from=salary_from,
         salary_text="; ".join(lines),
         url=board_settings(config, "theprotocol")["job_url_format"].format(slug=offer["offerUrlName"]),
         detail_ref=offer["offerUrlName"],
@@ -1120,7 +927,6 @@ def luxoft_enrich(role, config):
 
 
 CAREER_WORK_MODES = {"remote": "remote", "hybrid": "hybrid", "onsite": "onsite", "on-site": "onsite"}
-CAREER_PERIODS = {"year": "yr", "years": "yr", "annual": "yr", "month": "mo", "monthly": "mo", "hour": "h", "hourly": "h"}
 CAREER_PAUSE_SECONDS = 1
 CAREER_RETRIES = 2
 
@@ -1140,20 +946,6 @@ def career_mode(workplace, location_text):
 def career_cities(location_text, config):
     """The hybrid cities the owner accepts that a location text names, matched however they are spelled ("Krakow, Poland" names Kraków)."""
     return [city for city in config["location"]["hybrid_cities"] if vocab.title_has(location_text, city)]
-
-
-def career_salary(currency, lower, upper, interval, config):
-    """(monthly lower bound in PLN, display text) for one pay range, or (None, None) when it is missing or unknown."""
-    unit = CAREER_PERIODS.get(str(interval or "").lower())
-    rate = config["exchange_rates"].get(str(currency or "").upper())
-    if lower is None or unit is None or rate is None:
-        return None, None
-    monthly = to_monthly(lower, unit)
-    text = (
-        f"{currency} {matching.format_amount(lower)}–{matching.format_amount(upper)}/{unit}"
-        f" (≈{matching.format_amount(monthly * rate)} PLN/mo)"
-    )
-    return monthly * rate, text
 
 
 def career_role(
@@ -1267,7 +1059,7 @@ def lever_role(token, company, posting, config):
         posting.get("additionalPlain") or posting.get("additional"),
         lever_list_text(posting.get("lists")),
     )
-    salaries = [career_salary(salary.get("currency"), salary.get("min"), salary.get("max"), salary.get("interval"), config)]
+    salaries = [pay.career_salary(salary.get("currency"), salary.get("min"), salary.get("max"), salary.get("interval"), config["exchange_rates"])]
     return career_role(
         source="Lever",
         source_id="lv",
@@ -1309,7 +1101,7 @@ def ashby_role(token, company, job, config):
         + [(job.get("address") or {}).get("postalAddress", {}).get("addressCountry") or ""]
     )
     salaries = [
-        career_salary(tier.get("currency"), tier.get("minAmount"), tier.get("maxAmount"), tier.get("interval"), config)
+        pay.career_salary(tier.get("currency"), tier.get("minAmount"), tier.get("maxAmount"), tier.get("interval"), config["exchange_rates"])
         for tier in job.get("compensationTierCompensations") or []
         if tier.get("compensationType") == "BaseSalary"
     ]
