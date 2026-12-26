@@ -220,7 +220,8 @@ export const finishCrawl = async (
       );
       await client.query(
         `insert into run_unread (run_id, board, reason)
-         select $1, board, reason from jsonb_to_recordset($2::jsonb) as unread (board text, reason text)`,
+         select $1, board, reason from jsonb_to_recordset($2::jsonb) as unread (board text, reason text)
+         on conflict (run_id, board) do nothing`,
         [runId, JSON.stringify(report.unread)],
       );
       await client.query(
@@ -236,10 +237,12 @@ export const finishCrawl = async (
         ...report.postings.listed.map((postingId): [string, string] => [postingId, '']),
         ...dismissed,
       ];
+      // One statement may not update a row twice, so a posting the report names twice is written once: listed first.
       await client.query(
         `insert into postings (user_id, posting_id, verdict, reason)
-         select $1, posting_id, verdict, reason
-         from unnest($2::text[], $3::text[], $4::text[]) as judged (posting_id, verdict, reason)
+         select distinct on (posting_id) $1::uuid, posting_id, verdict, reason
+         from unnest($2::text[], $3::text[], $4::text[]) with ordinality as judged (posting_id, verdict, reason, position)
+         order by posting_id, position
          on conflict (user_id, posting_id) do update set verdict = excluded.verdict, reason = excluded.reason, judged_at = now()`,
         [
           userId,

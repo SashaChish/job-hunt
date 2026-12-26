@@ -338,6 +338,38 @@ describe('finishCrawl', () => {
     ]);
   });
 
+  it('stores a report that names one posting twice, as listed, and a board unread twice once', async () => {
+    await emptyTables(database.pool);
+    const started = await start();
+    if (started.kind !== 'started') throw new Error('The crawl did not start.');
+
+    const finished = await finishCrawl(
+      database.pool,
+      OWNER_ID,
+      {
+        runId: started.crawl.runId,
+        outcome: 'ok',
+        detail: '',
+        report: {
+          ...report,
+          unread: [...report.unread, ...report.unread],
+          postings: { listed: ['jj:1', 'jj:1', 'nfj:2'], dismissed: { 'nfj:2': 'level is Mid' } },
+        },
+      },
+      ENDED_AT,
+    );
+
+    expect(finished).toBe('stored');
+    const { rows } = await database.pool.query<{ posting_id: string; verdict: string }>(
+      'select posting_id, verdict from postings order by posting_id',
+    );
+    expect(rows).toEqual([
+      { posting_id: 'jj:1', verdict: 'listed' },
+      { posting_id: 'nfj:2', verdict: 'listed' },
+    ]);
+    expect(await count('run_unread')).toBe(1);
+  });
+
   it('closes a run that stopped before it found anything, and stores nothing else', async () => {
     await emptyTables(database.pool);
     const started = await start();
