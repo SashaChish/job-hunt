@@ -19,6 +19,15 @@ describe('statusChangeSchema', () => {
     ).toBe(true);
   });
 
+  it('accepts the key of a role whose title names C++ or C#', () => {
+    expect(
+      statusChangeSchema.safeParse({ key: 'acme|c++ embedded engineer|', status: 'saved' }).success,
+    ).toBe(true);
+    expect(
+      statusChangeSchema.safeParse({ key: 'acme|c# engineer|senior', status: 'saved' }).success,
+    ).toBe(true);
+  });
+
   it('refuses a status outside the list', () => {
     expect(statusChangeSchema.safeParse({ ...validChange, status: 'hired' }).success).toBe(false);
     expect(statusChangeSchema.safeParse({ ...validChange, status: undefined }).success).toBe(false);

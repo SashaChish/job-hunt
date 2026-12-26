@@ -12,8 +12,11 @@ export const applicationSchema = z.object({
 
 export const applicationsSchema = z.record(z.string(), applicationSchema);
 
-/** Letters, digits, spaces and the separators roleKey() puts between company, title words and level. */
-const ROLE_KEY_PATTERN = /^[\p{L}\p{N} |\-_.]+$/u;
+/**
+ * Letters, digits, spaces, the separators roleKey() puts between company, title words and level, and the + and # that
+ * a title word such as C++ or C# keeps. roleExists() checks that the key belongs to a listed role.
+ */
+const ROLE_KEY_PATTERN = /^[\p{L}\p{N} |\-_.+#]+$/u;
 
 export const statusChangeSchema = z.object({
   key: z.string().min(1).max(MAX_ROLE_KEY_LENGTH).regex(ROLE_KEY_PATTERN),
