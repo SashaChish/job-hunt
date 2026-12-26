@@ -4,7 +4,7 @@ import { toNavPreferenceCookie } from '@/core/utils/navPreference';
 import './side-nav.css';
 
 const NAV_ITEMS = [
-  { id: 'today', label: 'Today', href: ROUTES.today },
+  { id: 'inbox', label: 'Inbox', href: ROUTES.inbox },
   { id: 'applications', label: 'Applications', href: ROUTES.applications },
   { id: 'history', label: 'History', href: ROUTES.history },
   { id: 'search', label: 'Search', href: ROUTES.search },
@@ -36,7 +36,7 @@ interface NavItemIconProps {
 
 const NavItemIcon = ({ id }: NavItemIconProps) => {
   switch (id) {
-    case 'today':
+    case 'inbox':
       return (
         <svg {...ICON_PROPS}>
           <path d="M9 2.75v5.5M6.25 6.5 9 9.25 11.75 6.5" />

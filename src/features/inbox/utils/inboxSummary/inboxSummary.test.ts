@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { collectRoles } from '@/core/domain/roles';
 import { makeApplication, makeDay, makeMatch } from '@/test/dayFixture';
-import { summarizeToday } from './index';
+import { summarizeInbox } from './index';
 
 const NOW = new Date('2026-12-15T12:00:00');
 const daysAgo = (days: number): string => new Date(NOW.getTime() - days * 86_400_000).toISOString();
@@ -17,11 +17,11 @@ const older = makeDay({
 });
 const latest = makeDay({ matches: [makeMatch({ title: 'Latest unreviewed' })] });
 
-describe('summarizeToday', () => {
+describe('summarizeInbox', () => {
   it('lists the roles without a status, newest first', () => {
     const roles = collectRoles([latest, older]);
 
-    const summary = summarizeToday({ roles, applications: {}, latestDate: latest.date, now: NOW });
+    const summary = summarizeInbox({ roles, applications: {}, latestDate: latest.date, now: NOW });
 
     expect(summary.toReview.map(({ match }) => match.title)).toEqual([
       'Latest unreviewed',
@@ -36,7 +36,7 @@ describe('summarizeToday', () => {
     const roles = collectRoles([latest, older]);
     const applications = { [roles[0]?.key ?? '']: makeApplication({ status: 'saved' }) };
 
-    const summary = summarizeToday({ roles, applications, latestDate: latest.date, now: NOW });
+    const summary = summarizeInbox({ roles, applications, latestDate: latest.date, now: NOW });
 
     expect(summary.toReview.map(({ match }) => match.title)).toEqual(['Older unreviewed']);
     expect(summary.fromLatestRun).toBe(0);
@@ -50,7 +50,7 @@ describe('summarizeToday', () => {
       [roles[1]?.key ?? '']: makeApplication({ status: 'rejected', since: daysAgo(20) }),
     };
 
-    const summary = summarizeToday({ roles, applications, latestDate: latest.date, now: NOW });
+    const summary = summarizeInbox({ roles, applications, latestDate: latest.date, now: NOW });
 
     expect(summary.inProgress).toBe(1);
     expect(summary.waiting).toBe(1);
@@ -58,7 +58,7 @@ describe('summarizeToday', () => {
 
   it('is empty before anything was listed', () => {
     expect(
-      summarizeToday({ roles: [], applications: {}, latestDate: undefined, now: NOW }),
+      summarizeInbox({ roles: [], applications: {}, latestDate: undefined, now: NOW }),
     ).toEqual({ toReview: [], fromLatestRun: 0, inProgress: 0, waiting: 0 });
   });
 });

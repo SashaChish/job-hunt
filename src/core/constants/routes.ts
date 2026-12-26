@@ -5,7 +5,7 @@ export const SEARCH_QUERY_PARAMETER = 'q';
 export const MONTH_PARAMETER = 'month';
 
 export const ROUTES = {
-  today: '/',
+  inbox: '/',
   applications: '/applications',
   history: '/history',
   historyMonth: (month: string): string =>

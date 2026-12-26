@@ -4,7 +4,7 @@ import { isWaitingTooLong } from '@/core/domain/followUp';
 import type { TrackedRole } from '@/core/domain/roles';
 import type { Applications } from '@/core/schemas/applicationSchema';
 
-export interface TodaySummary {
+export interface InboxSummary {
   /** Roles without a status, newest first: the inbox. */
   toReview: TrackedRole[];
   /** How many of those came from the latest run. */
@@ -14,7 +14,7 @@ export interface TodaySummary {
   waiting: number;
 }
 
-interface TodayInput {
+interface InboxInput {
   roles: readonly TrackedRole[];
   applications: Applications;
   latestDate: string | undefined;
@@ -24,12 +24,12 @@ interface TodayInput {
 const statusOf = (applications: Applications, role: TrackedRole) =>
   applications[role.key]?.status ?? null;
 
-export const summarizeToday = ({
+export const summarizeInbox = ({
   roles,
   applications,
   latestDate,
   now = new Date(),
-}: TodayInput): TodaySummary => {
+}: InboxInput): InboxSummary => {
   const isOpen = (role: TrackedRole): boolean => {
     const status = statusOf(applications, role);
     return status !== null && PIPELINE_STATUSES.includes(status);

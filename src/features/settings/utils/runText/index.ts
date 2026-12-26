@@ -44,7 +44,7 @@ export const runEndedNotice = (
         kind: 'success',
         title: 'Run finished',
         text: detail === '' ? 'It ended without a report.' : detail,
-        action: { label: 'See Today', href: ROUTES.today },
+        action: { label: 'See Inbox', href: ROUTES.inbox },
       };
     case 'failed':
       return {

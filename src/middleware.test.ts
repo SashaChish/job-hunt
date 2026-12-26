@@ -21,7 +21,7 @@ const pageFailingWith = (error: Error): Response =>
   new Response(
     new ReadableStream<Uint8Array>({
       start(controller) {
-        controller.enqueue(new TextEncoder().encode('<!doctype html><title>Today</title>'));
+        controller.enqueue(new TextEncoder().encode('<!doctype html><title>Inbox</title>'));
         controller.error(error);
       },
     }),

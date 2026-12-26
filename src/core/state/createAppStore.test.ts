@@ -137,8 +137,8 @@ describe('the app store with a snackbar slice', () => {
       expiresAt: NOW + SNACKBAR_DURATION_MS,
     });
 
-    page.getState().showNotice({ ...message, action: { label: 'See Today', href: '/' } });
-    const link = { label: 'See Today', href: '/' };
+    page.getState().showNotice({ ...message, action: { label: 'See Inbox', href: '/' } });
+    const link = { label: 'See Inbox', href: '/' };
     expect(createAppStore(() => storage).getState().notice).toEqual({
       message: { ...message, action: link },
       isHeld: false,

@@ -136,7 +136,7 @@ describe('run text', () => {
       kind: 'success',
       title: 'Run finished',
       text: 'No new matches. 668 new postings checked.',
-      action: { label: 'See Today', href: '/' },
+      action: { label: 'See Inbox', href: '/' },
     });
 
     const failed = makeRunRecord({ outcome: 'failed', detail: 'every board is switched off' });

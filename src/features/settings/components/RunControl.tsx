@@ -31,7 +31,7 @@ export const RunControl = ({ initialStatus }: RunControlProps) => {
       </div>
       {status.state === 'ok' && (
         <p className="section-note">
-          <a href={ROUTES.today}>See the result on Today</a>
+          <a href={ROUTES.inbox}>See the result on the Inbox page</a>
         </p>
       )}
       {status.problem !== null && (

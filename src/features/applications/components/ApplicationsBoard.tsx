@@ -41,7 +41,7 @@ export const ApplicationsBoard = ({ items, initialApplications }: ApplicationsBo
         </p>
       )}
       {groups.length === 0 && (
-        <p className="section-note">No role has a status yet. Set one on the Today page.</p>
+        <p className="section-note">No role has a status yet. Set one on the Inbox page.</p>
       )}
       {groups.length > 1 && <StatusSummary links={groups.map(toSummaryLink)} />}
       <OpenStatusGroups groups={open} editor={editor} />

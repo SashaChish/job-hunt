@@ -10,8 +10,8 @@ import { formatDayDate, todayLocalDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ProgressSummary from './ProgressSummary.astro';
 import RunNotices from './RunNotices.astro';
-import { runNotices } from '@/features/today/utils/runNotices';
-import { summarizeToday } from '@/features/today/utils/todaySummary';
+import { runNotices } from '@/features/inbox/utils/runNotices';
+import { summarizeInbox } from '@/features/inbox/utils/inboxSummary';
 
 const db = appDatabase();
 const userId = currentUserId();
@@ -19,7 +19,7 @@ const [{ days, unreadableDays }, { applications, problem: applicationsProblem }]
   await Promise.all([loadDayHeads(db, userId), readApplications(db, userId)]);
 const roles = collectRoles(days);
 const latest = days[0];
-const summary = summarizeToday({ roles, applications, latestDate: latest?.date });
+const summary = summarizeInbox({ roles, applications, latestDate: latest?.date });
 const notices = runNotices({
   latest,
   unreadableDays,
@@ -33,9 +33,9 @@ const reviewNote = isAllFromLatestRun
   : `${summary.fromLatestRun} from the latest run, ${summary.toReview.length - summary.fromLatestRun} from earlier days.`;
 ---
 
-<BaseLayout title="Today" section="today">
+<BaseLayout title="Inbox" section="inbox">
   <div class="page-head">
-    <h1>Today</h1>
+    <h1>Inbox</h1>
     <p>
       {latest
         ? `Last run ${formatDayDate(latest.date)} at ${latest.updated}. ${latest.checked} new postings checked.`
