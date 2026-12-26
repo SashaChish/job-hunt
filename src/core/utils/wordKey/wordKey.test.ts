@@ -33,6 +33,8 @@ const WORDS = [
   'włoski',
   'straße',
   'Ærø',
+  'Ǿrsted',
+  'ǽ ǣ',
   'İstanbul',
   'i18n',
   'Senior Software Engineer in Test',

@@ -16,6 +16,10 @@ class Words(unittest.TestCase):
         self.assertEqual(vocab.fold("włoski"), "wloski")
         self.assertEqual(vocab.fold_text("Łódź"), "Lodz")
 
+    def test_a_letter_with_a_stroke_and_an_accent_keeps_its_letter(self):
+        self.assertEqual(vocab.fold_text("Ǿrsted"), "Orsted")
+        self.assertEqual(vocab.fold_text("ǽ"), "ae")
+
     def test_the_words_of_a_text(self):
         self.assertEqual(
             vocab.tokens("Senior Front-end Developer (Node.js, C++/C#)"),

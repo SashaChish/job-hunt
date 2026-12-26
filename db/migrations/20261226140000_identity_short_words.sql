@@ -30,11 +30,11 @@ $$;
 -- vocab.fold: the solid letters spelled out, the accents dropped, lower case.
 create function migration_fold(value text) returns text
     language sql immutable
-    return lower(regexp_replace(normalize(
+    return lower(regexp_replace(
         replace(replace(replace(replace(replace(
-            translate(value, 'łŁøØđĐıŧŦ', 'lLoOdDitT'),
+            translate(normalize(value, NFKD), 'łŁøØđĐıŧŦ', 'lLoOdDitT'),
             'ß', 'ss'), 'æ', 'ae'), 'Æ', 'AE'), 'œ', 'oe'), 'Œ', 'OE'),
-        NFKD), '[^\x01-\x7f]', '', 'g'));
+        '[^\x01-\x7f]', '', 'g'));
 
 -- The words of a title in SHORT_TITLE_WORDS, read as role_identity reads a word.
 create function migration_short_words(title text) returns text[]

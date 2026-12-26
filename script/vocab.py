@@ -153,8 +153,9 @@ POLISH_ACCENTS = {"a": "aą", "c": "cć", "e": "eę", "l": "lł", "n": "nń", "o
 
 def fold_text(text):
     """Text without accents, so "Kraków" and "Krakow" are one word. The case stays."""
-    plain = "".join(SOLID_LETTERS.get(character, character) for character in text or "")
-    return "".join(character for character in unicodedata.normalize("NFKD", plain) if character.isascii())
+    decomposed = unicodedata.normalize("NFKD", text or "")
+    plain = "".join(SOLID_LETTERS.get(character, character) for character in decomposed)
+    return "".join(character for character in plain if character.isascii())
 
 
 def fold(text):
