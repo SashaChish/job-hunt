@@ -1,5 +1,4 @@
 """JustJoin.it: its API pages through the offers of the chosen categories, and gives each offer's ad on its own."""
-import datetime
 import time
 import urllib.parse
 
@@ -14,9 +13,6 @@ KEY = "justjoin"
 CONSTANTS = {
     "api_url": "https://justjoin.it/api/candidate-api/offers",
     "job_url_format": "https://justjoin.it/job-offer/{slug}",
-    # A bound of the pages a run reads, like the page limits of the other boards: a run after the first does not ask
-    # for offers published before it. It is not a rule of age, as the window of what is judged is the dashboard's.
-    "lookback_days": 10,
     "page_size": 100,
     "max_pages": 50,
 }
@@ -66,9 +62,6 @@ def justjoin_listings(config, is_first_run):
         "orderBy": "descending",
         "itemsCount": source_config["page_size"],
     }
-    if not is_first_run:
-        lookback_start = datetime.date.today() - datetime.timedelta(days=source_config["lookback_days"])
-        params["publishedAfter"] = lookback_start.isoformat()
     offers, notes, cursor, cursors_read = [], [], 0, set()
     for _ in range(source_config["max_pages"]):
         page = fetch_json(f"{source_config['api_url']}?{urllib.parse.urlencode(params)}&from={cursor}")

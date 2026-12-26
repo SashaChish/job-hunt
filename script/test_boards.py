@@ -167,6 +167,12 @@ class JustJoinPages(unittest.TestCase):
     def test_the_pages_are_read_until_the_last(self):
         self.assertEqual(self.read([100, 200, None]), (["jj:j0", "jj:j1", "jj:j2"], [], 3))
 
+    def test_a_run_after_the_first_asks_for_offers_of_any_age(self):
+        config = dict(make_config(), exchange_rates={}, justjoin={"categories": ["javascript"]})
+        with mock.patch.object(justjoin, "fetch_json", return_value={"data": [], "meta": {}}) as fetch:
+            justjoin.justjoin_listings(config, False)
+        self.assertNotIn("publishedAfter", fetch.call_args.args[0])
+
     def test_a_page_that_points_back_ends_the_reading(self):
         ids, notes, requests = self.read([100, 100, 100])
         self.assertEqual((ids, requests), (["jj:j0", "jj:j1"], 2))
