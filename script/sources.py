@@ -141,9 +141,27 @@ def fetch_json(url):
     return json.loads(fetch_text(url))
 
 
+def text_values(values):
+    """The texts of a list that say something: a missing, empty or non-text value is left out, so the report holds
+    lists of strings only."""
+    return [value for value in values or [] if isinstance(value, str) and value.strip()]
+
+
+def required_text(value, name):
+    """A text a role cannot be shown without. A listing that lacks it is malformed, and rows_to_roles counts it so."""
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"the listing has no {name}")
+    return value
+
+
 def build_role(
     source, source_id, listing_id, title, company, work_mode, cities, seniorities, salary_from, salary_text, url, detail_ref, musts
 ):
+    """A listing in the shared role shape, with the types the report of a run must have: a listing without an id, a
+    title, a company or a link is malformed, and a list keeps only its texts."""
+    if listing_id is None or not str(listing_id).strip():
+        raise ValueError("the listing has no id")
+    title, company, url = required_text(title, "title"), required_text(company, "company"), required_text(url, "link")
     return {
         "source": source,
         "id": f"{source_id}:{listing_id}",
@@ -151,14 +169,14 @@ def build_role(
         "title": title,
         "company": company,
         "work_mode": work_mode,
-        "cities": cities,
-        "seniorities": seniorities,
+        "cities": text_values(cities),
+        "seniorities": text_values(seniorities),
         "levels": set(),
         "salary_from": salary_from,
-        "contracts": [salary_text] if salary_text else [],
+        "contracts": text_values([salary_text]),
         "url": url,
         "detail_ref": detail_ref,
-        "musts": musts,
+        "musts": text_values(musts),
         "matched": [],
         "missing": [],
         "is_polish": False,

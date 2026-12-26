@@ -11,6 +11,7 @@ import http.client
 import os
 import sys
 import time
+import traceback
 import urllib.error
 
 import crawl_api
@@ -27,12 +28,18 @@ class RunFailed(Exception):
     """A run that stops before anything is reported; the message is the reason, for stderr and the run record."""
 
 
-# What a board can fail with: a connection problem, or a page in a shape the readers do not expect.
+# What reading the bank's rates can fail with: a connection problem, or an answer in a shape that is not expected.
 NETWORK_ERRORS = (
     urllib.error.URLError, TimeoutError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError, IndexError, OSError,
 )
-# What a run stops for: a rule that keeps it from reporting anything, or any of the board errors above.
-RUN_ERRORS = (RunFailed, *NETWORK_ERRORS)
+# The most characters of an error that a reason keeps; the traceback in the log holds the rest.
+REASON_LENGTH = 300
+
+
+def error_reason(error):
+    """An error as a short reason for the report: its name and the start of its message."""
+    reason = f"{type(error).__name__}: {error}"
+    return reason if len(reason) <= REASON_LENGTH else reason[: REASON_LENGTH - 1] + "…"
 
 
 def enabled_sources(config):
@@ -69,17 +76,21 @@ def past_deadline(deadline):
 
 def assess_role(source, role, config, today, unreadable_pages):
     """Check a role against its job page: (role, None) to list it, (None, (stage, reason)) when it cannot be listed.
-    A page in a shape the reader does not expect lists the role too, and adds its error name to unreadable_pages."""
+
+    A job page that cannot be fetched raises its connection error, and the caller leaves the role for the next run. A
+    page in a shape the reader does not expect lists the role, and adds its error name to unreadable_pages."""
     try:
         details = source["enrich"](role, config)
-    except sources.ROW_ERRORS as error:
+    except sources.CONNECTION_ERRORS:
+        raise
+    except Exception as error:
+        if not isinstance(error, sources.ROW_ERRORS):
+            traceback.print_exc()
         role["notes"].append(f"job page not readable ({type(error).__name__})")
         unreadable_pages.append(type(error).__name__)
         return role, None
-    except NETWORK_ERRORS as error:
-        role["notes"].append(f"details unavailable ({type(error).__name__})")
-        return role, None
-    role.update(work_mode=details.get("work_mode") or role["work_mode"], cities=details.get("cities") or role["cities"])
+    cities = sources.text_values(details.get("cities"))
+    role.update(work_mode=details.get("work_mode") or role["work_mode"], cities=cities or role["cities"])
     role["closes_on"] = details.get("closes_on") or role["closes_on"]
     role["salary_from"] = details.get("salary_from") if details.get("salary_from") is not None else role["salary_from"]
     role["posted_on"] = details.get("posted_on") or role.get("posted_on")
@@ -95,15 +106,16 @@ def assess_role(source, role, config, today, unreadable_pages):
     other_language = matching.language_required_in_text(details["ad_text"], spoken)
     if other_language:
         return None, ("language", f"job page asks for another language: “{other_language}”")
-    failure = matching.requirement_failure(role["title"], details["musts"], details["requirement_text"], config)
+    musts = sources.text_values(details["musts"])
+    failure = matching.requirement_failure(role["title"], musts, details["requirement_text"], config)
     if failure:
         return None, failure
-    matched, missing = matching.assess_stack(details["musts"], role["title"], config["role"], config["cv"]["skills"])
+    matched, missing = matching.assess_stack(musts, role["title"], config["role"], config["cv"]["skills"])
     is_polish = matching.is_polish_text(details["ad_text"]) if details.get("ad_in_polish") is None else details["ad_in_polish"]
     if "pl" in spoken:
         is_polish = False
     role["notes"] += details["notes"] + ["ad in Polish"] * is_polish
-    role.update(contracts=details["contracts"], matched=matched, missing=missing, is_polish=is_polish)
+    role.update(contracts=sources.text_values(details["contracts"]), matched=matched, missing=missing, is_polish=is_polish)
     return role, None
 
 
@@ -165,25 +177,30 @@ class BoardRun:
 
 
 def assess_source(source_name, source, config, memory, is_first_run, today, deadline):
-    """Read one board and judge every posting that is new to the run. Returns the run of the board."""
+    """Read one board and judge every posting that is new to the run. Returns the run of the board.
+
+    A posting the board gives twice is judged once: paging by offset or by page can repeat an offer while the board
+    changes, and the report must hold each posting once."""
     listings, notes = source["listings"](config, is_first_run)
     board = BoardRun(source_name, memory, is_first_run)
     board.listings, board.notes = len(listings), notes
-    groups = {}
+    groups, seen = {}, set()
     for listing in listings:
-        if listing["id"] not in memory["known"]:
-            groups.setdefault(listing["role_key"], []).append(listing)
+        if listing["id"] in memory["known"] or listing["id"] in seen:
+            continue
+        seen.add(listing["id"])
+        groups.setdefault(listing["role_key"], []).append(listing)
     board.fresh = sum(1 for copies in groups.values() for copy in copies if copy["id"] not in memory["rejudged"])
-    unreadable_pages, left_for_next_run = [], 0
+    unreadable_pages, unfetched_pages, left_for_next_run = [], [], 0
     for copies in groups.values():
-        role = representative_copy(copies, config)
         # Every posting of the role was dropped before the search rules last changed, so this run judges it again.
         dropped_before = all(copy["id"] in memory["rejudged"] for copy in copies)
         failure = matching.role_failure(copies, config, today)
         if failure:
-            board.drop_from_listing(role, failure, [copy["id"] for copy in copies], dropped_before)
+            board.drop_from_listing(representative_copy(copies, config), failure, [copy["id"] for copy in copies], dropped_before)
             continue
         passing = [copy for copy in copies if matching.listing_failure(copy, config, today) is None]
+        role = representative_copy(passing, config)
         role["ids"] = [copy["id"] for copy in passing]
         board.judge_dropped([copy["id"] for copy in copies if copy["id"] not in role["ids"]], "another location")
         reported_on = matching.reported_before(role["identity"], memory["identities"])
@@ -199,7 +216,12 @@ def assess_source(source_name, source, config, memory, is_first_run, today, dead
             continue
         if source.get("opens_job_page", True):
             time.sleep(sources.REQUEST_PAUSE_SECONDS)
-        assessment, failure = assess_role(source, role, config, today, unreadable_pages)
+        try:
+            assessment, failure = assess_role(source, role, config, today, unreadable_pages)
+        except sources.CONNECTION_ERRORS as error:
+            # Like a role past the deadline, the role is not judged, so it is not stored as judged unchecked.
+            unfetched_pages.append(type(error).__name__)
+            continue
         if assessment is None:
             # A drop made on the job page is news: the role then passed every rule of the listing.
             board.drop(role, failure, role["ids"], is_news=True)
@@ -211,6 +233,9 @@ def assess_source(source_name, source, config, memory, is_first_run, today, dead
     if unreadable_pages:
         errors = ", ".join(sorted(set(unreadable_pages)))
         board.notes.append(f"{len(unreadable_pages)} job pages could not be read: {errors}")
+    if unfetched_pages:
+        errors = ", ".join(sorted(set(unfetched_pages)))
+        board.notes.append(f"{len(unfetched_pages)} job pages could not be fetched ({errors}); their roles are left for the next run")
     if left_for_next_run:
         board.notes.append(f"stopped at the run deadline; {left_for_next_run} roles left for the next run")
     return board
@@ -231,7 +256,10 @@ def match_ratio(role):
 
 def read_boards(boards_to_read, config, memory, is_first_run, today, deadline):
     """Run every enabled board; a board that cannot be read is reported without stopping the others.
-    Returns the run of each board that was read, and a line for each board that was not."""
+    Returns the run of each board that was read, and a line for each board that was not.
+
+    Whatever a board fails with stops that board alone, and its traceback goes to the log. A stop from the keyboard is
+    not an Exception, so it still ends the run."""
     boards, unread = [], []
     for source_name, source in boards_to_read.items():
         if past_deadline(deadline):
@@ -239,8 +267,9 @@ def read_boards(boards_to_read, config, memory, is_first_run, today, deadline):
             continue
         try:
             boards.append(assess_source(source_name, source, config, memory, is_first_run, today, deadline))
-        except NETWORK_ERRORS as error:
-            unread.append(f"{source_name}: {type(error).__name__}: {error}")
+        except Exception as error:
+            traceback.print_exc()
+            unread.append(f"{source_name}: {error_reason(error)}")
     return boards, unread
 
 
@@ -458,21 +487,24 @@ def run_recorded():
         return 1
     try:
         headline, report, rates = run(start)
-    except RUN_ERRORS as error:
-        reason = str(error) if isinstance(error, RunFailed) else f"{type(error).__name__}: {error}"
-        report_end(start["runId"], "failed", reason)
-        print(f"Shortlist failed, nothing was changed: {reason}", file=sys.stderr)
+    except RunFailed as error:
+        report_end(start["runId"], "failed", str(error))
+        print(f"Shortlist failed, nothing was changed: {error}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         report_end(start["runId"], "interrupted", "stopped from the keyboard")
         return 130
     except Exception as error:
-        report_end(start["runId"], "failed", f"{type(error).__name__}: {error}")
+        report_end(start["runId"], "failed", error_reason(error))
         raise
     try:
         crawl_api.finish(start["runId"], "ok", headline, report, rates)
     except crawl_api.CrawlRejected as error:
         print(f"The shortlist ran, but the dashboard did not take its report: {error}", file=sys.stderr)
+        # A report the dashboard answered and refused is closed as failed, so its record is not left open. A 409 says
+        # the record is not this run's to close, and a dashboard that cannot be reached would not take that either.
+        if error.status is not None and error.status != crawl_api.CONFLICT_STATUS:
+            report_end(start["runId"], "failed", f"the dashboard did not take the report: {error}")
         return 1
     return 0
 

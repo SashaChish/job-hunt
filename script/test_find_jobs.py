@@ -1,0 +1,190 @@
+"""Tests of how find_jobs.py reads the boards, judges their postings and reports a run, on boards made up here.
+
+No board, bank or dashboard is called. Run with `python3 -m unittest discover -s script -p "test_*.py"`.
+"""
+import contextlib
+import datetime
+import io
+import time
+import unittest
+import urllib.error
+import xml.etree.ElementTree as ElementTree
+from unittest import mock
+
+import crawl_api
+import find_jobs
+import sources
+from test_matching import make_config
+
+TODAY = datetime.date(2026, 12, 21)
+
+
+def make_listing(listing_id, **fields):
+    """A listing as a reader gives it, built by the shared role shape of sources.py."""
+    values = dict(
+        source="Test board", source_id="tb", listing_id=listing_id, title="Senior Frontend Developer (React)",
+        company="Netguru", work_mode="remote", cities=[], seniorities=["Senior"], salary_from=20000, salary_text="B2B 20 000 PLN/mo",
+        url=f"https://example.com/{listing_id}", detail_ref=listing_id, musts=["React"],
+    )
+    values.update(fields)
+    return sources.build_role(**values)
+
+
+def job_page(**fields):
+    """What a reader gives for a job page that every rule passes."""
+    details = {
+        "musts": ["React", "TypeScript"], "requirement_text": "3 years of experience", "ad_text": "We build web apps in React.",
+        "contracts": ["B2B 20 000–25 000 PLN/mo"], "languages": [], "notes": [],
+    }
+    details.update(fields)
+    return details
+
+
+def make_board(listings, enrich=None):
+    """A board whose listings are made up here; it opens no job page, so the run does not pause before one."""
+
+    def read_listings(config, is_first_run):
+        if isinstance(listings, BaseException):
+            raise listings
+        return list(listings), []
+
+    return {"listings": read_listings, "enrich": enrich or (lambda role, config: job_page()), "opens_job_page": False}
+
+
+def empty_memory():
+    return {"known": set(), "rejudged": set(), "identities": []}
+
+
+def assess(board, deadline=None):
+    config = dict(make_config(), exchange_rates={})
+    return find_jobs.assess_source("Test board", board, config, empty_memory(), False, TODAY, deadline or time.monotonic() + 3600)
+
+
+class BoardBoundary(unittest.TestCase):
+    def test_a_board_that_fails_with_any_error_is_unread_and_the_others_are_kept(self):
+        boards = {
+            "Feed": make_board(ElementTree.ParseError("syntax error: line 1, column 0")),
+            "Test board": make_board([make_listing("1")]),
+        }
+        log = io.StringIO()
+        with contextlib.redirect_stderr(log):
+            read, unread = find_jobs.read_boards(boards, dict(make_config(), exchange_rates={}), empty_memory(), False, TODAY, time.monotonic() + 3600)
+        self.assertEqual(unread, ["Feed: ParseError: syntax error: line 1, column 0"])
+        self.assertEqual([board.name for board in read], ["Test board"])
+        self.assertEqual(len(read[0].matches), 1)
+        self.assertIn("Traceback", log.getvalue())
+
+    def test_a_stop_from_the_keyboard_still_ends_the_run(self):
+        boards = {"Test board": make_board(KeyboardInterrupt())}
+        with self.assertRaises(KeyboardInterrupt):
+            find_jobs.read_boards(boards, dict(make_config(), exchange_rates={}), empty_memory(), False, TODAY, time.monotonic() + 3600)
+
+    def test_a_long_reason_is_cut_short(self):
+        reason = find_jobs.error_reason(ValueError("x" * 1000))
+        self.assertEqual(len(reason), find_jobs.REASON_LENGTH)
+        self.assertTrue(reason.startswith("ValueError: xxx"))
+
+
+class JudgingABoard(unittest.TestCase):
+    def test_a_posting_the_board_gives_twice_is_judged_once(self):
+        board = assess(make_board([make_listing("1"), make_listing("1"), make_listing("2", cities=["Kraków"], work_mode="hybrid")]))
+        self.assertEqual(len(board.matches), 1)
+        self.assertEqual(board.matches[0]["ids"], ["tb:1", "tb:2"])
+        self.assertEqual(board.listed, ["tb:1", "tb:2"])
+        self.assertEqual(board.fresh, 2)
+
+    def test_a_dropped_posting_given_twice_is_dismissed_once(self):
+        junior = dict(title="Junior Frontend Developer", seniorities=["Junior"])
+        board = assess(make_board([make_listing("1", **junior), make_listing("1", **junior)]))
+        self.assertEqual(board.dismissed, {"tb:1": "level is junior"})
+        self.assertEqual(len(board.dropped), 1)
+
+    def test_the_role_shown_is_a_copy_that_passes(self):
+        # The remote copy would be shown first, but it pays under the floor; the copy in Kraków passes.
+        remote = make_listing("1", salary_from=9000)
+        krakow = make_listing("2", work_mode="hybrid", cities=["Kraków"])
+        board = assess(make_board([remote, krakow]))
+        self.assertEqual(len(board.matches), 1)
+        self.assertEqual(board.matches[0]["url"], "https://example.com/2")
+        self.assertEqual(board.listed, ["tb:2"])
+        self.assertEqual(board.dismissed, {"tb:1": "another location"})
+
+    def test_a_job_page_that_cannot_be_fetched_leaves_the_role_for_the_next_run(self):
+        def unreachable(role, config):
+            raise urllib.error.HTTPError(role["url"], 429, "Too Many Requests", {}, None)
+
+        board = assess(make_board([make_listing("1", salary_from=None)], enrich=unreachable))
+        self.assertEqual((board.matches, board.listed, board.dismissed, board.dropped), ([], [], {}, []))
+        self.assertEqual(board.notes, ["1 job pages could not be fetched (HTTPError); their roles are left for the next run"])
+
+    def test_a_job_page_in_another_shape_lists_the_role_with_a_note(self):
+        def unreadable(role, config):
+            raise ElementTree.ParseError("not well-formed")
+
+        log = io.StringIO()
+        with contextlib.redirect_stderr(log):
+            board = assess(make_board([make_listing("1")], enrich=unreadable))
+        self.assertEqual(board.listed, ["tb:1"])
+        self.assertEqual(board.matches[0]["notes"], ["job page not readable (ParseError)"])
+        self.assertEqual(board.notes, ["1 job pages could not be read: ParseError"])
+        self.assertIn("Traceback", log.getvalue())
+
+    def test_a_role_past_the_deadline_is_left_for_the_next_run(self):
+        board = assess(make_board([make_listing("1")]), deadline=time.monotonic() - 1)
+        self.assertEqual((board.matches, board.listed, board.dismissed), ([], [], {}))
+        self.assertEqual(board.notes, ["stopped at the run deadline; 1 roles left for the next run"])
+
+    def test_a_job_page_gives_texts_only_to_the_report(self):
+        board = assess(make_board([make_listing("1")], enrich=lambda role, config: job_page(musts=["React", None, ""], contracts=[None, "B2B"])))
+        role = board.matches[0]
+        self.assertEqual((role["matched"], role["missing"], role["contracts"]), (["React"], [], ["B2B"]))
+
+
+class Report(unittest.TestCase):
+    def test_every_link_of_a_listed_role_is_a_pair_of_texts(self):
+        board = assess(make_board([make_listing("1")]))
+        role = find_jobs.merge_copies(board.matches, make_config())[0]
+        entry = find_jobs.match_to_json(role)
+        self.assertEqual(entry["links"], [["Test board", "https://example.com/1"]])
+        self.assertEqual(entry["seniorities"], ["Senior"])
+
+
+class RecordedRun(unittest.TestCase):
+    """How a run tells the dashboard its end; the calls to the dashboard are replaced here."""
+
+    def run_recorded(self, finish_errors):
+        """Runs once with a report the dashboard answers with each of `finish_errors` in turn. Returns the exit code and
+        the calls to finish."""
+        calls = []
+
+        def finish(*arguments):
+            calls.append(arguments)
+            if finish_errors:
+                raise finish_errors.pop(0)
+
+        with mock.patch.object(crawl_api, "start", return_value={"runId": 7}), mock.patch.object(crawl_api, "finish", finish), \
+                mock.patch.object(find_jobs, "run", return_value=("1 new match", {"checked": 1}, None)), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = find_jobs.run_recorded()
+        return code, calls
+
+    def test_a_report_that_is_taken_ends_well(self):
+        code, calls = self.run_recorded([])
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [(7, "ok", "1 new match", {"checked": 1}, None)])
+
+    def test_a_report_the_dashboard_refuses_closes_the_run_as_failed(self):
+        refused = crawl_api.CrawlRejected("the dashboard answered 400 to /api/crawl/result: bad report", 400)
+        code, calls = self.run_recorded([refused])
+        self.assertEqual(code, 1)
+        self.assertEqual(calls[1], (7, "failed", "the dashboard did not take the report: the dashboard answered 400 to /api/crawl/result: bad report"))
+
+    def test_a_report_refused_as_a_conflict_or_unreachable_is_not_sent_again(self):
+        for error in (crawl_api.CrawlRejected("closed", 409), crawl_api.CrawlRejected("unreachable", is_temporary=True)):
+            code, calls = self.run_recorded([error])
+            self.assertEqual(code, 1)
+            self.assertEqual(len(calls), 1, error)
+
+
+if __name__ == "__main__":
+    unittest.main()
