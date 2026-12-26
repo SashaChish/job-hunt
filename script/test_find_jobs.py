@@ -15,21 +15,21 @@ from unittest import mock
 
 import crawl_api
 import find_jobs
-import sources
+from boards.common import build_role
 from test_matching import make_config
 
 TODAY = datetime.date(2026, 12, 21)
 
 
 def make_listing(listing_id, **fields):
-    """A listing as a reader gives it, built by the shared role shape of sources.py."""
+    """A listing as a reader gives it, built by the shared role shape of the readers."""
     values = dict(
         source="Test board", source_id="tb", listing_id=listing_id, title="Senior Frontend Developer (React)",
         company="Netguru", work_mode="remote", cities=[], seniorities=["Senior"], salary_from=20000, salary_text="B2B 20 000 PLN/mo",
         url=f"https://example.com/{listing_id}", detail_ref=listing_id, musts=["React"],
     )
     values.update(fields)
-    return sources.build_role(**values)
+    return build_role(**values)
 
 
 def job_page(**fields):

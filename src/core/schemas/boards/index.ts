@@ -61,9 +61,9 @@ export interface Board extends BoardSettings {
 
 /**
  * One line per board, keyed by its name. A board added to BOARD_NAMES without its line here does not compile. The order
- * of the page is that of BOARD_NAMES, which is the order of SOURCES in script/sources.py.
+ * of the page is that of BOARD_NAMES, which is the order of BOARDS in script/sources.py.
  *
- * The address and the page limits of a board are constants of script/sources.py; its row holds only what the owner
+ * The address and the page limits of a board are the constants of its module in script/boards/; its row holds only what the owner
  * sets, and the script reads a board that has nothing to set without a row.
  */
 const SETTINGS = {
