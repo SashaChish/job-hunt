@@ -5,9 +5,8 @@ The page of one day, `/day/YYYY-MM-DD`: the report of that day with the roles it
 ## Decisions
 
 - Printing is the browser's print dialog, so a PDF is made on demand and no file is kept.
-- The filtered-out roles are grouped by reason, the most common first. Roles whose title named no looked-for role come last, in their own groups: they are the most and say the least.
-- The page counts the roles with other titles in its summary only for a day that does not list them. A day since they are stored shows them in that last group instead.
-- A day lists the roles its run dropped among the postings it judged for the first time. A first run counts the roles dropped by the title rule and lists them from the next run on, and a role dropped before the rules last changed is listed again only when the run opened its job page: thousands of old drops would bury the day. The headline of the run says how many postings were judged again.
+- The roles dropped by the title rule come last, in their own groups: they are the most and say the least.
+- A role dropped before the search rules last changed is listed as dropped again only when the run opens its job page: thousands of old drops would bury the day.
 
 ## Traps
 

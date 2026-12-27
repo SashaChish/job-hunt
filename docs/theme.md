@@ -53,7 +53,6 @@ tokens.css declares every role with its value in light mode and, where it differ
 ## Contrast floors
 
 - Text in a palette tone needs a contrast of 4.5:1 against what it sits on. A mark, such as a bar or a focus ring, needs 3:1, and so does the edge of a control. The last two columns of the palette table tell whether a tone meets the floor on a surface.
-- A state is never shown by colour alone: `--critical` and `--warning` always come with an icon and a label, and each kind of Snackbar has a sign of its own. Text never takes a series colour.
 - `transparent`, `none` and `currentColor` are allowed in a component, because they take their colour from what is around them.
 
 ## Extending the theme
@@ -70,6 +69,4 @@ Add a tone between its neighbours on the same hue, so that lightness keeps risin
 
 ## Charts
 
-The calendar on the History page is a sequential ramp in four buckets, lowest to highest: the match count of a day chooses `--seq-fill-1` to `--seq-fill-4`. Its fill is a tint of the accent and not a solid tone, so the ink of the page reads on every step in both modes, a quiet day recedes and a busy one stands out. The shares stop before 40% on white: from there the APCA value of 12px text drops under Lc 75. Every cell prints its count.
-
-The pair `--series-1` and `--series-2` was validated with the validator of the dataviz skill in both modes: `#d35b24` with `#257de0` on `#ffffff`, and `#d35b24` with `#338ced` on `#191919`. A new chart colour is validated the same way before it is used.
+The calendar on the History page is a sequential ramp in four buckets, lowest to highest: the match count of a day chooses `--seq-fill-1` to `--seq-fill-4`. Its fill is a tint of the accent and not a solid tone, so the ink of the page reads on every step in both modes, a quiet day recedes and a busy one stands out. The shares stop before 40% on white: from there the APCA value of 12px text drops under Lc 75.
