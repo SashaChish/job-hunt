@@ -47,7 +47,6 @@ const boardsTabOf = async (pool: Pool, userId: string, boardKey: string | undefi
     openKey: open?.key ?? null,
     disabledBoards: toStringList(switches.values['disabled_boards']),
     switchesProblem: switches.problem,
-    searchWords: toStringList(snapshotOf(sections, 'role').values['role.titles_any']),
     settingsByBoard: Object.fromEntries(
       BOARDS.map((board) => {
         const { values, problem, startsBlank } = snapshotOf(sections, board.key);
@@ -107,7 +106,6 @@ const title = openTab === null ? 'Settings' : openTab.title;
       disabledBoards={boardsTab.disabledBoards}
       switchesProblem={boardsTab.switchesProblem}
       settingsByBoard={boardsTab.settingsByBoard}
-      searchWords={boardsTab.searchWords}
     />
   )}
 

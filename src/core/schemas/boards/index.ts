@@ -3,37 +3,27 @@ import { BOARD_NAMES, type BoardName } from '@/core/constants/boards';
 import { ROUTES } from '@/core/constants/routes';
 import {
   RULE_SECTIONS,
-  choiceListField,
   pairsField,
-  searchWordsField,
-  someOf,
   toRuleSection,
-  type FieldOption,
   type RuleField,
   type RuleSection,
 } from '@/core/schemas/ruleSections';
 import { toStringList } from '@/core/utils/fieldValues';
-import { JUSTJOIN_CATEGORIES, NOFLUFFJOBS_CATEGORIES, SOLIDJOBS_CATEGORIES } from './options';
 
-const SEARCH_LABEL = 'Search for';
 const COMPANIES_LABEL = 'Companies to read';
+const SEARCH_OF_WORDS = 'The words of the Role section, one search per word.';
+const SEARCH_OF_CATEGORIES =
+  'Its own categories that match the words and skills of the Role section.';
+const SUMMARY_OF_ROLE_WORDS = 'Role words';
+const SUMMARY_OF_ROLE_WORDS_AND_LEVELS = 'Role words and levels';
 
-/** At least one category: a board asked for nothing returns nothing. */
-const categoriesField = (id: string, options: readonly FieldOption[]): RuleField =>
-  choiceListField(id, SEARCH_LABEL, options, someOf(options).min(1, 'Tick at least one category.'));
-
-const companiesField = (id: string): RuleField => pairsField(id, COMPANIES_LABEL);
-
-/**
- * Every board declares one of the three, so the card of every board starts the same way: with
- * "Search for".
- */
-export type BoardSearch =
-  | { readonly kind: 'categories'; readonly field: RuleField }
-  /** The board takes free words: pills to type, with the words of the Role section offered to pick. */
-  | { readonly kind: 'words'; readonly field: RuleField }
-  /** The board cannot be asked for anything. `text` says what a run reads instead and `summary` is the line of the list. */
-  | { readonly kind: 'none'; readonly text: string; readonly summary: string };
+/** What a run asks a board for. The owner sets nothing for it: a run takes it from the General tab. */
+interface BoardSearch {
+  /** The line of the card. */
+  readonly text: string;
+  /** The line of the list. */
+  readonly summary: string;
+}
 
 export type GeneralFieldId = (typeof RULE_SECTIONS)[number]['fields'][number]['id'];
 
@@ -42,8 +32,10 @@ export interface BoardSettings {
   readonly key: string;
   readonly note: string;
   readonly search: BoardSearch;
+  /** Only a career page has it: the companies to read cannot come from the General tab. */
   readonly companies?: RuleField;
-  readonly alsoAsked: readonly GeneralFieldId[];
+  /** The fields of the General tab a run takes from when it asks the board. */
+  readonly picks: readonly GeneralFieldId[];
 }
 
 export interface Board extends BoardSettings {
@@ -52,111 +44,100 @@ export interface Board extends BoardSettings {
   readonly fields: readonly RuleField[];
 }
 
+const companiesField = (id: string): RuleField => pairsField(id, COMPANIES_LABEL);
+
 const SETTINGS = {
   'No Fluff Jobs': {
     key: 'nofluffjobs',
-    note: 'A Polish board that states the pay in every ad. It is asked for its own categories.',
-    search: {
-      kind: 'categories',
-      field: categoriesField('nofluffjobs.categories', NOFLUFFJOBS_CATEGORIES),
-    },
-    alsoAsked: ['level.accepted', 'location.hybrid_cities'],
+    note: 'A Polish board that states the pay in every ad.',
+    search: { text: SEARCH_OF_CATEGORIES, summary: SUMMARY_OF_ROLE_WORDS_AND_LEVELS },
+    picks: ['role.titles_any', 'role.skills_core', 'level.accepted', 'location.hybrid_cities'],
   },
   'JustJoin.it': {
     key: 'justjoin',
     note: 'A Polish board. Its categories are technologies: javascript also covers the frontend and the Node.js roles.',
-    search: {
-      kind: 'categories',
-      field: categoriesField('justjoin.categories', JUSTJOIN_CATEGORIES),
-    },
-    alsoAsked: [],
+    search: { text: SEARCH_OF_CATEGORIES, summary: SUMMARY_OF_ROLE_WORDS },
+    picks: ['role.titles_any', 'role.skills_core'],
   },
   OnlyFrontendJobs: {
     key: 'onlyfrontendjobs',
     note: 'A feed of frontend roles only. For another role it finds nothing, so switch it off.',
     search: {
-      kind: 'none',
       text: 'Nothing. The feed cannot be asked for anything.',
       summary: 'Frontend feed',
     },
-    alsoAsked: [],
+    picks: [],
   },
   SolidJobs: {
     key: 'solidjobs',
-    note: 'A Polish board whose listing holds the whole ad. It is asked for a kind of role; the skills rule of the Role section drops what does not fit.',
+    note: 'A Polish board whose listing holds the whole ad.',
     search: {
-      kind: 'categories',
-      field: categoriesField('solidjobs.categories', SOLIDJOBS_CATEGORIES),
+      text: 'Nothing. A run reads every IT role, and the rules choose.',
+      summary: 'Every IT role',
     },
-    alsoAsked: [],
+    picks: [],
   },
   Bulldogjob: {
     key: 'bulldogjob',
-    note: 'A Polish board without a search of its own.',
+    note: 'A Polish board that is asked for specializations and technology tags, never for text.',
     search: {
-      kind: 'none',
-      text: 'Nothing. A run reads every role at the levels accepted, and the rules choose.',
-      summary: 'Levels only',
+      text: 'Its own specializations and technologies that match the words and skills of the Role section, at the levels accepted. With no match, every role at those levels.',
+      summary: SUMMARY_OF_ROLE_WORDS_AND_LEVELS,
     },
-    alsoAsked: ['level.accepted', 'location.hybrid_cities'],
+    picks: ['role.titles_any', 'role.skills_core', 'level.accepted', 'location.hybrid_cities'],
   },
   'Pracuj.pl': {
     key: 'pracuj',
-    note: 'The largest Polish board. It is asked for free words.',
-    search: { kind: 'words', field: searchWordsField('pracuj.keywords', SEARCH_LABEL) },
-    alsoAsked: [],
+    note: 'The largest Polish board.',
+    search: { text: SEARCH_OF_WORDS, summary: SUMMARY_OF_ROLE_WORDS },
+    picks: ['role.titles_any'],
   },
   'theprotocol.it': {
     key: 'theprotocol',
-    note: 'A Polish board for IT. It is asked for free words.',
-    search: { kind: 'words', field: searchWordsField('theprotocol.keywords', SEARCH_LABEL) },
-    alsoAsked: [],
+    note: 'A Polish board for IT.',
+    search: { text: SEARCH_OF_WORDS, summary: SUMMARY_OF_ROLE_WORDS },
+    picks: ['role.titles_any'],
   },
   Luxoft: {
     key: 'luxoft',
-    note: 'The career page of one company. It is asked for free words.',
-    search: { kind: 'words', field: searchWordsField('luxoft.keywords', SEARCH_LABEL) },
-    alsoAsked: [],
+    note: 'The career page of one company.',
+    search: { text: SEARCH_OF_WORDS, summary: SUMMARY_OF_ROLE_WORDS },
+    picks: ['role.titles_any'],
   },
   Greenhouse: {
     key: 'greenhouse',
     note: 'The job boards that companies run on Greenhouse.',
     search: {
-      kind: 'none',
       text: 'Nothing. A run reads the page of each company below.',
       summary: 'Company pages',
     },
     companies: companiesField('greenhouse.companies'),
-    alsoAsked: [],
+    picks: [],
   },
   Lever: {
     key: 'lever',
     note: 'The job boards that companies run on Lever.',
     search: {
-      kind: 'none',
       text: 'Nothing. A run reads the page of each company below.',
       summary: 'Company pages',
     },
     companies: companiesField('lever.companies'),
-    alsoAsked: [],
+    picks: [],
   },
   Ashby: {
     key: 'ashby',
     note: 'The job boards that companies run on Ashby.',
     search: {
-      kind: 'none',
       text: 'Nothing. A run reads the page of each company below.',
       summary: 'Company pages',
     },
     companies: companiesField('ashby.companies'),
-    alsoAsked: [],
+    picks: [],
   },
 } satisfies Record<BoardName, BoardSettings>;
 
-const fieldsOf = ({ search, companies }: BoardSettings): readonly RuleField[] => [
-  ...(search.kind === 'none' ? [] : [search.field]),
-  ...(companies === undefined ? [] : [companies]),
-];
+const fieldsOf = ({ companies }: BoardSettings): readonly RuleField[] =>
+  companies === undefined ? [] : [companies];
 
 export const BOARDS: readonly Board[] = BOARD_NAMES.map((name) => {
   const settings = SETTINGS[name];

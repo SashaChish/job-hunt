@@ -1,4 +1,5 @@
-"""Bulldogjob: listing pages for each accepted level, and a job page that says the pay and the work mode."""
+"""Bulldogjob: the listing pages of the specializations and technologies that match the words of the Role section, at the
+levels accepted, and a job page that says the pay and the work mode."""
 import json
 import time
 import urllib.parse
@@ -6,7 +7,9 @@ import urllib.parse
 import matching
 import pay
 import vocab
-from boards.common import NEXT_DATA_PATTERN, REQUEST_PAUSE_SECONDS, board_settings, build_role, fetch_text, iso_date, next_page_props, rows_to_roles
+from boards.common import (
+    NEXT_DATA_PATTERN, REQUEST_PAUSE_SECONDS, board_settings, build_role, fetch_text, iso_date, next_page_props, role_words, rows_to_roles,
+)
 
 NAME = "Bulldogjob"
 KEY = "bulldogjob"
@@ -21,10 +24,53 @@ BULLDOGJOB_TEXT_FIELDS = ("details", "requirements", "offer", "howWeCode", "howW
 
 
 def bulldogjob_listing(html):
+    """The cards of a page, how many the listing holds, and the filters the page names. The board drops a filter it does
+    not know and answers the whole list, so what it was asked for is the only proof that it was asked."""
     page = next_page_props(html, "Bulldogjob listing")
     if not isinstance(page.get("jobs"), list):
         raise ValueError("Bulldogjob listing page has no offers")
-    return page["jobs"], page.get("totalCount") or 0
+    return page["jobs"], page.get("totalCount") or 0, (page.get("slugState") or {}).get("filters") or {}
+
+
+def bulldogjob_streams(config):
+    """The listings to read, each the filters of its address with the values the page must name."""
+    levels = vocab.level_words_for(vocab.BULLDOGJOB_LEVELS, config["level"]["accepted"])
+    words = role_words(config)
+    specializations = vocab.board_values(vocab.BULLDOGJOB_ROLE_OF, words)
+    technologies = vocab.board_values(vocab.BULLDOGJOB_SKILL_OF, words)
+    # A role the board has no value for is still read: with nothing to ask for, every role at the levels accepted.
+    if not specializations and not technologies:
+        return [{"experienceLevel": levels}]
+    return [
+        {kind: values, "experienceLevel": levels}
+        for kind, values in (("role", specializations), ("skills", technologies))
+        if values
+    ]
+
+
+def bulldogjob_path(filters):
+    return "/".join(f"{kind},{','.join(values)}" for kind, values in filters.items())
+
+
+def refused_filter(page_filters, asked):
+    for kind, values in asked.items():
+        echoed = [entry.get("value") if isinstance(entry, dict) else entry for entry in page_filters.get(kind) or []]
+        if sorted(echoed, key=str) != sorted(values):
+            return kind
+    return None
+
+
+def unique_jobs(rows):
+    """A role that several listings give is read once. A row without an id is kept, for rows_to_roles to count it."""
+    seen, unique = set(), []
+    for row in rows:
+        job_id = row.get("id") if isinstance(row, dict) else None
+        if job_id is not None:
+            if job_id in seen:
+                continue
+            seen.add(job_id)
+        unique.append(row)
+    return unique
 
 
 def bulldogjob_contract_label(job):
@@ -66,17 +112,23 @@ def bulldogjob_role(job, config):
 def bulldogjob_listings(config, is_first_run):
     """Cards carry no date, so new offers are known by their id."""
     source_config = board_settings(config, KEY, CONSTANTS)
-    jobs, notes = [], []
-    for level in vocab.level_words_for(vocab.BULLDOGJOB_LEVELS, config["level"]["accepted"]):
+    rows, notes = [], []
+    for filters in bulldogjob_streams(config):
+        asked = ", ".join(value for kind, values in filters.items() if kind != "experienceLevel" for value in values) or "every role"
         for page_number in range(1, source_config["max_pages"] + 1):
-            page_jobs, total = bulldogjob_listing(fetch_text(f"{source_config['listing_url']}/experienceLevel,{level}/page,{page_number}"))
-            jobs.extend(page_jobs)
+            page_jobs, total, page_filters = bulldogjob_listing(
+                fetch_text(f"{source_config['listing_url']}/{bulldogjob_path(filters)}/page,{page_number}")
+            )
+            refused = refused_filter(page_filters, filters)
+            if refused:
+                raise ValueError(f"the listing page does not name the {refused} it was asked for")
+            rows.extend(page_jobs)
             if len(page_jobs) < source_config["page_size"] or page_number * source_config["page_size"] >= total:
                 break
             time.sleep(REQUEST_PAUSE_SECONDS)
         else:
-            notes.append(f"stopped at {source_config['max_pages']} pages of {level} roles; some were missed")
-    roles, malformed = rows_to_roles(jobs, lambda job: bulldogjob_role(job, config))
+            notes.append(f"stopped at {source_config['max_pages']} pages of {asked}; some were missed")
+    roles, malformed = rows_to_roles(unique_jobs(rows), lambda job: bulldogjob_role(job, config))
     return roles, notes + malformed
 
 

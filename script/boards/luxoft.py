@@ -1,4 +1,4 @@
-"""Luxoft: the list of its own career site for each keyword, and a job page with the data it gives search engines."""
+"""Luxoft: the list of its own career site for each word of the Role section, and a job page with the data it gives search engines."""
 import json
 import re
 import time
@@ -6,7 +6,9 @@ import urllib.parse
 from html import unescape
 
 import matching
-from boards.common import REQUEST_PAUSE_SECONDS, allowed_cities, board_settings, build_role, feed_work_mode, fetch_text, iso_date, rows_to_roles
+from boards.common import (
+    REQUEST_PAUSE_SECONDS, allowed_cities, board_settings, build_role, feed_work_mode, fetch_text, iso_date, rows_to_roles, title_words,
+)
 
 NAME = "Luxoft"
 KEY = "luxoft"
@@ -65,7 +67,7 @@ def luxoft_listings(config, is_first_run):
     """Cards carry no date, so a new ad is known by its address."""
     source_config = board_settings(config, KEY, CONSTANTS)
     jobs, notes = {}, []
-    for keyword in config["luxoft"]["keywords"]:
+    for keyword in title_words(config):
         for page_number in range(1, source_config["max_pages"] + 1):
             params = {"perPage": source_config["page_size"], "page": page_number, "keyword": keyword}
             page = luxoft_cards(fetch_text(f"{source_config['listing_url']}?{urllib.parse.urlencode(params)}"))

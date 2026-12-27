@@ -64,12 +64,6 @@ export const makeRunRecord = (overrides: Partial<RunRecord> = {}): RunRecord => 
 export const makeScriptConfig = (
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> => ({
-  nofluffjobs: { categories: ['frontend'] },
-  justjoin: { categories: ['javascript'] },
-  solidjobs: { categories: ['Developer'] },
-  pracuj: { keywords: ['senior frontend'] },
-  theprotocol: { keywords: ['frontend developer'] },
-  luxoft: { keywords: ['React'] },
   greenhouse: { companies: { boxinc: 'Box' } },
   lever: { companies: { swingdev: 'SwingDev' } },
   ashby: { companies: { clickup: 'ClickUp' } },

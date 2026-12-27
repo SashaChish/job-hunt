@@ -33,6 +33,7 @@ const BOARD_KEYS = [
   'lever',
   'ashby',
 ];
+const CAREER_PAGES = ['greenhouse', 'lever', 'ashby'];
 
 const storedValuesOf = (
   config: Record<string, unknown>,
@@ -86,57 +87,13 @@ describe('boards', () => {
 
   it('reads a field that names a key the rules lack as a problem, not as its default', () => {
     const misspelled = toRuleSection({
-      id: 'nofluffjobs',
-      title: 'No Fluff Jobs',
+      id: 'lever',
+      title: 'Lever',
       note: '',
-      fields: [listField('nofluffjobs.category', 'Category')],
+      fields: [listField('lever.company', 'Company')],
     });
-    expect(problemIn(misspelled, storedValuesOf(makeScriptConfig(), 'nofluffjobs'))).toBe(
-      'nofluffjobs.category: This setting has not been set.',
-    );
-  });
-
-  it('refuses a category that is empty or not one of the board, and a list a board cannot work without', () => {
-    expect(problemIn(ruleSectionOf('solidjobs'), { 'solidjobs.categories': [] })).toBe(
-      'solidjobs.categories: Tick at least one category.',
-    );
-    expect(
-      problemIn(ruleSectionOf('solidjobs'), { 'solidjobs.categories': ['Developer', 'Tester'] }),
-    ).toBe('');
-    expect(problemIn(ruleSectionOf('solidjobs'), { 'solidjobs.categories': ['Frontend'] })).toBe(
-      'solidjobs.categories.0: Choose one of the listed values.',
-    );
-    expect(problemIn(ruleSectionOf('nofluffjobs'), { 'nofluffjobs.categories': [] })).toBe(
-      'nofluffjobs.categories: Tick at least one category.',
-    );
-    expect(
-      problemIn(ruleSectionOf('nofluffjobs'), { 'nofluffjobs.categories': ['Frontend'] }),
-    ).toBe('nofluffjobs.categories.0: Choose one of the listed values.');
-    expect(
-      problemIn(ruleSectionOf('justjoin'), { 'justjoin.categories': ['javascript', 'javascript'] }),
-    ).toBe('');
-    expect(problemIn(ruleSectionOf('luxoft'), { 'luxoft.keywords': [' '] })).toBe(
-      'luxoft.keywords: Add at least one entry.',
-    );
-  });
-
-  it('offers the words of its board as chips, each once, and takes several of them', () => {
-    for (const board of BOARDS) {
-      for (const field of board.fields.filter(({ kind }) => kind === 'choiceList')) {
-        const values = (field.options ?? []).map(({ value }) => value);
-        expect(values.length > 0, field.id).toBe(true);
-        expect(new Set(values).size, field.id).toBe(values.length);
-        expect(problemIn(ruleSectionOf(board.key), { [field.id]: values }), field.id).toBe('');
-      }
-    }
-    expect(boardOf('nofluffjobs')?.fields[0]?.options?.map(({ value }) => value)).toContain(
-      'frontend',
-    );
-    expect(boardOf('justjoin')?.fields[0]?.options?.map(({ value }) => value)).toContain(
-      'javascript',
-    );
-    expect(boardOf('solidjobs')?.fields[0]?.options?.map(({ value }) => value)).toContain(
-      'Developer',
+    expect(problemIn(misspelled, storedValuesOf(makeScriptConfig(), 'lever'))).toBe(
+      'lever.company: This setting has not been set.',
     );
   });
 
@@ -156,45 +113,40 @@ describe('boards', () => {
     ).toEqual(['greenhouse.companies', 'lever.companies', 'ashby.companies']);
   });
 
-  it('gives every board the same card: a search, then at most the companies, under the same two labels', () => {
+  it('gives every board the same card: what a run asks it for, then at most the companies', () => {
     for (const board of BOARDS) {
-      const labels = [
-        ...(board.search.kind === 'none' ? [] : ['Search for']),
-        ...(board.companies === undefined ? [] : ['Companies to read']),
-      ];
+      const isCareerPage = CAREER_PAGES.includes(board.key);
       expect(
         board.fields.map(({ label }) => label),
         board.key,
-      ).toEqual(labels);
-      expect(
-        board.fields.map(({ id }) => id.split('.')[0]),
-        board.key,
-      ).toEqual(board.fields.map(() => board.key));
-      if (board.search.kind === 'categories') {
-        expect(board.search.field.kind, board.key).toBe('choiceList');
-        expect(board.search.field.id.startsWith(`${board.key}.`), board.key).toBe(true);
-      }
-      if (board.search.kind === 'words')
-        expect(board.search.field.kind, board.key).toBe('searchWords');
+      ).toEqual(isCareerPage ? ['Companies to read'] : []);
+      expect(board.search.text !== '' && board.search.summary !== '', board.key).toBe(true);
     }
   });
 
-  it('names the fields of the General tab that a run also asks a board for', () => {
-    expect(boardOf('nofluffjobs')?.alsoAsked).toEqual(['level.accepted', 'location.hybrid_cities']);
-    expect(boardOf('bulldogjob')?.alsoAsked).toEqual(['level.accepted', 'location.hybrid_cities']);
-    expect(boardOf('justjoin')?.alsoAsked).toEqual([]);
-    expect(generalFieldOf('level.accepted')).toEqual({
-      id: 'level.accepted',
-      label: 'Levels accepted',
-      href: '/settings/general/level',
-    });
+  it('names the fields of the General tab that a run takes from when it asks a board', () => {
+    const picksOf = (key: string) => boardOf(key)?.picks;
+    expect(picksOf('nofluffjobs')).toEqual([
+      'role.titles_any',
+      'role.skills_core',
+      'level.accepted',
+      'location.hybrid_cities',
+    ]);
+    expect(picksOf('bulldogjob')).toEqual(picksOf('nofluffjobs'));
+    expect(picksOf('justjoin')).toEqual(['role.titles_any', 'role.skills_core']);
+    expect(picksOf('pracuj')).toEqual(['role.titles_any']);
+    expect(picksOf('solidjobs')).toEqual([]);
+    expect(picksOf('lever')).toEqual([]);
+    for (const board of BOARDS) {
+      for (const id of board.picks) expect(generalFieldOf(id)?.id, `${board.key}: ${id}`).toBe(id);
+    }
     expect(generalFieldOf('nowhere')).toBeUndefined();
   });
 
-  it('is a section with no field for a board that has nothing to set', () => {
-    for (const key of ['onlyfrontendjobs', 'bulldogjob']) {
-      expect(ruleSectionOf(key)?.fields).toEqual([]);
-      expect(ruleSectionOf(key)?.valuesSchema.parse({})).toEqual({});
+  it('is a section with no field for every board but a career page', () => {
+    for (const { key } of BOARDS.filter(({ companies }) => companies === undefined)) {
+      expect(ruleSectionOf(key)?.fields, key).toEqual([]);
+      expect(ruleSectionOf(key)?.valuesSchema.parse({}), key).toEqual({});
     }
   });
 

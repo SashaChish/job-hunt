@@ -4,10 +4,11 @@ import json
 import time
 import unittest
 import urllib.error
+import urllib.parse
 from unittest import mock
 
 import sources
-from boards import bulldogjob, career, common, greenhouse, justjoin, nofluffjobs, onlyfrontendjobs, pracuj
+from boards import bulldogjob, career, common, greenhouse, justjoin, luxoft, nofluffjobs, onlyfrontendjobs, pracuj, solidjobs, theprotocol
 from test_matching import make_config
 
 
@@ -19,6 +20,25 @@ def listing_fields(**fields):
     )
     values.update(fields)
     return values
+
+
+def next_data_page(props):
+    return f'<script id="__NEXT_DATA__" type="application/json">{json.dumps({"props": {"pageProps": props}})}</script>'
+
+
+def query_of(url):
+    return {name: values[0] for name, values in urllib.parse.parse_qs(urllib.parse.urlparse(url).query).items()}
+
+
+def bulldogjob_cards(count, start=0):
+    return [
+        {"id": f"b{number}", "position": "Senior Frontend Developer", "company": {"name": "Netguru"}, "experienceLevel": "senior"}
+        for number in range(start, start + count)
+    ]
+
+
+def bulldogjob_page(jobs, total, filters):
+    return next_data_page({"jobs": jobs, "totalCount": total, "slugState": {"page": 1, "perPage": 50, "filters": filters}})
 
 
 class RoleShape(unittest.TestCase):
@@ -117,10 +137,11 @@ class Readers(unittest.TestCase):
         self.assertEqual(nofluffjobs.nofluffjobs_city_slug("Wrocław"), "wroclaw")
         self.assertEqual(nofluffjobs.nofluffjobs_city_slug("Łódź"), "lodz")
         self.assertEqual(nofluffjobs.nofluffjobs_city_slug("Zielona Góra"), "zielona-gora")
-        config = dict(self.config, nofluffjobs={"categories": ["frontend"]})
+        config = dict(self.config)
         config["location"] = dict(config["location"], hybrid_cities=["Wrocław", "Łódź"])
-        url = nofluffjobs.nofluffjobs_search_url(common.board_settings(config, nofluffjobs.KEY, nofluffjobs.CONSTANTS), config)
+        url = nofluffjobs.nofluffjobs_search_url(common.board_settings(config, nofluffjobs.KEY, nofluffjobs.CONSTANTS), ["frontend", "fullstack"], config)
         self.assertIn("city%3Dremote%2Cwroclaw%2Clodz", url)
+        self.assertIn("category%3Dfrontend%2Cfullstack", url)
 
     def test_a_feed_title_without_a_company_is_malformed(self):
         self.assertEqual(onlyfrontendjobs.feed_title("Senior Frontend Engineer — Plentific (Remote - Europe)", "Remote - Europe"), ("Senior Frontend Engineer", "Plentific"))
@@ -152,7 +173,7 @@ class Readers(unittest.TestCase):
 
 class JustJoinPages(unittest.TestCase):
     def read(self, pages, max_pages=50):
-        config = dict(make_config(), exchange_rates={}, justjoin={"categories": ["javascript"], "max_pages": max_pages})
+        config = dict(make_config(), exchange_rates={}, justjoin={"max_pages": max_pages})
         offer = {"guid": "j1", "title": "Frontend Developer", "companyName": "Gamma", "slug": "gamma-frontend"}
         answers = [{"data": [dict(offer, guid=f"j{number}")], "meta": {"next": {"cursor": cursor}}} for number, cursor in enumerate(pages)]
         with mock.patch.object(justjoin, "fetch_json", side_effect=answers) as fetch, mock.patch("time.sleep"):
@@ -163,7 +184,7 @@ class JustJoinPages(unittest.TestCase):
         self.assertEqual(self.read([100, 200, None]), (["jj:j0", "jj:j1", "jj:j2"], [], 3))
 
     def test_a_run_after_the_first_asks_for_offers_of_any_age(self):
-        config = dict(make_config(), exchange_rates={}, justjoin={"categories": ["javascript"]})
+        config = dict(make_config(), exchange_rates={}, justjoin={})
         with mock.patch.object(justjoin, "fetch_json", return_value={"data": [], "meta": {}}) as fetch:
             justjoin.justjoin_listings(config, False)
         self.assertNotIn("publishedAfter", fetch.call_args.args[0])
@@ -177,6 +198,112 @@ class JustJoinPages(unittest.TestCase):
         ids, notes, requests = self.read([100, 200, 300, 400], max_pages=2)
         self.assertEqual((ids, requests), (["jj:j0", "jj:j1"], 2))
         self.assertEqual(notes, ["stopped at 2 pages; some offers were missed"])
+
+
+class WordsOfTheRole(unittest.TestCase):
+    """A board with a text search is asked once for each word of the Role section."""
+
+    def read(self, board, answer):
+        with mock.patch.object(board, "fetch_text", return_value=answer) as fetch, mock.patch("time.sleep"):
+            board.SOURCE["listings"](dict(make_config(), exchange_rates={}), False)
+        queries = [query_of(call.args[0]) for call in fetch.call_args_list]
+        return [query.get("kw") or query.get("keyword") for query in queries]
+
+    def test_pracuj_pl_theprotocol_and_luxoft_search_once_for_each_word_of_the_role(self):
+        words = ["frontend", "react", "full stack"]
+        pracuj_page = next_data_page({"groupedOffers": []})
+        protocol_page = next_data_page({"offersResponse": {"offers": [], "page": {"number": 1, "count": 1}}})
+        self.assertEqual(self.read(pracuj, pracuj_page), words)
+        self.assertEqual(self.read(theprotocol, protocol_page), words)
+        self.assertEqual(self.read(luxoft, "<html></html>"), words)
+
+    def test_a_board_with_no_word_of_the_role_to_search_for_is_unread(self):
+        config = dict(make_config(), exchange_rates={}, role={"titles_any": [" "], "titles_none": [], "skills_core": [], "skills_other": []})
+        for board in (pracuj, theprotocol, luxoft):
+            with self.assertRaisesRegex(ValueError, "the Role section names no word to search for", msg=board.NAME):
+                board.SOURCE["listings"](config, False)
+
+
+class Adapters(unittest.TestCase):
+    """A board whose search is not a text is asked for its own values, through the words of the Role section."""
+
+    def setUp(self):
+        self.config = dict(make_config(), exchange_rates={})
+
+    def read(self, board, answers, fetcher, config=None):
+        with mock.patch.object(board, fetcher, side_effect=answers) as fetch, mock.patch("time.sleep"):
+            roles, notes = board.SOURCE["listings"](config or self.config, False)
+        return [role["id"] for role in roles], notes, [call.args[0] for call in fetch.call_args_list]
+
+    def test_justjoin_is_asked_for_the_categories_of_the_words_of_the_role(self):
+        ids, notes, urls = self.read(justjoin, [{"data": [], "meta": {}}], "fetch_json")
+        self.assertEqual((ids, notes), ([], []))
+        self.assertEqual(query_of(urls[0])["categories"], "javascript")
+
+    def test_no_fluff_jobs_is_asked_for_the_categories_of_the_words_of_the_role(self):
+        page = '<script id="serverApp-state" type="application/json">{"search": {"postings": []}}</script>'
+        ids, notes, urls = self.read(nofluffjobs, [page], "fetch_text")
+        self.assertEqual((ids, notes), ([], []))
+        self.assertTrue(query_of(urls[0])["criteria"].startswith("category=frontend,fullstack "))
+
+    def test_a_board_that_no_word_of_the_role_matches_is_unread_and_says_why(self):
+        config = dict(self.config, role={"titles_any": ["garden designer"], "titles_none": [], "skills_core": ["Topiary"], "skills_other": []})
+        for board in (justjoin, nofluffjobs):
+            with self.assertRaisesRegex(ValueError, "no category of the board matches a word of the Role section", msg=board.NAME):
+                board.SOURCE["listings"](config, False)
+
+    def test_solidjobs_reads_the_whole_division_once(self):
+        offers = lambda keys: [
+            {"jobOfferKey": key, "title": "Senior Frontend Developer", "company": "Netguru", "url": f"https://solid.jobs/o/{key}", "isRemote": True}
+            for key in keys
+        ]
+        pages = [{"jobs": offers(["a"]), "totalPages": 3}, {"jobs": offers(["b", "a"]), "totalPages": 3}, {"jobs": offers(["c"]), "totalPages": 3}]
+        ids, notes, urls = self.read(solidjobs, pages, "fetch_json")
+        self.assertEqual((ids, notes), (["sj:a", "sj:b", "sj:c"], []))
+        self.assertEqual([query_of(url)["pageIndex"] for url in urls], ["0", "1", "2"])
+        self.assertFalse(any("search" in url for url in urls))
+
+    def test_solidjobs_stops_at_its_page_limit_and_says_so(self):
+        with mock.patch.object(solidjobs, "fetch_json", return_value={"jobs": [], "totalPages": 9}) as fetch, mock.patch("time.sleep"):
+            roles, notes = solidjobs.solidjobs_listings(dict(self.config, solidjobs={"max_pages": 2}), False)
+        self.assertEqual((roles, notes, fetch.call_count), ([], ["stopped at 2 pages; some offers were missed"], 2))
+
+    def test_bulldogjob_is_asked_for_its_specializations_and_technologies_at_the_levels_accepted(self):
+        levels = ["medium", "senior", "lead"]
+        answers = [
+            bulldogjob_page(bulldogjob_cards(2), 2, {"role": [{"value": "frontend"}, {"value": "fullstack"}], "experienceLevel": levels}),
+            bulldogjob_page(
+                bulldogjob_cards(2, start=1), 60,
+                {"skills": [{"value": "React"}, {"value": "TypeScript"}, {"value": "JavaScript"}], "experienceLevel": levels},
+            ),
+        ]
+        ids, notes, urls = self.read(bulldogjob, answers, "fetch_text")
+        self.assertEqual((ids, notes), (["bd:b0", "bd:b1", "bd:b2"], []))
+        self.assertEqual([url.rsplit("/s/", 1)[1] for url in urls], [
+            "role,frontend,fullstack/experienceLevel,medium,senior,lead/page,1",
+            "skills,React,TypeScript,JavaScript/experienceLevel,medium,senior,lead/page,1",
+        ])
+
+    def test_bulldogjob_with_no_value_for_the_words_reads_every_role_at_the_levels_accepted(self):
+        config = dict(self.config, role={"titles_any": ["garden designer"], "titles_none": [], "skills_core": [], "skills_other": []})
+        ids, notes, urls = self.read(bulldogjob, [bulldogjob_page(bulldogjob_cards(1), 1, {"experienceLevel": ["medium", "senior", "lead"]})], "fetch_text", config)
+        self.assertEqual((ids, notes), (["bd:b0"], []))
+        self.assertEqual(urls, ["https://bulldogjob.pl/companies/jobs/s/experienceLevel,medium,senior,lead/page,1"])
+
+    def test_a_bulldogjob_page_that_does_not_name_what_it_was_asked_for_is_unread(self):
+        for filters in ({}, {"role": [{"value": "frontend"}], "experienceLevel": ["senior"]}):
+            with mock.patch.object(bulldogjob, "fetch_text", return_value=bulldogjob_page([], 0, filters)), \
+                self.assertRaisesRegex(ValueError, "the listing page does not name"):
+                bulldogjob.bulldogjob_listings(self.config, False)
+
+    def test_bulldogjob_stops_at_its_page_limit_and_says_so(self):
+        config = dict(
+            self.config, bulldogjob={"max_pages": 2}, role={"titles_any": ["frontend"], "titles_none": [], "skills_core": [], "skills_other": []},
+        )
+        filters = {"role": [{"value": "frontend"}], "experienceLevel": ["medium", "senior", "lead"]}
+        answers = [bulldogjob_page(bulldogjob_cards(50, start=50 * page), 1000, filters) for page in range(3)]
+        ids, notes, urls = self.read(bulldogjob, answers, "fetch_text", config)
+        self.assertEqual((len(ids), notes, len(urls)), (100, ["stopped at 2 pages of frontend; some were missed"], 2))
 
 
 class Registry(unittest.TestCase):

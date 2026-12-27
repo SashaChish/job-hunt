@@ -95,6 +95,29 @@ def text_values(values):
     return [value for value in values or [] if isinstance(value, str) and value.strip()]
 
 
+def title_words(config):
+    """What a board with a text search is asked for: the words of the Role section a title must contain."""
+    words = text_values(config["role"]["titles_any"])
+    if not words:
+        raise ValueError("the Role section names no word to search for")
+    return words
+
+
+def role_words(config):
+    """The words of the Role section, for a board that is asked for values of its own: the words a title must contain,
+    then the skills that make the role."""
+    return text_values(config["role"]["titles_any"]) + text_values(config["role"]["skills_core"])
+
+
+def asked_for(config, value_of_word, kind):
+    """The values of its own a board is asked for. None is an error and never an empty search, which would read the
+    whole board or nothing."""
+    values = vocab.board_values(value_of_word, role_words(config))
+    if not values:
+        raise ValueError(f"no {kind} of the board matches a word of the Role section")
+    return values
+
+
 def required_text(value, name):
     """A listing that lacks it is malformed, and rows_to_roles counts it so."""
     if not isinstance(value, str) or not value.strip():

@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
-import { wordKey } from '@/core/utils/wordKey';
 import { mergeEntries, refusedEntriesNote, replaceEntry } from './pillEntries';
 import { Pill, type PillEditResult } from './Pill';
 import './pill-input.css';
@@ -9,17 +8,11 @@ interface PillRow {
   readonly text: string;
 }
 
-export interface OfferedEntries {
-  readonly label: string;
-  readonly entries: readonly string[];
-}
-
 interface PillInputProps {
   label: string;
   values: readonly string[];
   isDisabled: boolean;
   maxLength?: number;
-  offered?: OfferedEntries;
   onChange: (values: string[]) => void;
   onPendingChange?: (hasPending: boolean) => void;
 }
@@ -43,9 +36,6 @@ const rebuiltRows = (
   ];
 };
 
-const isSpelledLike = (first: string, second: string): boolean =>
-  wordKey(first) === wordKey(second);
-
 /**
  * The rows are local state with an id of their own, so a key never depends on the text being typed;
  * the parent builds the input again, through key, to reset the rows.
@@ -55,7 +45,6 @@ export const PillInput = ({
   values,
   isDisabled,
   maxLength,
-  offered,
   onChange,
   onPendingChange,
 }: PillInputProps) => {
@@ -193,10 +182,6 @@ export const PillInput = ({
     if (newText.trim() !== '') addFromText(newText);
   };
 
-  const notInList = (offered?.entries ?? []).filter(
-    (entry) => !rows.some(({ text }) => isSpelledLike(text, entry)),
-  );
-
   return (
     <div className="field">
       <span className="field-label" id={labelId}>
@@ -237,25 +222,6 @@ export const PillInput = ({
           onBlur={handleAddBlur}
         />
       </div>
-      {offered !== undefined && notInList.length > 0 && (
-        <div className="pill-input-offered">
-          <span className="pill-input-offered-label">{offered.label}</span>
-          <ul className="pill-input-offered-list">
-            {notInList.map((entry) => (
-              <li key={entry}>
-                <button
-                  type="button"
-                  className="pill-offer"
-                  disabled={isDisabled}
-                  onClick={() => addFromText(entry)}
-                >
-                  {entry}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
       <p className="pill-input-note" role="status">
         {note ?? ''}
       </p>

@@ -34,6 +34,118 @@ PRACUJ_LEVELS = (
 NOFLUFFJOBS_LEVELS = {"trainee": "trainee", "junior": "junior", "mid": "mid", "senior": "senior", "lead": "lead", "expert": "expert"}
 BULLDOGJOB_LEVELS = {"trainee": "intern", "junior": "junior", "mid": "medium", "senior": "senior", "lead": "lead", "expert": "lead"}
 
+# The search of JustJoin.it, No Fluff Jobs and Bulldogjob is not a text: each is asked for values of its own. A word of
+# the Role section is asked for through the value that means it, and a word a board has no value for is not asked for there.
+MOBILE_WORDS = ("mobile", "android", "ios", "flutter", "react native", "swift", "programista aplikacji mobilnych")
+EMBEDDED_WORDS = ("embedded", "firmware", "rtos", "fpga", "iot", "microcontroller")
+TESTER_WORDS = ("tester", "tester oprogramowania")
+AUTOMATED_TESTING_WORDS = ("test automation", "sdet", "automation tester", "selenium", "cypress", "playwright", "appium")
+TESTING_WORDS = ("qa", "test engineer", "testing", "quality assurance", "inżynier testów", "analityk testów", "junit", "pytest", "postman", "jest")
+BACKEND_WORDS = (
+    "backend", "backend developer", "java developer", "java engineer", "php developer", ".net developer", "spring", "spring boot", "django",
+    "fastapi", "flask", "express", "nestjs", "laravel", "symfony", "asp.net",
+)
+DEVOPS_WORDS = ("devops", "sre", "site reliability", "platform engineer", "cloud engineer", "infrastructure", "kubernetes", "terraform", "inżynier devops")
+ADMINISTRATOR_WORDS = ("sysadmin", "system administrator", "it administrator", "network administrator", "administrator systemów", "administrator")
+BUSINESS_ANALYST_WORDS = ("business analyst", "system analyst", "requirements engineer", "analityk biznesowy", "analityk systemów")
+DATA_WORDS = ("data engineer", "big data", "etl", "data warehouse", "databricks", "spark", "airflow", "dbt", "kafka", "inżynier danych")
+DATA_ANALYST_WORDS = ("data analyst", "business intelligence", "bi analyst", "bi developer", "tableau", "power bi", "analityk danych")
+AI_WORDS = ("ai", "ml", "data scientist", "machine learning", "ml engineer", "mlops", "deep learning", "ai engineer", "llm")
+SECURITY_WORDS = ("security", "security engineer", "security analyst", "appsec", "devsecops", "pentester", "penetration tester", "cybersecurity", "security specialist")
+DESIGN_WORDS = (
+    "designer", "ux designer", "ui designer", "product designer", "ux/ui designer", "web designer", "user experience designer", "graphic designer",
+    "projektant ux", "projektant ui", "grafik",
+)
+SUPPORT_WORDS = ("helpdesk", "service desk", "it support", "technical support", "support engineer")
+ARCHITECT_WORDS = ("architect", "software architect", "solution architect")
+MANAGEMENT_WORDS_OF_ROLE = ("product owner", "product manager", "product analyst", "project manager", "delivery manager", "program manager", "kierownik projektu")
+FRONTEND_WORDS = ("frontend", "frontend developer", "programista frontend", "twórca stron internetowych", "ui developer", "web developer")
+GAME_WORDS = ("unity", "unreal", "unreal engine", "game developer", "gamedev", "game programmer")
+ERP_WORDS = ("erp", "sap", "konsultant sap")
+# The categories of JustJoin.it are technologies, and it files a frontend or a Node.js role under javascript.
+JUSTJOIN_CATEGORIES = {
+    "javascript": (
+        "javascript", "typescript", "react", "next.js", "node.js", "vue", "nuxt", "angular", "angularjs", "svelte", "javascript developer",
+        "typescript developer", "express", "nestjs",
+    ) + FRONTEND_WORDS,
+    "php": ("php", "laravel", "symfony", "php developer"),
+    "ruby": ("ruby", "rails"),
+    "python": ("python", "django", "fastapi", "flask"),
+    "java": ("java", "spring", "spring boot", "java developer", "java engineer"),
+    "net": (".net", "c#", "asp.net", ".net developer"),
+    "scala": ("scala",),
+    "c": ("c", "c++"),
+    "go": ("go",),
+    "mobile": MOBILE_WORDS,
+    "testing": TESTING_WORDS + TESTER_WORDS + AUTOMATED_TESTING_WORDS,
+    "devops": DEVOPS_WORDS,
+    "admin": ADMINISTRATOR_WORDS,
+    "security": SECURITY_WORDS,
+    "data": DATA_WORDS,
+    "analytics": DATA_ANALYST_WORDS + BUSINESS_ANALYST_WORDS,
+    "ai": AI_WORDS,
+    "architecture": ARCHITECT_WORDS,
+    "erp": ERP_WORDS,
+    "pm": MANAGEMENT_WORDS_OF_ROLE + ("scrum master", "agile coach"),
+    "ux": DESIGN_WORDS,
+    "game": GAME_WORDS,
+    "support": SUPPORT_WORDS,
+}
+# The categories of No Fluff Jobs are kinds of a role.
+NOFLUFFJOBS_CATEGORIES = {
+    "backend": BACKEND_WORDS,
+    "frontend": FRONTEND_WORDS + ("javascript developer", "typescript developer", "react", "vue", "angular", "angularjs", "svelte", "nuxt", "next.js"),
+    "fullstack": ("full stack",),
+    "mobile": MOBILE_WORDS,
+    "embedded": EMBEDDED_WORDS,
+    "testing": TESTING_WORDS + TESTER_WORDS + AUTOMATED_TESTING_WORDS,
+    "devops": DEVOPS_WORDS,
+    "sys-administrator": ADMINISTRATOR_WORDS,
+    "agile": ("agile", "agile coach", "scrum master"),
+    "ux": DESIGN_WORDS,
+    "project-manager": MANAGEMENT_WORDS_OF_ROLE,
+    "business-analyst": BUSINESS_ANALYST_WORDS,
+    "security": SECURITY_WORDS,
+    "data": DATA_WORDS + DATA_ANALYST_WORDS,
+    "ai": AI_WORDS,
+    "support": SUPPORT_WORDS,
+    "architecture": ARCHITECT_WORDS,
+}
+# Bulldogjob files a role under a specialization and tags it with technologies: the role words name the one and the
+# technology words the other. A technology is asked for by a tag seen on the board, as a tag it does not know returns no role.
+BULLDOGJOB_SPECIALIZATIONS = (
+    "administrator", "ai", "analyst", "architect", "automation_tester", "backend", "big_data", "data", "designer", "devops", "embedded", "erp",
+    "frontend", "fullstack", "gamedev", "mobile", "project_manager", "qa", "scrum_master", "security", "support", "tech_lead", "tester",
+)
+BULLDOGJOB_ROLES = {
+    "frontend": FRONTEND_WORDS + ("javascript developer", "typescript developer", "vue", "svelte"),
+    "fullstack": ("full stack",),
+    "backend": BACKEND_WORDS,
+    "mobile": MOBILE_WORDS,
+    "embedded": EMBEDDED_WORDS,
+    "qa": TESTING_WORDS,
+    "tester": TESTER_WORDS,
+    "automation_tester": AUTOMATED_TESTING_WORDS,
+    "devops": DEVOPS_WORDS,
+    "administrator": ADMINISTRATOR_WORDS,
+    "scrum_master": ("scrum master", "agile coach"),
+    "project_manager": MANAGEMENT_WORDS_OF_ROLE,
+    "analyst": BUSINESS_ANALYST_WORDS,
+    "designer": DESIGN_WORDS,
+    "architect": ARCHITECT_WORDS,
+    "tech_lead": ("tech lead", "technical lead"),
+    "security": SECURITY_WORDS,
+    "data": DATA_WORDS + DATA_ANALYST_WORDS,
+    "ai": AI_WORDS,
+    "gamedev": GAME_WORDS,
+    "support": SUPPORT_WORDS,
+    "erp": ERP_WORDS,
+}
+BULLDOGJOB_SKILLS = {
+    "React": ("react",), "Angular": ("angular",), "JavaScript": ("javascript",), "TypeScript": ("typescript",), "Java": ("java",), "Python": ("python",),
+    "C#": ("c#",), "C++": ("c++",), "PHP": ("php",), "Go": ("go",), "Kotlin": ("kotlin",),
+}
+
 # A code, the names the language has in an English ad, and the stem of its adjective in a Polish ad.
 LANGUAGES = {
     "en": (("english",), "angielsk"),
@@ -225,6 +337,26 @@ def levels_of_tag(tag, table=()):
 
 def level_words_for(board_levels, accepted):
     return list(dict.fromkeys(board_levels[level] for level in LEVELS if level in accepted and level in board_levels))
+
+
+def by_key(words_of_value):
+    return {key(word): value for value, words in words_of_value.items() for word in words}
+
+
+JUSTJOIN_CATEGORY_OF = by_key(JUSTJOIN_CATEGORIES)
+NOFLUFFJOBS_CATEGORY_OF = by_key(NOFLUFFJOBS_CATEGORIES)
+BULLDOGJOB_ROLE_OF = by_key(BULLDOGJOB_ROLES)
+BULLDOGJOB_SKILL_OF = by_key(BULLDOGJOB_SKILLS)
+
+
+def board_values(value_of_word, words):
+    """The values a board is asked for, in the order of the words, each once."""
+    values = []
+    for word in words:
+        value = value_of_word.get(key(word))
+        if value and value not in values:
+            values.append(value)
+    return values
 
 
 def language_of_code(code):

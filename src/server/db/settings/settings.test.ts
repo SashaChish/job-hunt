@@ -57,6 +57,12 @@ const CATEGORIES_MIGRATION = readFileSync(
 const [CATEGORIES_UP = '', CATEGORIES_DOWN = ''] = CATEGORIES_MIGRATION.split('-- migrate:down');
 const upOf = (sql: string): string => sql.replace('-- migrate:up', '');
 
+const BOARD_SEARCH_MIGRATION = readFileSync(
+  new URL('../../../../db/migrations/20261227195522_board_search_from_role.sql', import.meta.url),
+  'utf8',
+);
+const BOARD_SEARCH_UP = upOf(BOARD_SEARCH_MIGRATION.split('-- migrate:down')[0] ?? '');
+
 const RULES_BEFORE = {
   nofluffjobs: {
     search_url: 'https://nofluffjobs.com/pl',
@@ -141,9 +147,9 @@ describe('the search rules', () => {
       problem: null,
       startsBlank: false,
     });
-    expect(sections.find(({ id }) => id === 'nofluffjobs')).toEqual({
-      id: 'nofluffjobs',
-      values: { 'nofluffjobs.categories': [] },
+    expect(sections.find(({ id }) => id === 'lever')).toEqual({
+      id: 'lever',
+      values: { 'lever.companies': {} },
       problem: null,
       startsBlank: true,
     });
@@ -181,15 +187,30 @@ describe('the search rules', () => {
       'pay.min_monthly': 14000,
       'pay.keep_without_pay': true,
     });
-    expect(sections.find(({ id }) => id === 'nofluffjobs')?.values).toEqual({
-      'nofluffjobs.categories': ['frontend'],
-    });
-    expect(sections.find(({ id }) => id === 'solidjobs')?.values).toEqual({
-      'solidjobs.categories': ['Developer'],
+    expect(sections.find(({ id }) => id === 'nofluffjobs')).toEqual({
+      id: 'nofluffjobs',
+      values: {},
+      problem: null,
+      startsBlank: false,
     });
     expect(sections.find(({ id }) => id === 'greenhouse')?.values).toEqual({
       'greenhouse.companies': { boxinc: 'Box' },
     });
+  });
+
+  it('reads a board without a problem from a row that still holds the search of before', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(
+      makeScriptConfig({
+        pracuj: { keywords: ['react'] },
+        justjoin: { categories: ['javascript'] },
+      }),
+    );
+
+    const { sections } = await readRules(database.pool, OWNER_ID);
+
+    expect(sections.every(({ problem }) => problem === null)).toBe(true);
+    expect(sections.find(({ id }) => id === 'pracuj')?.values).toEqual({});
   });
 
   it('names the key of a section that is not in the expected shape and keeps the others readable', async () => {
@@ -212,12 +233,17 @@ describe('the search rules', () => {
   it('shows what the owner set, and not a constant of the script that the row of a board happens to hold', async () => {
     await emptyTables(database.pool);
     await storeConfig(
-      makeScriptConfig({ nofluffjobs: { categories: ['frontend'], max_result_pages: 5 } }),
+      makeScriptConfig({
+        lever: {
+          companies: { swingdev: 'SwingDev' },
+          fallback_api_urls: ['https://example.invalid'],
+        },
+      }),
     );
 
-    expect(await sectionOf('nofluffjobs')).toEqual({
-      id: 'nofluffjobs',
-      values: { 'nofluffjobs.categories': ['frontend'] },
+    expect(await sectionOf('lever')).toEqual({
+      id: 'lever',
+      values: { 'lever.companies': { swingdev: 'SwingDev' } },
       problem: null,
       startsBlank: false,
     });
@@ -226,24 +252,26 @@ describe('the search rules', () => {
   it('writes the fields it is given and carries every other key through unchanged', async () => {
     await emptyTables(database.pool);
     const config = makeScriptConfig({
-      nofluffjobs: { categories: ['frontend'], max_result_pages: 5 },
+      lever: {
+        companies: { swingdev: 'SwingDev' },
+        fallback_api_urls: ['https://example.invalid'],
+      },
     });
     await storeConfig(config);
 
-    await saveSection('nofluffjobs', {
-      'nofluffjobs.categories': ['frontend', 'backend'],
+    await saveSection('lever', {
+      'lever.companies': { swingdev: 'SwingDev', logz: 'Logz.io' },
     });
-    await saveSection('justjoin', {
-      'justjoin.categories': ['javascript', 'testing'],
-    });
+    await saveSection('greenhouse', { 'greenhouse.companies': { flix: 'Flix' } });
 
     const stored = await storedRules();
-    expect(valueAt(stored, ['nofluffjobs', 'categories'])).toEqual(['frontend', 'backend']);
-    expect(valueAt(stored, ['justjoin', 'categories'])).toEqual(['javascript', 'testing']);
-    expect(valueAt(stored, ['nofluffjobs', 'max_result_pages'])).toBe(5);
-    expect(valueAt(stored, ['solidjobs'])).toEqual(config.solidjobs);
-    expect(valueAt(stored, ['luxoft'])).toEqual(config.luxoft);
-    expect(valueAt(stored, ['greenhouse'])).toEqual(config.greenhouse);
+    expect(valueAt(stored, ['lever', 'companies'])).toEqual({
+      swingdev: 'SwingDev',
+      logz: 'Logz.io',
+    });
+    expect(valueAt(stored, ['lever', 'fallback_api_urls'])).toEqual(['https://example.invalid']);
+    expect(valueAt(stored, ['greenhouse'])).toEqual({ companies: { flix: 'Flix' } });
+    expect(valueAt(stored, ['ashby'])).toEqual(config.ashby);
     expect(valueAt(stored, ['role'])).toEqual(config.role);
   });
 
@@ -349,15 +377,13 @@ describe('the search rules', () => {
 
   it('writes a board block that is missing', async () => {
     await emptyTables(database.pool);
-    await storeConfig(makeScriptConfig({ luxoft: undefined }));
+    await storeConfig(makeScriptConfig({ lever: undefined }));
 
-    await saveSection('luxoft', {
-      'luxoft.keywords': ['React'],
-    });
+    await saveSection('lever', { 'lever.companies': { swingdev: 'SwingDev' } });
 
     const stored = await storedRules();
-    expect(valueAt(stored, ['luxoft'])).toEqual({ keywords: ['React'] });
-    expect(valueAt(stored, ['nofluffjobs'])).toEqual(makeScriptConfig().nofluffjobs);
+    expect(valueAt(stored, ['lever'])).toEqual({ companies: { swingdev: 'SwingDev' } });
+    expect(valueAt(stored, ['greenhouse'])).toEqual(makeScriptConfig().greenhouse);
   });
 
   it('leaves the rules of another person alone', async () => {
@@ -403,22 +429,23 @@ describe('the search rules', () => {
     await emptyTables(database.pool);
     await storeConfig(makeScriptConfig());
     const stored = await storedRules();
-    const nofluffjobs = BOARDS.find(({ key }) => key === 'nofluffjobs');
-    if (nofluffjobs === undefined) throw new Error('No Fluff Jobs is a board.');
 
     await saveSection('pay', {
       'pay.min_monthly': valueAt(stored, ['pay', 'min_monthly']),
       'pay.keep_without_pay': valueAt(stored, ['pay', 'keep_without_pay']),
     });
-    await saveSection('nofluffjobs', {
-      'nofluffjobs.categories': ['backend'],
+    await saveSection('greenhouse', {
+      'greenhouse.companies': { boxinc: 'Box', flix: 'Flix' },
     });
     await saveSection('boards', {
       disabled_boards: ['Pracuj.pl'],
     });
 
     expect((await storedRules())['rules_changed_at']).toBeUndefined();
-    expect(valueAt(await storedRules(), ['nofluffjobs', 'categories'])).toEqual(['backend']);
+    expect(valueAt(await storedRules(), ['greenhouse', 'companies'])).toEqual({
+      boxinc: 'Box',
+      flix: 'Flix',
+    });
   });
 
   it('converts the rules a run read before into the sections of today', async () => {
@@ -431,6 +458,7 @@ describe('the search rules', () => {
 
     await database.pool.query(CONVERSION_UP);
     await database.pool.query(upOf(CATEGORIES_UP));
+    await database.pool.query(BOARD_SEARCH_UP);
 
     const { sections } = await readRules(database.pool, OWNER_ID);
     expect(sections.map(({ problem }) => problem)).toEqual(sections.map(() => null));
@@ -466,7 +494,7 @@ describe('the search rules', () => {
     });
     expect(await valuesOf('lever')).toEqual({ 'lever.companies': { swingdev: 'SwingDev' } });
     const stored = await storedRules();
-    // The keys that are constants of the script now, and the dead ones, are gone.
+    // The keys that are constants of the script now, the dead ones and the search of the boards are gone.
     expect(Object.keys(stored).sort()).toEqual([
       'ashby',
       'companies',
@@ -474,19 +502,13 @@ describe('the search rules', () => {
       'disabled_boards',
       'freshness',
       'greenhouse',
-      'justjoin',
       'languages',
       'level',
       'lever',
       'location',
-      'luxoft',
-      'nofluffjobs',
       'pay',
-      'pracuj',
       'role',
       'rules_changed_at',
-      'solidjobs',
-      'theprotocol',
     ]);
     // The conversion changed the rules: the next run judges again what was dropped before it.
     const now = new Date('2026-12-22T10:00:00Z');
@@ -520,9 +542,8 @@ describe('the categories of solid.jobs', () => {
       categories: ['Tester'],
       page_size: 500,
     });
-    expect((await sectionOf('solidjobs'))?.values).toEqual({
-      'solidjobs.categories': ['Tester'],
-    });
+    // The page no longer edits what a run asks SolidJobs for: it comes from the Role section.
+    expect((await sectionOf('solidjobs'))?.values).toEqual({});
 
     await database.pool.query(CATEGORIES_DOWN);
 
@@ -534,11 +555,37 @@ describe('the categories of solid.jobs', () => {
 
   it('leaves a row that holds a list already alone', async () => {
     await emptyTables(database.pool);
-    await storeConfig(makeScriptConfig());
+    const solidjobs = { categories: ['Tester'], page_size: 500 };
+    await storeConfig(makeScriptConfig({ solidjobs }));
 
     await database.pool.query(upOf(CATEGORIES_UP));
 
-    expect(valueAt(await storedRules(), ['solidjobs'])).toEqual(makeScriptConfig().solidjobs);
+    expect(valueAt(await storedRules(), ['solidjobs'])).toEqual(solidjobs);
+  });
+});
+
+describe('the search of the boards that comes from the Role section', () => {
+  it('drops the categories and the keywords of the six boards, a row left empty with them, and nothing else', async () => {
+    await emptyTables(database.pool);
+    await storeConfig({
+      nofluffjobs: { categories: ['frontend'], max_result_pages: 5 },
+      justjoin: { categories: ['javascript'] },
+      solidjobs: { categories: ['Developer'] },
+      pracuj: { keywords: ['senior frontend'] },
+      theprotocol: { keywords: ['frontend'] },
+      luxoft: { keywords: ['React'], max_pages: 3 },
+      lever: { companies: { swingdev: 'SwingDev' } },
+      role: { titles_any: ['frontend'] },
+    });
+
+    await database.pool.query(BOARD_SEARCH_UP);
+
+    expect(await storedRules()).toEqual({
+      nofluffjobs: { max_result_pages: 5 },
+      luxoft: { max_pages: 3 },
+      lever: { companies: { swingdev: 'SwingDev' } },
+      role: { titles_any: ['frontend'] },
+    });
   });
 });
 

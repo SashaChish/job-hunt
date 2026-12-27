@@ -18,7 +18,6 @@ interface BoardsPanelProps {
   disabledBoards: readonly string[];
   switchesProblem: string | null;
   settingsByBoard: Readonly<Record<string, BoardValues>>;
-  searchWords: readonly string[];
 }
 
 /** Both are one tree, so a switch reaches the card and a save reaches the row. */
@@ -27,7 +26,6 @@ export const BoardsPanel = ({
   disabledBoards,
   switchesProblem,
   settingsByBoard,
-  searchWords,
 }: BoardsPanelProps) => {
   const {
     disabledBoards: switchedOff,
@@ -96,7 +94,11 @@ export const BoardsPanel = ({
         {open !== null && !open.isOn && (
           <BoardPlaceholder
             title={`${open.board.name} is switched off`}
-            text="It is not read at the next run, so these settings are not used. Switch it on in the list to change what it is asked for."
+            text={
+              open.board.fields.length > 0
+                ? 'It is not read at the next run, so these settings are not used. Switch it on in the list to change what it is asked for.'
+                : 'It is not read at the next run. What it is asked for is set on the General tab.'
+            }
           />
         )}
         {open !== null && open.isOn && (
@@ -105,7 +107,6 @@ export const BoardsPanel = ({
             initialValues={open.values}
             problem={open.problem}
             startsBlank={open.startsBlank}
-            offered={{ label: 'From the Role section', entries: searchWords }}
             footer={<BoardFacts board={open.board} />}
             onSaved={handleSaved}
             onUnsavedChange={setHasUnsavedChanges}

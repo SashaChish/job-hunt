@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
-import type { OfferedEntries } from '@/components/PillInput/PillInput';
 import type { RolePreset } from '@/core/constants/rolePresets';
 import { saveRuleSection } from '@/core/requests/saveRuleSection';
 import { ruleSectionOf } from '@/core/schemas/boards';
@@ -20,7 +19,6 @@ interface RuleSectionCardProps {
   initialValues: SectionValues;
   problem: string | null;
   startsBlank: boolean;
-  offered?: OfferedEntries;
   footer?: ReactNode;
   onSaved?: (values: SectionValues) => void;
   onUnsavedChange?: (hasUnsavedChanges: boolean) => void;
@@ -31,7 +29,6 @@ export const RuleSectionCard = ({
   initialValues,
   problem,
   startsBlank,
-  offered,
   footer,
   onSaved,
   onUnsavedChange,
@@ -59,9 +56,7 @@ export const RuleSectionCard = ({
   const section = ruleSectionOf(sectionId);
   if (section === undefined) throw new Error(`There is no settings section ${sectionId}.`);
   const starter = section.starter;
-  const hasPills = section.fields.some(
-    ({ kind }) => kind === 'stringList' || kind === 'searchWords',
-  );
+  const hasPills = section.fields.some(({ kind }) => kind === 'stringList');
   const hasForm = section.fields.length > 0;
 
   const handleFieldChange = (id: string, value: unknown): void => {
@@ -186,7 +181,6 @@ export const RuleSectionCard = ({
                   field={field}
                   value={draft[field.id]}
                   isDisabled={isSaving}
-                  offered={offered}
                   onChange={(value) => handleFieldChange(field.id, value)}
                   onPendingChange={(hasPending) => handlePendingChange(field.id, hasPending)}
                 />

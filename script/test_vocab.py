@@ -196,6 +196,36 @@ class Levels(unittest.TestCase):
         self.assertEqual(vocab.levels_of_tag("medium"), {"mid"})
 
 
+class ValuesOfABoard(unittest.TestCase):
+    """A board whose search is not a text is asked for its own values, through the words of the Role section."""
+
+    def test_what_the_words_of_a_frontend_role_ask_each_board_for(self):
+        titles = ["frontend", "react", "javascript", "typescript", "ui developer", "web developer", "full stack"]
+        skills = ["React", "Next.js", "TypeScript", "JavaScript"]
+        self.assertEqual(vocab.board_values(vocab.JUSTJOIN_CATEGORY_OF, titles + skills), ["javascript"])
+        self.assertEqual(vocab.board_values(vocab.NOFLUFFJOBS_CATEGORY_OF, titles + skills), ["frontend", "fullstack"])
+        self.assertEqual(vocab.board_values(vocab.BULLDOGJOB_ROLE_OF, titles + skills), ["frontend", "fullstack"])
+        self.assertEqual(vocab.board_values(vocab.BULLDOGJOB_SKILL_OF, titles + skills), ["React", "JavaScript", "TypeScript"])
+
+    def test_a_word_is_read_through_its_key_and_a_value_comes_once(self):
+        self.assertEqual(vocab.board_values(vocab.JUSTJOIN_CATEGORY_OF, ["Front-end", "JS", "React.js", "TypeScript"]), ["javascript"])
+        self.assertEqual(vocab.board_values(vocab.NOFLUFFJOBS_CATEGORY_OF, ["Full-stack", "full stack"]), ["fullstack"])
+
+    def test_a_word_a_board_has_no_value_for_is_not_asked_for(self):
+        self.assertEqual(vocab.board_values(vocab.NOFLUFFJOBS_CATEGORY_OF, ["unity", "garden designer"]), [])
+        self.assertEqual(vocab.board_values(vocab.BULLDOGJOB_SKILL_OF, ["react native", "next.js"]), [])
+
+    def test_a_word_names_one_value_of_a_board(self):
+        for words_of_value in (vocab.JUSTJOIN_CATEGORIES, vocab.NOFLUFFJOBS_CATEGORIES, vocab.BULLDOGJOB_ROLES, vocab.BULLDOGJOB_SKILLS):
+            named = {}
+            for value, words in words_of_value.items():
+                for word in words:
+                    self.assertIs(named.setdefault(vocab.key(word), value), value, word)
+
+    def test_bulldogjob_is_asked_only_for_a_specialization_it_names(self):
+        self.assertLessEqual(set(vocab.BULLDOGJOB_ROLES), set(vocab.BULLDOGJOB_SPECIALIZATIONS))
+
+
 class Languages(unittest.TestCase):
     def test_the_code_a_board_writes_and_the_name_of_a_language(self):
         self.assertEqual(vocab.language_of_code("ua"), "uk")

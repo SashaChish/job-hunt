@@ -10,8 +10,9 @@ BOARDS = (nofluffjobs, justjoin, onlyfrontendjobs, solidjobs, bulldogjob, pracuj
 # points a board at a listener.
 BOARD_CONSTANTS = {board.KEY: board.CONSTANTS for board in BOARDS}
 
+# Every board is asked for the words of the role; the career pages are the boards that need a row of their own.
 SETTINGS_KEYS = (
-    "nofluffjobs", "justjoin", "solidjobs", "pracuj", "theprotocol", "luxoft", "greenhouse", "lever", "ashby",
+    "greenhouse", "lever", "ashby",
     "role", "location", "pay", "level", "languages", "cv", "freshness", "companies",
 )
 

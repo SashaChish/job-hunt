@@ -7,7 +7,7 @@ The page that runs the daily shortlist, decides when the dashboard runs it, and 
 - Boards and General show the list on the left and the form of the chosen item on the right: a dropdown hides which boards are on, and a list that unfolds under its rows gives a board no address.
 - The switch of a board saves at once: a toggle that waits for Save leaves a reader unsure whether it took effect. A form keeps its own Save button (.claude/rules/ui.md).
 - The switch of a board shows no notice: its position is the confirmation.
-- Every board has the same card, in the same order. No field asks for the word of a board or of a language: a fixed set is chips, never free text.
+- Every board's card states what a run asks for and takes from the Role section (.claude/rules/script.md); only a career page has a field, the companies to read. A fixed set, as the languages, is chips, never free text.
 - A section of which nothing is stored, and that cannot be read without it, starts as a blank form with Save on: an empty settings table is set up from the page, never with the defaults of a rule.
 - A save sends the section as the page last read or saved it and is refused with 409 when the stored one is no longer that, so a save from a second tab never overwrites one from the first.
 - The scheduler is the dashboard's own, not a launchd job. One job for the whole Mac could be replaced from any copy of the project, and it did not survive a deploy.

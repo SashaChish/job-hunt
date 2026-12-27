@@ -1,4 +1,4 @@
-"""theprotocol.it: a search page for each keyword, and a job page for each ad."""
+"""theprotocol.it: a search page for each word of the Role section, and a job page for each ad."""
 import time
 import urllib.parse
 
@@ -7,7 +7,7 @@ import pay
 import vocab
 from boards.common import (
     REQUEST_PAUSE_SECONDS, board_settings, build_role, expected_technologies, fetch_text, iso_date, next_page_props, rows_to_roles,
-    section_texts,
+    section_texts, title_words,
 )
 
 NAME = "theprotocol.it"
@@ -52,7 +52,7 @@ def protocol_listings(config, is_first_run):
     """Only the keyword narrows the list; a page holds 50 ads."""
     source_config = board_settings(config, KEY, CONSTANTS)
     offers, notes = {}, []
-    for keyword in config["theprotocol"]["keywords"]:
+    for keyword in title_words(config):
         for page_number in range(1, source_config["max_pages"] + 1):
             params = {"kw": keyword, "pageNumber": page_number}
             props = next_page_props(fetch_text(f"{source_config['search_url']}?{urllib.parse.urlencode(params)}"), "theprotocol.it")

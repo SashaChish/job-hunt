@@ -19,8 +19,7 @@ export type SectionId = (typeof SECTION_IDS)[number];
 
 export type SectionValues = Record<string, unknown>;
 
-export type FieldKind =
-  'stringList' | 'searchWords' | 'text' | 'number' | 'checkbox' | 'choiceList' | 'pairs';
+export type FieldKind = 'stringList' | 'text' | 'number' | 'checkbox' | 'choiceList' | 'pairs';
 
 export interface FieldOption {
   readonly value: string;
@@ -30,7 +29,7 @@ export interface FieldOption {
 export interface RuleField {
   /**
    * It is also the path into the search rules: "location.hybrid_cities" or
-   * "nofluffjobs.categories".
+   * "lever.companies".
    */
   readonly id: string;
   readonly label: string;
@@ -154,12 +153,6 @@ export const choiceListField = (
   options: readonly FieldOption[],
   schema: z.ZodType = someOf(options),
 ): RuleField => ({ id, label, kind: 'choiceList', schema, options });
-export const searchWordsField = (id: string, label: string): RuleField => ({
-  id,
-  label,
-  kind: 'searchWords',
-  schema: requiredEntryList,
-});
 export const pairsField = (id: string, label: string): RuleField => ({
   id,
   label,
@@ -170,7 +163,6 @@ export const pairsField = (id: string, label: string): RuleField => ({
 /** A number is null, which the schema refuses until one is typed. */
 const BLANK_VALUES: Readonly<Record<FieldKind, unknown>> = {
   stringList: [],
-  searchWords: [],
   text: '',
   number: null,
   checkbox: false,
@@ -205,7 +197,7 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
   toRuleSection({
     id: 'role',
     title: 'Role',
-    note: 'What to look for, wherever the role is found.',
+    note: 'What to look for, wherever the role is found. Every board takes what it asks for from these lists.',
     starter: {
       label: 'Start from a role family',
       note: 'It fills the four lists below. Nothing is saved until Save.',

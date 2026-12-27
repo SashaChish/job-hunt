@@ -1,4 +1,4 @@
-"""Pracuj.pl: a search page for each keyword, with the results as JSON in the page, and a job page for each ad."""
+"""Pracuj.pl: a search page for each word of the Role section, with the results as JSON in the page, and a job page for each ad."""
 import time
 import urllib.parse
 
@@ -7,7 +7,7 @@ import pay
 import vocab
 from boards.common import (
     REQUEST_PAUSE_SECONDS, allowed_cities, board_settings, build_role, expected_technologies, fetch_text, iso_date, next_page_props,
-    rows_to_roles, section_texts,
+    rows_to_roles, section_texts, title_words,
 )
 
 NAME = "Pracuj.pl"
@@ -83,7 +83,7 @@ def pracuj_listings(config, is_first_run):
     """The results come as JSON in the page, 50 ads per page."""
     source_config = board_settings(config, KEY, CONSTANTS)
     groups, notes = {}, []
-    for keyword in config["pracuj"]["keywords"]:
+    for keyword in title_words(config):
         for page_number in range(1, source_config["max_pages"] + 1):
             params = {"kw": keyword, "pn": page_number}
             props = next_page_props(fetch_text(f"{source_config['search_url']}?{urllib.parse.urlencode(params)}"), "Pracuj.pl")

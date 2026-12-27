@@ -11,7 +11,7 @@ from boards.common import REQUEST_PAUSE_SECONDS, board_settings, build_role, fet
 NAME = "SolidJobs"
 KEY = "solidjobs"
 # What the reader is built around; a row of the search rules with the key of the board may override one.
-CONSTANTS = {"api_url": "https://solid.jobs/public-api/offers/IT", "campaign": "job-shortlist", "page_size": 500}
+CONSTANTS = {"api_url": "https://solid.jobs/public-api/offers/IT", "campaign": "job-shortlist", "page_size": 500, "max_pages": 20}
 SOLIDJOBS_LANGUAGE_CODES = {
     "polski": "pl", "angielski": "en", "niemiecki": "de", "francuski": "fr", "hiszpanski": "es", "wloski": "it",
     "niderlandzki": "nl", "czeski": "cs", "slowacki": "sk", "wegierski": "hu", "rumunski": "ro", "turecki": "tr",
@@ -51,27 +51,32 @@ def solidjobs_role(job, config):
 
 
 def solidjobs_listings(config, is_first_run):
-    """SolidJobs documents this API for public use. An offer that several categories list is read
-    once."""
+    """SolidJobs documents this API for public use. The division is read whole, newest first: the
+    search of the board is an exact text, so it cannot be asked for the words of a role. An offer
+    that two pages list is read once."""
     source_config = board_settings(config, KEY, CONSTANTS)
-    offers = {}
-    for category in config["solidjobs"]["categories"]:
-        if offers:
-            time.sleep(REQUEST_PAUSE_SECONDS)
+    offers, notes = {}, []
+    for page_index in range(source_config["max_pages"]):
         params = {
             "campaign": source_config["campaign"],
-            "pageIndex": 0,
+            "pageIndex": page_index,
             "pageSize": source_config["page_size"],
             "sortActive": "validFrom",
             "sortDirection": "desc",
-            "search.categories": category,
         }
-        jobs = fetch_json(f"{source_config['api_url']}?{urllib.parse.urlencode(params)}").get("jobs")
+        answer = fetch_json(f"{source_config['api_url']}?{urllib.parse.urlencode(params)}")
+        jobs = answer.get("jobs")
         if not isinstance(jobs, list):
             raise ValueError("SolidJobs returned no offers list")
         for job in jobs:
             offers.setdefault(job.get("jobOfferKey") or len(offers), job)
-    return rows_to_roles(list(offers.values()), lambda job: solidjobs_role(job, config))
+        if page_index + 1 >= int(answer.get("totalPages") or 0):
+            break
+        time.sleep(REQUEST_PAUSE_SECONDS)
+    else:
+        notes.append(f"stopped at {source_config['max_pages']} pages; some offers were missed")
+    roles, malformed = rows_to_roles(list(offers.values()), lambda job: solidjobs_role(job, config))
+    return roles, notes + malformed
 
 
 def solidjobs_enrich(role, config):

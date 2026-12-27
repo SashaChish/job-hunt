@@ -6,26 +6,18 @@ interface BoardFactsProps {
 }
 
 export const BoardFacts = ({ board }: BoardFactsProps) => {
-  const search = board.search;
-  const alsoAsked = board.alsoAsked.flatMap((id) => generalFieldOf(id) ?? []);
-  if (search.kind !== 'none' && alsoAsked.length === 0) return null;
-
+  const picked = board.picks.flatMap((id) => generalFieldOf(id) ?? []);
   return (
     <dl className="board-facts">
-      {search.kind === 'none' && (
+      <dt className="board-facts-term">Search for</dt>
+      <dd className="board-facts-text">{board.search.text}</dd>
+      {picked.length > 0 && (
         <>
-          <dt className="board-facts-term">Search for</dt>
-          <dd className="board-facts-text">{search.text}</dd>
-        </>
-      )}
-      {alsoAsked.length > 0 && (
-        <>
-          <dt className="board-facts-term">Also asked</dt>
+          <dt className="board-facts-term">From the General tab</dt>
           <dd className="board-facts-text">
-            from the General tab:{' '}
-            {alsoAsked.map((field, index) => (
+            {picked.map((field, index) => (
               <span key={field.id}>
-                {index > 0 && (index === alsoAsked.length - 1 ? ' and ' : ', ')}
+                {index > 0 && (index === picked.length - 1 ? ' and ' : ', ')}
                 <a className="board-facts-link" href={field.href}>
                   {field.label}
                 </a>

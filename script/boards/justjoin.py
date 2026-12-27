@@ -1,11 +1,11 @@
-"""JustJoin.it: its API pages through the offers of the chosen categories, and gives each offer's ad on its own."""
+"""JustJoin.it: its API pages through the offers of the categories that match the words of the Role section, and gives each offer's ad on its own."""
 import time
 import urllib.parse
 
 import matching
 import pay
 import vocab
-from boards.common import REQUEST_PAUSE_SECONDS, board_settings, build_role, fetch_json, iso_date, rows_to_roles
+from boards.common import REQUEST_PAUSE_SECONDS, asked_for, board_settings, build_role, fetch_json, iso_date, rows_to_roles
 
 NAME = "JustJoin.it"
 KEY = "justjoin"
@@ -57,7 +57,7 @@ def justjoin_listings(config, is_first_run):
     pages cannot keep a run reading."""
     source_config = board_settings(config, KEY, CONSTANTS)
     params = {
-        "categories": ",".join(config["justjoin"]["categories"]),
+        "categories": ",".join(asked_for(config, vocab.JUSTJOIN_CATEGORY_OF, "category")),
         "sortBy": "publishedAt",
         "orderBy": "descending",
         "itemsCount": source_config["page_size"],

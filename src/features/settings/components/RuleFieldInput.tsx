@@ -2,7 +2,7 @@ import { Checkbox } from '@/components/Checkbox/Checkbox';
 import { ChipGroup } from '@/components/ChipGroup/ChipGroup';
 import { NumberField } from '@/components/NumberField/NumberField';
 import { PairInput, type NamedEntry } from '@/components/PairInput/PairInput';
-import { PillInput, type OfferedEntries } from '@/components/PillInput/PillInput';
+import { PillInput } from '@/components/PillInput/PillInput';
 import { TextField } from '@/components/TextField/TextField';
 import { MAX_RULE_ENTRY_LENGTH } from '@/core/constants/limits';
 import type { RuleField } from '@/core/schemas/ruleSections';
@@ -18,7 +18,6 @@ interface RuleFieldInputProps {
   field: RuleField;
   value: unknown;
   isDisabled: boolean;
-  offered?: OfferedEntries;
   onChange: (value: unknown) => void;
   onPendingChange: (hasPending: boolean) => void;
 }
@@ -33,20 +32,17 @@ export const RuleFieldInput = ({
   field,
   value,
   isDisabled,
-  offered,
   onChange,
   onPendingChange,
 }: RuleFieldInputProps) => {
   switch (field.kind) {
     case 'stringList':
-    case 'searchWords':
       return (
         <PillInput
           label={field.label}
           values={toStringList(value)}
           isDisabled={isDisabled}
           maxLength={MAX_RULE_ENTRY_LENGTH}
-          offered={field.kind === 'searchWords' ? offered : undefined}
           onChange={onChange}
           onPendingChange={onPendingChange}
         />
