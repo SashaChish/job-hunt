@@ -1,13 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { rolePresetOf } from '@/core/constants/rolePresets';
+import { roleValuesOf } from '@/core/domain/rolePresets';
 import { BOARDS, ruleSectionOf } from '@/core/schemas/boards';
 import { RULE_SECTIONS, type RuleSection, type SectionValues } from '@/core/schemas/ruleSections';
+import type { RolePresetRef } from '@/core/schemas/rolePresets';
 import { makeScriptConfig } from '@/test/dayFixture';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from '@/server/db/users';
 import { startCrawl } from '@/server/db/crawls';
 import { openRun } from '@/server/db/runs';
-import { readRules, valueAt, withValueAt, writeRuleSection, type SectionSnapshot } from './index';
+import {
+  readRolePresets,
+  readRules,
+  removeOwnRole,
+  ROLE_PRESETS_KEY,
+  valueAt,
+  withValueAt,
+  writeRuleSection,
+  type SectionSnapshot,
+} from './index';
 
 const database = ownTestDatabase();
 
@@ -585,6 +597,165 @@ describe('the search of the boards that comes from the Role section', () => {
       luxoft: { max_pages: 3 },
       lever: { companies: { swingdev: 'SwingDev' } },
       role: { titles_any: ['frontend'] },
+    });
+  });
+});
+
+describe('the role presets', () => {
+  const OWN_ID = '9f3c1a2e-8b4d-4e6f-9a1b-2c3d4e5f6071';
+  const SECOND_OWN_ID = 'c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f';
+  const NOTHING_STORED = { families: {}, own: [] };
+
+  const roleListsOf = (titles: string[]): SectionValues => ({
+    'role.titles_any': titles,
+    'role.titles_none': ['intern'],
+    'role.skills_core': ['React'],
+    'role.skills_other': ['Angular'],
+  });
+  const ownRoleOf = (id: string, label: string): RolePresetRef => ({ id, label });
+
+  /** Saves the Role section over the values it reads now, as the page does. */
+  const saveRole = async (values: SectionValues, preset?: RolePresetRef) =>
+    writeRuleSection(
+      database.pool,
+      OWNER_ID,
+      section('role'),
+      values,
+      (await sectionOf('role'))?.values ?? {},
+      preset,
+    );
+
+  it('reads nothing stored as nothing changed, and keeps no row until a role is saved', async () => {
+    await emptyTables(database.pool);
+
+    expect(await readRolePresets(database.pool, OWNER_ID)).toEqual({
+      presets: NOTHING_STORED,
+      problem: null,
+    });
+
+    await storeConfig(makeScriptConfig());
+    await saveSection('role', roleListsOf(['gardener']));
+
+    expect((await storedRules())[ROLE_PRESETS_KEY]).toBeUndefined();
+  });
+
+  it('stores the lists a family is saved with, and drops them when it is saved as it came', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(makeScriptConfig());
+    const frontend = rolePresetOf('frontend-react');
+    if (frontend === undefined) throw new Error('There is no frontend-react family.');
+    const changed = roleListsOf(['frontend', 'solidity']);
+
+    expect(await saveRole(changed, { id: 'frontend-react' })).toEqual({
+      saved: { families: { 'frontend-react': changed }, own: [] },
+    });
+    expect(valueAt(await storedRules(), ['role'])).toEqual({
+      titles_any: ['frontend', 'solidity'],
+      titles_none: ['intern'],
+      skills_core: ['React'],
+      skills_other: ['Angular'],
+    });
+
+    expect(await saveRole(roleValuesOf(frontend), { id: 'frontend-react' })).toEqual({
+      saved: NOTHING_STORED,
+    });
+    expect(valueAt(await storedRules(), [ROLE_PRESETS_KEY])).toEqual(NOTHING_STORED);
+  });
+
+  it('adds a role of the owner with its first save, and renames it with the next', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(makeScriptConfig());
+    const lists = roleListsOf(['banking']);
+
+    expect(await saveRole(lists, ownRoleOf(OWN_ID, 'React at a bank'))).toEqual({
+      saved: { families: {}, own: [{ id: OWN_ID, label: 'React at a bank', values: lists }] },
+    });
+
+    const longer = roleListsOf(['banking', 'fintech']);
+    expect(await saveRole(longer, ownRoleOf(OWN_ID, 'Banking and fintech'))).toEqual({
+      saved: {
+        families: {},
+        own: [{ id: OWN_ID, label: 'Banking and fintech', values: longer }],
+      },
+    });
+    expect((await sectionOf('role'))?.values).toEqual(longer);
+  });
+
+  it('refuses a name another role of the owner has, and writes nothing then', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(makeScriptConfig());
+    await saveRole(roleListsOf(['banking']), ownRoleOf(OWN_ID, 'React at a bank'));
+    const before = await storedRules();
+
+    expect(
+      await saveRole(roleListsOf(['insurance']), ownRoleOf(SECOND_OWN_ID, 'React at a bank')),
+    ).toEqual({ refusal: 'Another role of yours has this name.' });
+
+    expect(await storedRules()).toEqual(before);
+  });
+
+  it('notes no change of the rules when a role is saved with the lists the run reads already', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(makeScriptConfig());
+    const asStored = (await sectionOf('role'))?.values ?? {};
+
+    expect(await saveRole(asStored, ownRoleOf(OWN_ID, 'Same lists'))).toEqual({
+      saved: { families: {}, own: [{ id: OWN_ID, label: 'Same lists', values: asStored }] },
+    });
+
+    expect((await storedRules())['rules_changed_at']).toBeUndefined();
+    expect(valueAt(await storedRules(), ['role'])).toEqual(makeScriptConfig().role);
+  });
+
+  it('removes a role of the owner and refuses a family, and a run keeps the lists it reads', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(makeScriptConfig());
+    const lists = roleListsOf(['banking']);
+    await saveRole(lists, ownRoleOf(OWN_ID, 'React at a bank'));
+
+    expect(await removeOwnRole(database.pool, OWNER_ID, 'frontend-react')).toBe(
+      'not a role of the owner',
+    );
+    expect(await removeOwnRole(database.pool, OWNER_ID, OWN_ID)).toEqual({
+      presets: NOTHING_STORED,
+    });
+
+    expect((await sectionOf('role'))?.values).toEqual(lists);
+  });
+
+  it('refuses a save made over a role that another tab changed, and stores nothing under it', async () => {
+    await emptyTables(database.pool);
+    await storeConfig(makeScriptConfig());
+    const loaded = (await sectionOf('role'))?.values ?? {};
+    await saveRole(roleListsOf(['devops']), { id: 'devops' });
+
+    // This tab still expects the role it loaded, before the other tab saved DevOps over it.
+    expect(
+      await writeRuleSection(
+        database.pool,
+        OWNER_ID,
+        section('role'),
+        roleListsOf(['qa']),
+        loaded,
+        { id: 'qa' },
+      ),
+    ).toBe('changed elsewhere');
+
+    expect(valueAt(await storedRules(), [ROLE_PRESETS_KEY])).toEqual({
+      families: { devops: roleListsOf(['devops']) },
+      own: [],
+    });
+  });
+
+  it('names the problem of a row that is not in the expected shape', async () => {
+    await emptyTables(database.pool);
+    await storeConfig({
+      [ROLE_PRESETS_KEY]: { families: { 'frontend-react': { titles_any: ['x'] } }, own: [] },
+    });
+
+    expect(await readRolePresets(database.pool, OWNER_ID)).toEqual({
+      presets: NOTHING_STORED,
+      problem: 'families.frontend-react.role.titles_any: This setting has not been set.',
     });
   });
 });

@@ -4,6 +4,7 @@ import { LANGUAGES } from '@/core/constants/languages';
 import { LEVELS } from '@/core/constants/levels';
 import { MAX_RULE_ENTRY_LENGTH } from '@/core/constants/limits';
 import { ROLE_PRESETS, rolePresetOf } from '@/core/constants/rolePresets';
+import { roleValuesOf } from '@/core/domain/rolePresets';
 import { describeIssue } from '@/core/utils/errors';
 import { uniqueSpellings } from '@/core/utils/wordKey';
 import { valueAt } from '@/server/db/settings';
@@ -15,9 +16,10 @@ import {
   listField,
   numberField,
   pairsField,
+  ROLE_SECTION,
+  ROLE_STARTER,
   RULE_SECTIONS,
   SECTION_IDS,
-  settingsChangeSchema,
   textField,
   toRuleSection,
   type SectionId,
@@ -233,17 +235,8 @@ describe('rule sections', () => {
     expect(
       starter && [starter.titlesAny, starter.titlesNone, starter.skillsCore, starter.skillsOther],
     ).toEqual(['role.titles_any', 'role.titles_none', 'role.skills_core', 'role.skills_other']);
-  });
-
-  it('accepts a change that names a section and holds its values and the values it replaces', () => {
-    const change = (fields: Record<string, unknown>) =>
-      settingsChangeSchema.safeParse(fields).success;
-    expect(change({ section: 'pay', values: {}, expected: {} })).toBe(true);
-    expect(change({ section: 'nofluffjobs', values: {}, expected: {} })).toBe(true);
-    expect(change({ section: '', values: {}, expected: {} })).toBe(false);
-    expect(change({ section: 'pay', expected: {} })).toBe(false);
-    expect(change({ section: 'pay', values: [], expected: {} })).toBe(false);
-    expect(change({ section: 'pay', values: {} })).toBe(false);
+    expect(ROLE_SECTION).toBe(section('role'));
+    expect(ROLE_SECTION.starter).toBe(ROLE_STARTER);
   });
 });
 
@@ -253,30 +246,17 @@ describe('role presets', () => {
     expect(new Set(ROLE_PRESETS.map(({ label }) => label)).size).toBe(ROLE_PRESETS.length);
   });
 
-  it('gives a title to every family but Custom, which empties the lists', () => {
+  it('gives every family a title, so each is a role that can be saved as it came', () => {
     for (const preset of ROLE_PRESETS) {
-      expect(preset.titlesAny.length > 0, preset.id).toBe(preset.id !== 'custom');
+      expect(preset.titlesAny.length > 0, preset.id).toBe(true);
     }
-    expect(rolePresetOf('custom')).toEqual({
-      id: 'custom',
-      label: 'Custom (empties the four lists)',
-      group: 'other',
-      titlesAny: [],
-      titlesNone: [],
-      skillsCore: [],
-      skillsOther: [],
-    });
+    expect(rolePresetOf('custom')).toBeUndefined();
   });
 
   it('fills the lists of the Role section with entries it accepts', () => {
     const role = section('role');
     for (const preset of ROLE_PRESETS) {
-      const parsed = role.valuesSchema.safeParse({
-        'role.titles_any': preset.titlesAny.length > 0 ? preset.titlesAny : ['frontend'],
-        'role.titles_none': preset.titlesNone,
-        'role.skills_core': preset.skillsCore,
-        'role.skills_other': preset.skillsOther,
-      });
+      const parsed = role.valuesSchema.safeParse(roleValuesOf(preset));
       expect(parsed.success, preset.id).toBe(true);
     }
   });

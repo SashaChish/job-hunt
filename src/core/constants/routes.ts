@@ -17,6 +17,7 @@ export const ROUTES = {
   day: (date: string): string => `/day/${date}`,
   saveStatus: '/api/status',
   saveSettings: '/api/settings',
+  removeRolePreset: '/api/role-presets/remove',
   startRun: '/api/run',
   runStatus: '/api/run-status',
   saveSchedule: '/api/schedule',

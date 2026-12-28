@@ -1,6 +1,6 @@
 /**
- * The titles are those the standards (O*NET, ESCO, the Polish classification) and the boards use;
- * plans/research/search-settings.md has them with their sources.
+ * The titles are those the standards (O*NET, ESCO, the Polish classification) and the boards use.
+ * A family as it is here is never stored: only what the owner changed is, in the row of the role presets.
  */
 export type RoleGroup = 'engineering' | 'other';
 
@@ -398,15 +398,6 @@ export const ROLE_PRESETS: readonly RolePreset[] = [
       'network administrator',
       'support engineer',
     ],
-    titlesNone: [],
-    skillsCore: [],
-    skillsOther: [],
-  },
-  {
-    id: 'custom',
-    label: 'Custom (empties the four lists)',
-    group: 'other',
-    titlesAny: [],
     titlesNone: [],
     skillsCore: [],
     skillsOther: [],

@@ -26,7 +26,7 @@ A screen is an .astro file that wraps itself in BaseLayout, reads what it needs 
 | Table | What it holds |
 |---|---|
 | `users` | an account. One row, the owner, until accounts exist |
-| `settings` | the search rules, one row per section and per board that has settings of its own; the last exchange rates; and when the rules last changed |
+| `settings` | the search rules, one row per section and per board that has settings of its own; the role presets, which no run reads; the last exchange rates; and when the rules last changed |
 | `schedules` | whether the daily crawl is on, its time and time zone, when it was last switched on or moved, and when a scheduled crawl last started |
 | `runs` | one crawl: its day, start, end, pid, lease, when it read the rules, outcome and counts |
 | `run_boards`, `run_unread` | what each board gave in one run, and which boards could not be read |
@@ -63,7 +63,8 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 | Method and path | Answers | Refuses |
 |---|---|---|
 | POST /api/status | the stored entry, or null when the role has neither a status nor a note | 400 for a role that is not in the history |
-| POST /api/settings | the stored values | 409 when the stored section is no longer the one the page last read |
+| POST /api/settings | the stored values, and the role presets when the change names a role | 409 when the stored section is no longer the one the page last read; 400 for a role that cannot be stored |
+| POST /api/role-presets/remove | the stored role presets | 400 for a role that is not one of the owner's own |
 | POST /api/run | the run status | 409 while a run is active |
 | GET /api/run-status | the latest crawls and the state of the newest one | nothing; it changes nothing |
 | POST /api/schedule | the schedule, with its time zone | 400 for a time that is not HH:MM |

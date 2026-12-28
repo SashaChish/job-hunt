@@ -29,12 +29,12 @@ export const useBoardSwitches = (initialDisabledBoards: readonly string[]): Boar
     setErrorMessage('');
     dismissNotice();
     try {
-      const stored = await saveRuleSection({
+      const { values } = await saveRuleSection({
         section: BOARD_SWITCH_SECTION.id,
         values: { disabled_boards: next },
         expected: { disabled_boards: disabledBoards },
       });
-      setDisabledBoards(toStringList(stored['disabled_boards']));
+      setDisabledBoards(toStringList(values['disabled_boards']));
     } catch (error) {
       setDisabledBoards(disabledBoards);
       setErrorMessage(describeError(error));

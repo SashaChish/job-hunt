@@ -10,6 +10,8 @@ export const MIN_REJECTED_SEARCH_LENGTH = 2;
 export const REJECTED_SEARCH_LIMIT = 50;
 
 export const MAX_RULE_ENTRY_LENGTH = 100;
+export const MAX_ROLE_NAME_LENGTH = 60;
+export const MAX_ROLE_REMOVAL_REQUEST_LENGTH = 200;
 
 export const RUN_START_WAIT_MS = 5000;
 export const RUN_POLL_INTERVAL_MS = 2000;

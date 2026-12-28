@@ -193,26 +193,32 @@ export const toRuleSection = ({ fields, rule, ...section }: SectionOptions): Rul
   };
 };
 
+/** The four lists a role keeps, each named by the id of the field that edits it. */
+export const ROLE_STARTER: SectionStarter = {
+  label: 'Role',
+  note: 'A role keeps the four lists below. Save stores them under the role chosen, and the next run looks for it.',
+  titlesAny: 'role.titles_any',
+  titlesNone: 'role.titles_none',
+  skillsCore: 'role.skills_core',
+  skillsOther: 'role.skills_other',
+};
+
+/** The section whose lists a role keeps. */
+export const ROLE_SECTION: RuleSection = toRuleSection({
+  id: 'role',
+  title: 'Role',
+  note: 'What to look for, wherever the role is found. Every board takes what it asks for from these lists.',
+  starter: ROLE_STARTER,
+  fields: [
+    listField('role.titles_any', 'A title must contain one of these'),
+    listField('role.titles_none', 'A title must not contain any of these', entryList),
+    listField('role.skills_core', 'Skills that make a role this kind of role', entryList),
+    listField('role.skills_other', 'Skills that make it another kind of role', entryList),
+  ],
+});
+
 export const RULE_SECTIONS: readonly RuleSection[] = [
-  toRuleSection({
-    id: 'role',
-    title: 'Role',
-    note: 'What to look for, wherever the role is found. Every board takes what it asks for from these lists.',
-    starter: {
-      label: 'Start from a role family',
-      note: 'It fills the four lists below. Nothing is saved until Save.',
-      titlesAny: 'role.titles_any',
-      titlesNone: 'role.titles_none',
-      skillsCore: 'role.skills_core',
-      skillsOther: 'role.skills_other',
-    },
-    fields: [
-      listField('role.titles_any', 'A title must contain one of these'),
-      listField('role.titles_none', 'A title must not contain any of these', entryList),
-      listField('role.skills_core', 'Skills that make a role this kind of role', entryList),
-      listField('role.skills_other', 'Skills that make it another kind of role', entryList),
-    ],
-  }),
+  ROLE_SECTION,
   toRuleSection({
     id: 'location',
     title: 'Location',
@@ -287,10 +293,3 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     fields: [listField('companies.excluded', 'Companies to skip', entryList)],
   }),
 ];
-
-export const settingsChangeSchema = z.object({
-  section: z.string().min(1),
-  values: z.record(z.string(), z.unknown()),
-  expected: z.record(z.string(), z.unknown()),
-});
-export type SettingsChange = z.infer<typeof settingsChangeSchema>;

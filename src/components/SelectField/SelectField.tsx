@@ -1,9 +1,16 @@
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
 import './select-field.css';
 
-interface SelectOption {
+export interface SelectOption {
   readonly value: string;
   readonly label: string;
+  /** Options that follow each other and share one are shown under its name. */
+  readonly group?: string;
+}
+
+interface OptionGroup {
+  readonly label: string | undefined;
+  readonly options: readonly SelectOption[];
 }
 
 interface SelectFieldProps {
@@ -14,6 +21,21 @@ interface SelectFieldProps {
   isDisabled: boolean;
   onChange: (value: string) => void;
 }
+
+const toGroups = (options: readonly SelectOption[]): readonly OptionGroup[] =>
+  options.reduce<readonly OptionGroup[]>((groups, option) => {
+    const last = groups.at(-1);
+    if (last !== undefined && last.label === option.group)
+      return [...groups.slice(0, -1), { ...last, options: [...last.options, option] }];
+    return [...groups, { label: option.group, options: [option] }];
+  }, []);
+
+const toOptionElements = (options: readonly SelectOption[]) =>
+  options.map((option) => (
+    <option key={option.value} value={option.value}>
+      {option.label}
+    </option>
+  ));
 
 /**
  * A value the options do not hold is shown as the placeholder, so the form does not look right
@@ -47,11 +69,15 @@ export const SelectField = ({
             {placeholder ?? 'Choose one'}
           </option>
         )}
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
+        {toGroups(options).map((group, index) =>
+          group.label === undefined ? (
+            <Fragment key={index}>{toOptionElements(group.options)}</Fragment>
+          ) : (
+            <optgroup key={group.label} label={group.label}>
+              {toOptionElements(group.options)}
+            </optgroup>
+          ),
+        )}
       </select>
     </div>
   );

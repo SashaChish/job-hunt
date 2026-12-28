@@ -4,7 +4,7 @@ import type { RuleSection, SectionValues } from '@/core/schemas/ruleSections';
 import { makeDay, makeMatch } from '@/test/dayFixture';
 import type { CrawlReport, CrawlStartRequest } from '@/core/schemas/crawlSchema';
 import { loadDay, loadDayHeads } from '@/server/db/days';
-import { readRules, writeRuleSection } from '@/server/db/settings';
+import { readRules, ROLE_PRESETS_KEY, writeRuleSection } from '@/server/db/settings';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from '@/server/db/users';
 import { openRun } from '@/server/db/runs';
@@ -94,6 +94,7 @@ describe('startCrawl', () => {
     await storeSetting('pay', { min_monthly: 15000, keep_without_pay: true });
     await storeSetting('rules_changed_at', '2026-12-19T09:58:00.000Z');
     await storeSetting('exchange_rates', { USD: 4.01, EUR: 4.3 });
+    await storeSetting(ROLE_PRESETS_KEY, { families: {}, own: [] });
     await database.pool.query(
       'insert into postings (user_id, posting_id, verdict, reason) values ($1, $2, $3, $4)',
       [OWNER_ID, 'nfj:1', 'listed', ''],
@@ -113,7 +114,7 @@ describe('startCrawl', () => {
       kind: 'started',
       crawl: {
         runId: expect.any(Number),
-        // The time of the last change of the rules is not a rule.
+        // The time of the last change of the rules and the role presets are not rules.
         rules: { pay: { min_monthly: 15000, keep_without_pay: true } },
         memory: {
           postings: ['nfj:1'],

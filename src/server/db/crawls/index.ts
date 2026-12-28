@@ -8,10 +8,10 @@ import {
   type CrawlStartResponse,
 } from '@/core/schemas/crawlSchema';
 import { inTransaction } from '@/server/db/database';
-import { RULES_CHANGED_KEY } from '@/server/db/settings';
+import { ROLE_PRESETS_KEY, RULES_CHANGED_KEY } from '@/server/db/settings';
 
 const EXCHANGE_RATES_KEY = 'exchange_rates';
-const NOT_RULE_KEYS: readonly string[] = [EXCHANGE_RATES_KEY, RULES_CHANGED_KEY];
+const NOT_RULE_KEYS: readonly string[] = [EXCHANGE_RATES_KEY, RULES_CHANGED_KEY, ROLE_PRESETS_KEY];
 const LISTED = 'listed';
 const DISMISSED = 'dismissed';
 

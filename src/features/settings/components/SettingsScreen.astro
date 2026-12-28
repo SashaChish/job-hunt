@@ -13,7 +13,12 @@ import { processStartedAt } from '@/server/crawl/commands';
 import { appDatabase } from '@/server/appDatabase';
 import { readLatestRuns } from '@/server/db/runs';
 import { readSchedule, toScheduleState } from '@/server/db/schedules';
-import { readRules, type SectionSnapshot } from '@/server/db/settings';
+import {
+  readRolePresets,
+  readRules,
+  ROLE_PRESETS_KEY,
+  type SectionSnapshot,
+} from '@/server/db/settings';
 import { currentUserId } from '@/server/db/users';
 import { BoardsPanel } from './BoardsPanel';
 import { RuleSectionCard } from './RuleSectionCard';
@@ -59,10 +64,17 @@ const boardsTabOf = async (pool: Pool, userId: string, boardKey: string | undefi
 const generalTabOf = async (pool: Pool, userId: string, sectionId: SectionId | undefined) => {
   const { sections } = await readRules(pool, userId);
   const open = RULE_SECTIONS.find(({ id }) => id === sectionId) ?? RULE_SECTIONS[0];
+  const snapshot = snapshotOf(sections, open.id);
+  const rolePresets = open.starter === undefined ? undefined : await readRolePresets(pool, userId);
   return {
     title: `Settings – ${sectionId === undefined ? 'General' : open.title}`,
     open,
-    snapshot: snapshotOf(sections, open.id),
+    // A row of the role presets that cannot be read stops the Role section as a problem of its own does.
+    snapshot:
+      rolePresets?.problem === undefined || rolePresets.problem === null
+        ? snapshot
+        : { ...snapshot, problem: `${ROLE_PRESETS_KEY}: ${rolePresets.problem}` },
+    rolePresets: rolePresets?.presets,
     isItemAddress: sectionId !== undefined,
   };
 };
@@ -128,6 +140,7 @@ const title = openTab === null ? 'Settings' : openTab.title;
           initialValues={generalTab.snapshot.values}
           problem={generalTab.snapshot.problem}
           startsBlank={generalTab.snapshot.startsBlank}
+          rolePresets={generalTab.rolePresets}
         />
       </div>
     </div>
