@@ -29,6 +29,9 @@ pnpm-debug.log*
 # Python bytecode
 __pycache__/
 
+# tarballs of the files and docs taken out of the project
+/archive/
+
 # Claude
 .claude
 .serena
