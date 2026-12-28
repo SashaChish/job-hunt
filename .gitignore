@@ -33,7 +33,6 @@ __pycache__/
 /archive/
 
 # Claude
-.claude
 .serena
 CLAUDE.md
 /plans/
