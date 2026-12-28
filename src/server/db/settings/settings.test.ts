@@ -431,7 +431,6 @@ describe('the search rules', () => {
 
     expect(typeof rows[0]?.value).toBe('string');
     expect(rows[0]?.is_recent).toBe(true);
-    // The time of the change is not a rule: the page does not read it as one.
     expect(
       (await readRules(database.pool, OWNER_ID)).sections.every(({ problem }) => problem === null),
     ).toBe(true);
@@ -476,7 +475,6 @@ describe('the search rules', () => {
     expect(sections.map(({ problem }) => problem)).toEqual(sections.map(() => null));
     const valuesOf = async (id: string): Promise<Record<string, unknown>> =>
       (await sectionOf(id))?.values ?? {};
-    // The levels and the languages the owner typed in the words of the boards are the ladder and the codes now.
     expect(await valuesOf('level')).toEqual({
       'level.accepted': ['senior', 'lead', 'expert', 'mid'],
       'level.max_years_asked': 6,
@@ -488,7 +486,6 @@ describe('the search rules', () => {
       'location.hybrid_cities': ['Kraków'],
       'location.onsite_cities': [],
     });
-    // Two entries spelled the same are one to the search: the page keeps the first.
     expect(await valuesOf('role')).toEqual({
       'role.titles_any': ['frontend', 'react'],
       'role.titles_none': ['intern', 'angular'],
@@ -506,7 +503,6 @@ describe('the search rules', () => {
     });
     expect(await valuesOf('lever')).toEqual({ 'lever.companies': { swingdev: 'SwingDev' } });
     const stored = await storedRules();
-    // The keys that are constants of the script now, the dead ones and the search of the boards are gone.
     expect(Object.keys(stored).sort()).toEqual([
       'ashby',
       'companies',
@@ -522,7 +518,6 @@ describe('the search rules', () => {
       'role',
       'rules_changed_at',
     ]);
-    // The conversion changed the rules: the next run judges again what was dropped before it.
     const now = new Date('2026-12-22T10:00:00Z');
     const lease = '0123456789abcdef0123456789abcdef';
     const opened = await openRun(
@@ -554,7 +549,6 @@ describe('the categories of solid.jobs', () => {
       categories: ['Tester'],
       page_size: 500,
     });
-    // The page no longer edits what a run asks SolidJobs for: it comes from the Role section.
     expect((await sectionOf('solidjobs'))?.values).toEqual({});
 
     await database.pool.query(CATEGORIES_DOWN);
@@ -614,7 +608,6 @@ describe('the role presets', () => {
   });
   const ownRoleOf = (id: string, label: string): RolePresetRef => ({ id, label });
 
-  /** Saves the Role section over the values it reads now, as the page does. */
   const saveRole = async (values: SectionValues, preset?: RolePresetRef) =>
     writeRuleSection(
       database.pool,
@@ -729,7 +722,6 @@ describe('the role presets', () => {
     const loaded = (await sectionOf('role'))?.values ?? {};
     await saveRole(roleListsOf(['devops']), { id: 'devops' });
 
-    // This tab still expects the role it loaded, before the other tab saved DevOps over it.
     expect(
       await writeRuleSection(
         database.pool,

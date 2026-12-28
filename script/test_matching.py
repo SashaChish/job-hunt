@@ -62,11 +62,11 @@ class Skills(unittest.TestCase):
 
     def test_a_must_is_on_the_cv_when_the_cv_covers_it(self):
         cv = ["CSS", "HTML", "React", "Redux Toolkit", "AWS", "CI/CD"]
-        cv_keys, longest = matching.key_set(cv), 2
+        cv_keys, longest_cv_skill_words = matching.key_set(cv), 2
         for must in ("CSS / HTML", "CSS3", "Amazon Web Services (AWS)", "ReactJS", "CI/CD", "Redux-Toolkit", "AWS"):
-            self.assertTrue(matching.is_on_cv(must, cv_keys, longest), must)
+            self.assertTrue(matching.is_on_cv(must, cv_keys, longest_cv_skill_words), must)
         for must in ("React Native", "CI/CD pipelines", "Redux", "Angular", "Python", ""):
-            self.assertFalse(matching.is_on_cv(must, cv_keys, longest), must)
+            self.assertFalse(matching.is_on_cv(must, cv_keys, longest_cv_skill_words), must)
 
     def test_the_musts_are_counted_against_the_cv_however_they_are_spelled(self):
         role = make_config()["role"]
@@ -110,12 +110,10 @@ class TitleRules(unittest.TestCase):
         role = make_config()["role"]
         words = ["React", "Redux", "Node.js", "C++", "REST API", "Tailwind CSS", "Material UI"]
         ad = "Experience with Redux. You know NodeJS, ReactJS and TailwindCSS, and a REST API. NextJS is a plus."
-        # Next.js comes from the defining skills of the role: the ad names it too.
         self.assertEqual(
             matching.ad_musts(ad, role, words),
             ["Tailwind CSS", "REST API", "Next.js", "Node.js", "React", "Redux"],
         )
-        # A word stays whole: JavaScript does not say Java, and C++ does not say C.
         self.assertEqual(
             matching.ad_musts("JavaScript, C++ and Redux Toolkit.", role, ["Java", "C", "Redux Toolkit"]),
             ["Redux Toolkit", "JavaScript"],
@@ -184,7 +182,6 @@ class PlaceRules(unittest.TestCase):
             matching.work_mode_failure(restricted, dict(self.location, remote_regions=[], remote_words=["cegeka-land"])),
             ("location", "remote, but not open to cegeka-land"),
         )
-        # The regions are named from the nearest, whatever order they are stored in.
         shuffled = dict(self.location, remote_regions=["worldwide", "poland", "europe"])
         self.assertEqual(
             matching.work_mode_failure(restricted, shuffled), ("location", "remote, but not open to Poland, Europe, Worldwide")
@@ -220,7 +217,6 @@ class ListingRules(unittest.TestCase):
     def test_the_reason_is_that_of_the_rule_that_stopped_the_listing_last(self):
         role = make_role(title="Junior React Native Developer", levels={"junior"}, work_mode="onsite", cities=["Pune"], salary_from=100)
         self.assertEqual(matching.listing_failure(role, self.config)[0], "title")
-        # The title names a level too: "Senior" in it makes the role pass, whatever the tag says.
         self.assertEqual(matching.listing_failure(dict(role, title="Senior Frontend Developer"), self.config)[0], "location")
         self.assertEqual(matching.listing_failure(dict(role, title="Junior Frontend Developer"), self.config)[0], "level")
         role.update(title="Senior Frontend Developer", work_mode="remote")
@@ -238,7 +234,6 @@ class ListingRules(unittest.TestCase):
         self.assertIsNone(matching.role_failure([make_role(), warsaw], self.config))
         junior = make_role(id="jj:3", title="Junior Frontend Developer", levels={"junior"})
         self.assertEqual(matching.role_failure([junior], self.config)[0], "level")
-        # The listing in Warsaw got as far as the place rule, further than the junior one.
         self.assertEqual(matching.role_failure([junior, warsaw], self.config)[0], "location")
 
 

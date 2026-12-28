@@ -54,10 +54,9 @@ class Words(unittest.TestCase):
             self.assertEqual(vocab.key(word), "mui", word)
         for word in ("Vue", "Vue.js", "VueJS"):
             self.assertEqual(vocab.key(word), "vue", word)
-        # Angular and AngularJS are two frameworks, and stay two skills.
-        self.assertNotEqual(vocab.key("Angular"), vocab.key("AngularJS"))
 
     def test_names_that_stay_apart(self):
+        self.assertNotEqual(vocab.key("Angular"), vocab.key("AngularJS"))
         self.assertNotEqual(vocab.key("JavaScript"), vocab.key("Java"))
         self.assertNotEqual(vocab.key("C"), vocab.key("C++"))
         self.assertNotEqual(vocab.key("React"), vocab.key("React Native"))
@@ -81,7 +80,6 @@ class Titles(unittest.TestCase):
         self.assertFalse(vocab.title_has("JavaScript Developer", "java"))
         self.assertFalse(vocab.title_has("C++ Developer", "c"))
         self.assertFalse(vocab.title_has("C Developer", "c++"))
-        # The words of two other words do not make one.
         self.assertFalse(vocab.title_has("Confront Endpoint Security", "frontend"))
         self.assertFalse(vocab.title_has("Senior More Act Developer", "react"))
 
@@ -186,8 +184,7 @@ class Levels(unittest.TestCase):
         self.assertEqual(vocab.level_words_for(vocab.BULLDOGJOB_LEVELS, ["trainee", "mid", "expert"]), ["intern", "medium", "lead"])
         self.assertEqual(vocab.level_words_for(vocab.BULLDOGJOB_LEVELS, ["junior", "senior"]), ["junior", "senior"])
 
-    def test_the_word_that_was_typed_for_mid_before_is_never_asked_of_a_board(self):
-        # "Middle" and "mid" in the address of Bulldogjob return no role; its word is "medium".
+    def test_no_board_is_asked_for_middle_and_bulldogjob_is_asked_for_mid_as_medium(self):
         for accepted in (["mid"], ["trainee", "junior", "mid", "senior", "lead", "expert", "manager"]):
             asked = vocab.level_words_for(vocab.BULLDOGJOB_LEVELS, accepted) + vocab.level_words_for(vocab.NOFLUFFJOBS_LEVELS, accepted)
             self.assertNotIn("Middle", asked)
@@ -197,8 +194,6 @@ class Levels(unittest.TestCase):
 
 
 class ValuesOfABoard(unittest.TestCase):
-    """A board whose search is not a text is asked for its own values, through the words of the Role section."""
-
     def test_what_the_words_of_a_frontend_role_ask_each_board_for(self):
         titles = ["frontend", "react", "javascript", "typescript", "ui developer", "web developer", "full stack"]
         skills = ["React", "Next.js", "TypeScript", "JavaScript"]

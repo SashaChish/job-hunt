@@ -8,14 +8,10 @@ export interface RunContext {
 
 export interface OpenRecord {
   readonly pid: number | null;
-  /** An ISO time. */
   readonly started_at: string;
 }
 
-/**
- * A later process that reuses the pid does not count, and a record whose process is being started
- * counts for as long as a start may take.
- */
+/** A later process that reuses the pid does not count. */
 export const isRunGoingOn = (
   { pid, started_at }: OpenRecord,
   { now, processStartedAt }: RunContext,

@@ -1,5 +1,3 @@
-"""A rule that fails returns (stage, reason); the stage tells the dashboard which rule dropped a
-role."""
 import re
 from html import unescape
 
@@ -19,8 +17,6 @@ EXPERIENCE_CUE_PATTERN = re.compile(
     r"doświadczen|experience|stanowisk|komercyj|commercial|professional|w branży|in the field|w obszarze|tworzeni|budow",
     re.IGNORECASE,
 )
-# The work the years are spent on, named right after them: "5+ years developing", "3 years of frontend development".
-# Further off it tells how old a company is, as in "for 15 years we develop software".
 WORK_AFTER_YEARS = re.compile(r"\s*(?:(?:of|in)\s+(?:\S+\s+){0,2}?)?(?:develop\w*|build\w*|coding|programming)\b", re.IGNORECASE)
 CONTEXT_AFTER = 60
 LISTING_STAGES = ("closed", "age", "title", "language", "level", "company", "location", "pay")
@@ -31,8 +27,6 @@ def key_set(words):
 
 
 def must_key(must):
-    """What stands in brackets says the same name in other words, so "Amazon Web Services (AWS)" is
-    AWS."""
     return vocab.key(vocab.BRACKETS.sub(" ", must or ""))
 
 
@@ -40,11 +34,9 @@ def must_keys(musts):
     return {must_key(must) for must in musts}
 
 
-def is_on_cv(must, cv_keys, longest):
-    """`longest` is the most words a skill of the CV has; a name of fewer words may be written with
-    more, as "Amazon Web Services" is AWS."""
+def is_on_cv(must, cv_keys, longest_cv_skill_words):
     words = vocab.tokens(vocab.BRACKETS.sub(" ", must or ""))
-    join = max(vocab.JOINED_WORDS, longest)
+    join = max(vocab.JOINED_WORDS, longest_cv_skill_words)
     covered = [True] + [False] * len(words)
     for end in range(1, len(words) + 1):
         covered[end] = any(
@@ -72,7 +64,6 @@ def role_levels(role):
 
 
 def level_failure(role, accepted):
-    """A role that names no level passes."""
     stated = role_levels(role)
     if stated and not stated & set(accepted):
         return "level", "level is " + ", ".join(word for word in vocab.LEVELS if word in stated)
@@ -123,7 +114,6 @@ def skipped_company(company, companies):
 
 
 def listing_failure(role, config, today=None):
-    """A listing with no stated salary passes; the job page may state one."""
     closes_on = role.get("closes_on")
     if closes_on and today and closes_on < today:
         return "closed", f"closed on {closes_on.day} {closes_on:%b %Y}"
@@ -183,15 +173,12 @@ def assess_stack(main_musts, title, role, cv_skills):
             return None
     counted = [must for must in main_musts if not is_soft_skill(must)]
     cv_keys = key_set(cv_skills)
-    longest = max([len(vocab.tokens(skill)) for skill in cv_skills] + [1])
-    matched = [must for must in counted if is_on_cv(must, cv_keys, longest)]
+    longest_cv_skill_words = max([len(vocab.tokens(skill)) for skill in cv_skills] + [1])
+    matched = [must for must in counted if is_on_cv(must, cv_keys, longest_cv_skill_words)]
     return matched, [must for must in counted if must not in matched]
 
 
 def minimum_years_asked(text):
-    """Only a number followed by an experience cue within a few words, or by the work the years are
-    spent on, counts, so "20 lat na rynku" (years on the market), "for 15 years we develop
-    software" and "including 1 year of Next.js" are ignored."""
     asked = []
     for pattern in (YEARS_RANGE_PATTERN, YEARS_PATTERN, YEARS_FIRST_PATTERN):
         for match in pattern.finditer(text):
@@ -201,7 +188,6 @@ def minimum_years_asked(text):
 
 
 def experience_failure(requirement_text, accepted):
-    """Zero accepted years means no limit."""
     years_asked = minimum_years_asked(requirement_text)
     maximum = accepted["max_years_asked"]
     if years_asked is None or not maximum or years_asked <= maximum:
@@ -244,8 +230,7 @@ def listed_language_failure(languages, spoken):
 
 
 def language_in_title(title, spoken):
-    """Polish is named by its English name only: "polski" in a title says more often what the
-    project is than what the candidate must speak."""
+    """In a title "polski" says more often what the project is than what the candidate must speak."""
     for code, (names, stem) in vocab.LANGUAGES.items():
         if code in spoken:
             continue
@@ -256,8 +241,7 @@ def language_in_title(title, spoken):
     return None
 
 
-# A word that asks for a language. "native" counts as "native speaker" or "native level" only, so that the name of a
-# technology with it is no cue.
+# "native" counts as "native speaker" or "native level" only, so that the name of a technology with it is no cue.
 LANGUAGE_CUE = re.compile(
     r"\b(?:language|languages|speak\w*|spoken|fluen\w*|communicat\w*|proficien\w*|command|knowledge|bilingual|"
     r"native[- ](?:speak\w*|level|fluency|proficiency)|mother tongue|"
@@ -291,11 +275,11 @@ POLISH_NOT_REQUIRED = re.compile(
     r"|\bpolski\s+nie\s+jest\s+wymaga\w*|\bnie\s+wymaga\w*\s+(?:\w+\s+){0,3}polsk\w*",
     re.IGNORECASE,
 )
-# An English name is written with a capital, so the verb in "UI polish" is not the language.
 POLISH_LANGUAGE_PATTERNS = {
     code: re.compile(rf"\bj[eę]zyk(?:a|u|i|iem)?\s+{vocab.polish_pattern(stem)}\w*", re.IGNORECASE)
     for code, (_, stem) in vocab.LANGUAGES.items()
 }
+# An English name is written with a capital, so the verb in "UI polish" is not the language.
 ENGLISH_NAME_PATTERNS = {
     code: re.compile(r"\b(?:" + "|".join(re.escape(spelling) for name in names for spelling in (name.capitalize(), name.upper())) + r")\b")
     for code, (names, _) in vocab.LANGUAGES.items()
@@ -323,9 +307,7 @@ def english_name_required_in_text(text, pattern):
 
 
 def language_required_in_text(text, spoken):
-    """In English the language's name next to language words counts, so "Polish clients" or "the
-    German market" do not trigger it. In Polish only explicit wording counts, because "polski"
-    there also means any Polish thing."""
+    """In Polish only explicit wording counts, because "polski" also means any Polish thing."""
     if not text:
         return None
     for code in vocab.LANGUAGES:
@@ -346,11 +328,9 @@ def quote_around(text, start, end):
 
 
 IGNORED_TITLE_TOKENS = {"with", "and", "for", "the", "of", "in"} | vocab.PLACE_WORDS
-# The identity does not follow the rules of matching: it names the statuses stored in the dashboard,
-# so it changes only with them.
 TITLE_ALIASES = {"reactjs": "react"}
 
-# A legal ending of a company name, in the words company_key keeps: without punctuation, so "S.A." is "s a".
+# company_key drops punctuation before this runs, so "S.A." is "s a" here.
 COMPANY_SUFFIX = re.compile(
     r"(?:^|\s)(?:sp\s*z\s*o\s*o\s*k?|sp\s*k|s\s*a|spolka\s+akcyjna|spolka\s+z\s+ograniczona\s+odpowiedzialnoscia|"
     r"ltd|llc|inc|limited|gmbh|co)$"
@@ -408,7 +388,4 @@ def reported_before(identity, identities):
 
 
 def is_listed_drop(stage, dropped_before, is_first_run):
-    """A first run judges the whole window of every board: it counts the roles dropped by the title
-    rule and lists them from the next run on. The run lists it when it opens its job page,
-    because the role then passed every rule of the listing."""
     return not dropped_before and not (is_first_run and stage == "title")

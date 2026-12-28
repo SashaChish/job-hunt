@@ -4,7 +4,6 @@ import type { BoardValues } from '@/features/settings/types';
 
 const companiesCount = (value: unknown): number => Object.keys(toStringRecord(value)).length;
 
-/** The list of the Boards tab is narrow. */
 export const boardSummary = (
   board: Board,
   { values, problem, startsBlank }: BoardValues,

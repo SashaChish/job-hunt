@@ -8,7 +8,6 @@ import '@/features/settings/styles/settings-role.css';
 interface RoleDetailsProps {
   onScreen: RoleOnScreen;
   name: string;
-  /** A save or a removal is going on. */
   isBusy: boolean;
   /** The form has unsaved changes too: an action on the role now would drop or cross them. */
   isBlocked: boolean;

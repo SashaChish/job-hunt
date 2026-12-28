@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-/** How a run ended, as find_jobs.py records it. */
 export const RUN_OUTCOMES = ['running', 'ok', 'failed', 'interrupted'] as const;
 export type RunOutcome = (typeof RUN_OUTCOMES)[number];
 
@@ -34,7 +33,6 @@ const CLOCK_TIME = z.iso.time({ precision: -1, error: 'Enter the time as HH:MM.'
 export const scheduleStateSchema = z.object({
   isEnabled: z.boolean(),
   time: z.iso.time({ precision: -1 }),
-  /** The IANA zone the time is in, shown next to it: "Europe/Warsaw". */
   timeZone: z.string().min(1),
 });
 export type ScheduleState = z.infer<typeof scheduleStateSchema>;

@@ -1,4 +1,3 @@
-"""theprotocol.it: a search page for each word of the Role section, and a job page for each ad."""
 import time
 import urllib.parse
 
@@ -12,7 +11,6 @@ from boards.common import (
 
 NAME = "theprotocol.it"
 KEY = "theprotocol"
-# What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {
     "search_url": "https://theprotocol.it/praca",
     "max_pages": 4,
@@ -22,7 +20,6 @@ PROTOCOL_WORK_MODES = (("zdaln", "remote"), ("remote", "remote"), ("hybri", "hyb
 
 
 def protocol_role(offer, config):
-    """One ad on theprotocol.it: the listing carries pay per contract, work mode, city, level, technologies and the ad's language."""
     folded_modes = [vocab.fold(mode) for mode in offer.get("workModes") or []]
     work_mode = next((mode for word, mode in PROTOCOL_WORK_MODES if any(word in folded for folded in folded_modes)), "onsite")
     cities = [city for city in dict.fromkeys(place.get("city") for place in offer.get("workplace") or []) if city]
@@ -49,7 +46,6 @@ def protocol_role(offer, config):
 
 
 def protocol_listings(config, is_first_run):
-    """Only the keyword narrows the list; a page holds 50 ads."""
     source_config = board_settings(config, KEY, CONSTANTS)
     offers, notes = {}, []
     for keyword in title_words(config):

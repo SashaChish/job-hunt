@@ -1,4 +1,3 @@
-"""JustJoin.it: its API pages through the offers of the categories that match the words of the Role section, and gives each offer's ad on its own."""
 import time
 import urllib.parse
 
@@ -9,7 +8,6 @@ from boards.common import REQUEST_PAUSE_SECONDS, asked_for, board_settings, buil
 
 NAME = "JustJoin.it"
 KEY = "justjoin"
-# What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {
     "api_url": "https://justjoin.it/api/candidate-api/offers",
     "job_url_format": "https://justjoin.it/job-offer/{slug}",
@@ -53,8 +51,6 @@ def justjoin_role(offer, config):
 
 
 def justjoin_listings(config, is_first_run):
-    """A page that points back to one already read ends the reading, so a board that repeats its
-    pages cannot keep a run reading."""
     source_config = board_settings(config, KEY, CONSTANTS)
     params = {
         "categories": ",".join(asked_for(config, vocab.JUSTJOIN_CATEGORY_OF, "category")),

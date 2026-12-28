@@ -36,10 +36,7 @@ const rebuiltRows = (
   ];
 };
 
-/**
- * The rows are local state with an id of their own, so a key never depends on the text being typed;
- * the parent builds the input again, through key, to reset the rows.
- */
+/** Reads values only when it is built: the parent resets the rows by giving it a new key. */
 export const PillInput = ({
   label,
   values,

@@ -19,9 +19,6 @@ _lease = None
 
 
 class CrawlRejected(Exception):
-    """`status` is the HTTP status it answered with, None when it did not answer; `is_temporary`
-    says that asking again may help."""
-
     def __init__(self, message, status=None, is_temporary=False):
         super().__init__(message)
         self.status = status
@@ -38,8 +35,6 @@ def start(pid, day):
 
 
 def finish(outcome, detail, report=None, exchange_rates=None):
-    """A 409 on a retry means the dashboard closed the run with the earlier attempt, so the report
-    is stored."""
     body = result_body(_run_id, _lease, outcome, detail, report, exchange_rates)
     for retry in range(len(RESULT_RETRY_PAUSES_SECONDS) + 1):
         try:
@@ -61,7 +56,6 @@ def start_body(run_id, lease, pid, day):
 
 
 def result_body(run_id, lease, outcome, detail, report=None, exchange_rates=None):
-    """The report is a part of its own: the dashboard reads it under that name."""
     body = {"runId": run_id, "lease": lease, "outcome": outcome, "detail": detail}
     if report is not None:
         body["report"] = report

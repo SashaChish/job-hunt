@@ -15,7 +15,7 @@ export type NavItemId = (typeof NAV_ITEMS)[number]['id'];
 
 const NAV_ID = 'side-nav';
 
-/** Kept in step with the width in side-nav.css and global.css from which the panel stops pushing the page. */
+/** Kept in step with the media queries of side-nav.css and global.css. */
 const OVERLAY_VIEWPORT = '(max-width: 720px)';
 
 const ICON_PROPS = {

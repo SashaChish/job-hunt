@@ -1,5 +1,3 @@
-"""A figure whose period or currency cannot be told is shown and not counted: the run then judges
-the role as one that states no pay, so no role is dropped on a guess."""
 import re
 
 import vocab
@@ -7,9 +5,7 @@ import vocab
 HOURS_PER_MONTH = 168
 DAYS_PER_MONTH = 21
 MONTHS_PER_YEAR = 12
-# No role is paid this much an hour, and none is paid this little a month or a year.
 HOURLY_BELOW_PLN = 1000
-# No role is paid this much a month, so a figure from here on is a yearly one.
 YEARLY_FROM_PLN = 150000
 FEED_CURRENCY = r"(?:(?<![A-Za-z])(?:{codes})(?![A-Za-z])|{signs})".format(
     codes="|".join(vocab.CURRENCY_CODES), signs="|".join(re.escape(sign) for sign in vocab.CURRENCY_SYMBOLS)
@@ -46,8 +42,7 @@ def to_monthly(amount, unit):
 
 
 def period_of(amount, stated, default, rate=1.0):
-    """A figure stated hourly is hourly under HOURLY_BELOW_PLN and monthly from there on, for
-    JustJoin.it writes a monthly B2B pay as the hours of a month."""
+    """JustJoin.it labels a monthly B2B pay hourly, so a figure stated hourly is monthly from HOURLY_BELOW_PLN on."""
     if stated not in (None, "h"):
         return stated
     in_pln = amount * rate
@@ -65,7 +60,6 @@ def pln_rate(currency, rates):
 
 
 def format_contract(label, lower, upper, unit):
-    """The unit "mo (as h)" is a monthly figure the board labels hourly."""
     text = f"{label} {format_amount(lower)}–{format_amount(upper)} PLN/{unit}"
     if unit == "mo":
         return text
@@ -125,8 +119,6 @@ def justjoin_salary(entries):
 
 
 def feed_amount(digits, thousands_marker):
-    """A "." or "," followed by three digits separates thousands; the last one followed by other
-    than three digits is a decimal point, as in "1.5k"."""
     groups = re.split(r"[.,]", digits)
     if len(groups) > 1 and len(groups[-1]) != 3:
         value = float("".join(groups[:-1]) + "." + groups[-1])
@@ -216,7 +208,6 @@ def protocol_salary(entries):
 
 
 def career_unit(interval):
-    """The period of the pay interval of a career page, by a word it holds: "per-year-salary" and "1 YEAR" are yearly."""
     folded = vocab.fold(str(interval or ""))
     return next((unit for word, unit in vocab.CAREER_PERIODS if word in folded), None)
 

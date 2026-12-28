@@ -1,4 +1,3 @@
-"""Luxoft: the list of its own career site for each word of the Role section, and a job page with the data it gives search engines."""
 import json
 import re
 import time
@@ -12,7 +11,6 @@ from boards.common import (
 
 NAME = "Luxoft"
 KEY = "luxoft"
-# What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {
     "listing_url": "https://career.luxoft.com/jobs",
     "job_url_format": "https://career.luxoft.com{path}",
@@ -35,7 +33,6 @@ def luxoft_cards(html):
 
 
 def luxoft_role(job, config):
-    """Cards carry no date and do not say hybrid or on-site."""
     source_config = board_settings(config, KEY, CONSTANTS)
     subtitle = (job.get("subtitle") or "").strip()
     title = f"{job['title']} ({subtitle})" if subtitle else job["title"]
@@ -64,7 +61,6 @@ def luxoft_role(job, config):
 
 
 def luxoft_listings(config, is_first_run):
-    """Cards carry no date, so a new ad is known by its address."""
     source_config = board_settings(config, KEY, CONSTANTS)
     jobs, notes = {}, []
     for keyword in title_words(config):

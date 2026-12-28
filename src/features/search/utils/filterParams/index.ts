@@ -21,7 +21,6 @@ export const filtersFromParams = (
   };
 };
 
-/** Only what differs from the defaults, so the address of an untouched page stays clean. */
 export const filtersToParams = ({ query, board, mode, status }: RowFilters): URLSearchParams => {
   const params = new URLSearchParams();
   if (query !== INITIAL_FILTERS.query) params.set(QUERY_PARAM, query);

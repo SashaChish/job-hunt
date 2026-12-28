@@ -201,8 +201,6 @@ class JustJoinPages(unittest.TestCase):
 
 
 class WordsOfTheRole(unittest.TestCase):
-    """A board with a text search is asked once for each word of the Role section."""
-
     def read(self, board, answer):
         with mock.patch.object(board, "fetch_text", return_value=answer) as fetch, mock.patch("time.sleep"):
             board.SOURCE["listings"](dict(make_config(), exchange_rates={}), False)
@@ -225,8 +223,6 @@ class WordsOfTheRole(unittest.TestCase):
 
 
 class Adapters(unittest.TestCase):
-    """A board whose search is not a text is asked for its own values, through the words of the Role section."""
-
     def setUp(self):
         self.config = dict(make_config(), exchange_rates={})
 

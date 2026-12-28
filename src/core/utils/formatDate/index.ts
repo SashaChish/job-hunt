@@ -31,7 +31,7 @@ export const todayLocalDate = (now = new Date()): string =>
 export const daysSince = (moment: string, now = new Date()): number =>
   Math.max(0, Math.floor((now.getTime() - new Date(moment).getTime()) / DAY_IN_MS));
 
-/** The local calendar day of a moment as a day number, so a change of the clock in spring or autumn does not count. */
+/** Through UTC, so a change of the clock in spring or autumn does not count. */
 const calendarDay = (moment: Date): number =>
   Date.UTC(moment.getFullYear(), moment.getMonth(), moment.getDate()) / DAY_IN_MS;
 

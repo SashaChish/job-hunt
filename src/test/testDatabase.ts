@@ -14,9 +14,7 @@ const ENV_FILE = join(DASHBOARD_DIR, '.env');
 const TEST_DATABASE_NAME_PREFIX = 'jobhunt_test_';
 /** A test database is named after the process that made it, so one whose process is gone is known as left behind. */
 const TEST_DATABASE_NAME = new RegExp(`^${TEST_DATABASE_NAME_PREFIX}(\\d+)_[0-9a-f]{6}$`);
-/** The database every PostgreSQL server has. */
 const MAINTENANCE_DATABASE = 'postgres';
-/** Making and migrating a database takes longer than a test may. */
 const DATABASE_SETUP_TIMEOUT_MS = 30000;
 const DBMATE_TIMEOUT_MS = 20000;
 
@@ -49,7 +47,6 @@ const connect = async (url: string): Promise<Pool> => {
   }
 };
 
-/** dbmate makes the database first when it does not exist. */
 const migrate = (databaseUrl: string): Promise<void> =>
   new Promise((resolve, reject) => {
     const args = [
@@ -87,16 +84,12 @@ const isProcessAlive = (pid: number): boolean => {
   }
 };
 
-/** Undefined for a name of another shape, which is never dropped. */
 export const ownerPidOf = (databaseName: string): number | undefined => {
   const pid = TEST_DATABASE_NAME.exec(databaseName)?.[1];
   return pid === undefined ? undefined : Number(pid);
 };
 
-/**
- * Drops the test databases of processes that are gone: a run stopped before afterAll leaves its databases behind. Two
- * test files may drop the same one at once, and the one that loses leaves it to the other.
- */
+/** Two test files may drop the same database at once, and the one that loses leaves it to the other. */
 const dropLeftDatabases = async (server: Pool): Promise<void> => {
   const { rows } = await server.query<{ name: string }>(
     'select datname as name from pg_database where starts_with(datname, $1)',

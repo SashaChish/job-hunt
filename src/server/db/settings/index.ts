@@ -80,7 +80,6 @@ export interface RolePresetsSnapshot {
   readonly problem: string | null;
 }
 
-/** No row is nothing changed and nothing added. */
 export const readRolePresets = async (
   db: Queryable,
   userId: string,
@@ -162,7 +161,6 @@ const writeRolePresets = async (
   );
 };
 
-/** A save that names a role stores the lists under it too, in the same transaction. */
 export const writeRuleSection = async (
   pool: Pool,
   userId: string,
@@ -189,7 +187,6 @@ export const writeRuleSection = async (
         [userId, key],
       );
       const stored = z.array(storedValueSchema).parse(rows)[0]?.value ?? {};
-      // The row of a key holds the value of the key itself. A field under a board, such as nofluffjobs.categories, is written inside the row of that board.
       const value = fields
         .filter(({ id }) => id.split('.')[0] === key)
         .reduce<unknown>(

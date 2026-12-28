@@ -1,4 +1,3 @@
-"""Pracuj.pl: a search page for each word of the Role section, with the results as JSON in the page, and a job page for each ad."""
 import time
 import urllib.parse
 
@@ -12,7 +11,6 @@ from boards.common import (
 
 NAME = "Pracuj.pl"
 KEY = "pracuj"
-# What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {"search_url": "https://www.pracuj.pl/praca", "page_size": 50, "max_pages": 3}
 PRACUJ_CONTRACTS = {"kontrakt b2b": "B2B", "umowa o prace": "UoP", "umowa zlecenie": "Zlecenie", "umowa o dzielo": "Dzieło"}
 PRACUJ_WORK_MODES = {"praca zdalna": "remote", "praca hybrydowa": "hybrid", "praca stacjonarna": "onsite", "praca mobilna": "onsite"}
@@ -46,8 +44,6 @@ def pracuj_work_modes(names):
 
 
 def pracuj_role(offer, config):
-    """An ad placed in several cities is one group. An ad that names no work mode is on-site, like
-    one whose mode the reader does not know."""
     modes = pracuj_work_modes(offer.get("workModes"))
     work_mode = next((mode for mode in ("remote", "hybrid", "onsite") if mode in modes), "onsite")
     places = offer.get("offers") or []
@@ -80,7 +76,6 @@ def pracuj_role(offer, config):
 
 
 def pracuj_listings(config, is_first_run):
-    """The results come as JSON in the page, 50 ads per page."""
     source_config = board_settings(config, KEY, CONSTANTS)
     groups, notes = {}, []
     for keyword in title_words(config):

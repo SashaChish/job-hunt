@@ -2,10 +2,6 @@ import { z } from 'zod';
 import { STATUSES } from '@/core/constants/applicationStatuses';
 import { MAX_NOTE_LENGTH, MAX_ROLE_KEY_LENGTH } from '@/core/constants/limits';
 
-/**
- * `since` is missing while there is no status, and on entries written before statuses were dated,
- * where `updated` stands in for it.
- */
 export const applicationSchema = z.object({
   status: z.enum(STATUSES).nullable(),
   note: z.string(),
@@ -15,10 +11,7 @@ export const applicationSchema = z.object({
 
 export const applicationsSchema = z.record(z.string(), applicationSchema);
 
-/**
- * Letters, digits, spaces, the separators roleKey() puts between company, title words and level,
- * and the + and # that a title word such as C++ or C# keeps.
- */
+/** Accepts every key roleKey() makes, the + and # of C++ and C# included. */
 const ROLE_KEY_PATTERN = /^[\p{L}\p{N} |\-_.+#]+$/u;
 
 export const statusChangeSchema = z

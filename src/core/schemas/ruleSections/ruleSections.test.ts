@@ -103,7 +103,6 @@ describe('rule sections', () => {
     expect(role).toEqual({
       'role.titles_any': ['frontend', 'React'],
       'role.titles_none': ['intern'],
-      // A short name is the script's to know: React.js stays beside React, Next JS does not beside Next.js.
       'role.skills_core': ['Next.js', 'React.js'],
       'role.skills_other': [],
     });

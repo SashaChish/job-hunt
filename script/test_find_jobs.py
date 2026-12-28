@@ -37,8 +37,6 @@ def job_page(**fields):
 
 
 def make_board(listings, enrich=None):
-    """It opens no job page, so the run does not pause before one."""
-
     def read_listings(config, is_first_run):
         if isinstance(listings, BaseException):
             raise listings
@@ -96,10 +94,9 @@ class JudgingABoard(unittest.TestCase):
         self.assertEqual(len(board.dropped), 1)
 
     def test_the_role_shown_is_a_copy_that_passes(self):
-        # The remote copy would be shown first, but it pays under the floor; the copy in Kraków passes.
-        remote = make_listing("1", salary_from=9000)
+        remote_under_the_floor = make_listing("1", salary_from=9000)
         krakow = make_listing("2", work_mode="hybrid", cities=["Kraków"])
-        board = assess(make_board([remote, krakow]))
+        board = assess(make_board([remote_under_the_floor, krakow]))
         self.assertEqual(len(board.matches), 1)
         self.assertEqual(board.matches[0]["url"], "https://example.com/2")
         self.assertEqual(board.listed, ["tb:2"])

@@ -1,4 +1,3 @@
-"""No Fluff Jobs: one search page whose embedded data holds every result, and a job page for each role."""
 import datetime
 import json
 import re
@@ -11,7 +10,6 @@ from boards.common import asked_for, board_settings, build_role, fetch_text, row
 
 NAME = "No Fluff Jobs"
 KEY = "nofluffjobs"
-# What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {
     "search_url": "https://nofluffjobs.com/pl",
     "max_result_pages": 5,
@@ -33,13 +31,10 @@ def nofluffjobs_state(html, page):
 
 
 def nofluffjobs_city_slug(city):
-    """A city as the search of No Fluff Jobs names it: folded, with a dash for a space, so Łódź is lodz."""
     return re.sub(r"\s+", "-", vocab.fold(city).strip())
 
 
 def nofluffjobs_search_url(source_config, categories, config):
-    """The levels the board has no word for are not asked for; the level rule drops what they let
-    in."""
     location = config["location"]
     criteria = ["category=" + ",".join(categories)]
     criteria.append("city=" + ",".join(dict.fromkeys(["remote"] + [nofluffjobs_city_slug(city) for city in location["hybrid_cities"]])))
@@ -82,7 +77,6 @@ def nofluffjobs_role(posting, config):
 
 
 def nofluffjobs_listings(config, is_first_run):
-    """Read the search page, whose embedded results already hold salary, location and level for each posting."""
     source_config = board_settings(config, KEY, CONSTANTS)
     categories = asked_for(config, vocab.NOFLUFFJOBS_CATEGORY_OF, "category")
     result = nofluffjobs_search_result(fetch_text(nofluffjobs_search_url(source_config, categories, config)))

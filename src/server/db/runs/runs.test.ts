@@ -129,7 +129,6 @@ describe('openRun', () => {
       { outcome: 'starting', pid: null, lease: LEASE, day: '2026-12-15', started_at: NOW },
     ]);
     expect(await readOutcome(database.pool, OWNER_ID, opened.runId)).toBe('starting');
-    // The page sees the run once its process is known.
     expect((await readLatestRuns(database.pool, OWNER_ID, RECENT_RUNS_SHOWN)).runs).toEqual([]);
     await notePid(database.pool, OWNER_ID, opened.runId, 4242);
     expect((await readLatestRuns(database.pool, OWNER_ID, RECENT_RUNS_SHOWN)).runs).toEqual([

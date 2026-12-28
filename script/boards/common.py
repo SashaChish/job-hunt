@@ -17,7 +17,6 @@ import vocab
 REQUEST_TIMEOUT_SECONDS = 120
 REQUEST_RETRIES = 3
 RETRY_PAUSE_SECONDS = 5
-# The longest a "too many requests" answer is waited for, whatever its Retry-After asks.
 MAX_RETRY_AFTER_SECONDS = 60
 REQUEST_PAUSE_SECONDS = 1
 USER_AGENT = "job-shortlist/1.0"
@@ -74,7 +73,6 @@ def fetch_text(url):
         try:
             return fetch_text_once(url)
         except CONNECTION_ERRORS as error:
-            # A "not found" or "forbidden" answer is final, retrying it only delays the report; "too many requests" is not.
             is_final_answer = isinstance(error, urllib.error.HTTPError) and error.code < 500 and error.code != TOO_MANY_REQUESTS
             if retry == REQUEST_RETRIES or is_final_answer:
                 raise
@@ -91,12 +89,10 @@ def fetch_json(url):
 
 
 def text_values(values):
-    """A missing, empty or non-text value is left out, so the report holds lists of strings only."""
     return [value for value in values or [] if isinstance(value, str) and value.strip()]
 
 
 def title_words(config):
-    """What a board with a text search is asked for: the words of the Role section a title must contain."""
     words = text_values(config["role"]["titles_any"])
     if not words:
         raise ValueError("the Role section names no word to search for")
@@ -104,14 +100,10 @@ def title_words(config):
 
 
 def role_words(config):
-    """The words of the Role section, for a board that is asked for values of its own: the words a title must contain,
-    then the skills that make the role."""
     return text_values(config["role"]["titles_any"]) + text_values(config["role"]["skills_core"])
 
 
 def asked_for(config, value_of_word, kind):
-    """The values of its own a board is asked for. None is an error and never an empty search, which would read the
-    whole board or nothing."""
     values = vocab.board_values(value_of_word, role_words(config))
     if not values:
         raise ValueError(f"no {kind} of the board matches a word of the Role section")
@@ -119,7 +111,6 @@ def asked_for(config, value_of_word, kind):
 
 
 def required_text(value, name):
-    """A listing that lacks it is malformed, and rows_to_roles counts it so."""
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"the listing has no {name}")
     return value
@@ -156,7 +147,6 @@ def build_role(
 
 
 def rows_to_roles(rows, to_role):
-    """Convert listings one by one, so one malformed listing is reported instead of failing the whole board."""
     roles, malformed = [], 0
     for row in rows:
         try:

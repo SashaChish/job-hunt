@@ -34,7 +34,7 @@ export const momentOf = (date: string, time: string, timeZone: string): Date => 
   const [hour, minute] = time.split(':').map(Number);
   const wallTime = Date.UTC(year, month - 1, day, hour, minute);
   let guess = wallTime;
-  // The offset of the zone is read off a first guess and corrected once more, so that it also holds around the hour in which it changes.
+  // A second round, so the offset also holds around the hour in which the zone changes it.
   for (let round = 0; round < 2; round += 1) {
     const { date: localDate, time: localTime } = localParts(new Date(guess), timeZone);
     const [localYear, localMonth, localDay] = localDate.split('-').map(Number);
@@ -50,17 +50,12 @@ export const dueMoment = (now: Date, time: string, timeZone: string): Date =>
 
 export interface DueCheck {
   readonly isEnabled: boolean;
-  /** "HH:MM" in the time zone of the schedule. */
   readonly time: string;
   readonly lastStartedAt: Date | null;
   readonly changedAt: Date | null;
   readonly timeZone: string;
 }
 
-/**
- * A dashboard that was not running at the time starts the crawl when it is back; a schedule
- * switched on or moved to a time already past today waits for the next day.
- */
 export const isCrawlDue = (
   { isEnabled, time, lastStartedAt, changedAt, timeZone }: DueCheck,
   now: Date,

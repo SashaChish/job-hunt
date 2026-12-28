@@ -25,19 +25,11 @@ const asksForPage = (request: Request): boolean =>
 const isRenderedWhileSent = (response: Response): boolean =>
   response.body !== null && response.headers.get('content-type')?.includes('text/html') === true;
 
-/**
- * A page is rendered while its answer is already on its way, so an error inside a screen would come after the
- * status line and could only end in a broken page. Rendering it to its end here keeps the chance to answer.
- */
 const renderedToTheEnd = async (response: Response): Promise<Response> => {
   if (!isRenderedWhileSent(response)) return response;
   return new Response(await response.text(), response);
 };
 
-/**
- * Refuses a request addressed to any host but this machine, so a page of another site that a DNS
- * record points at the dashboard cannot read it or change anything.
- */
 export const onRequest = async (
   { request }: Pick<APIContext, 'request'>,
   next: MiddlewareNext,

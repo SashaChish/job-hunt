@@ -7,10 +7,6 @@ import { currentUserId } from '@/server/db/users';
 
 let pool: Pool | undefined;
 
-/**
- * The variable is read at run time and never built into the server. The first call also starts the
- * scheduler of the process.
- */
 export const appDatabase = (): Pool => {
   const current = (pool ??= createDatabase(DATABASE_URL));
   ensureScheduler(appDatabase, currentUserId, crawlAccess);

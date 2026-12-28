@@ -44,7 +44,6 @@ def career_role(
     detail_ref,
     config,
 ):
-    """A company's career page has no level field (the title gives it)."""
     work_mode = career_mode(workplace, location_text)
     if work_mode == "remote":
         work_mode = feed_work_mode("remote", location_text, config)
@@ -92,7 +91,6 @@ def career_listings(kind, constants, to_role, config):
 
 
 def fetch_career_board(kind, token, source_config, suffix):
-    """Some companies are served by a second host, tried when the first does not know them."""
     for api_url in [source_config["api_url"]] + list(source_config.get("fallback_api_urls") or []):
         try:
             return fetch_career_jobs(kind, f"{api_url}/{token}{suffix}")
@@ -102,8 +100,7 @@ def fetch_career_board(kind, token, source_config, suffix):
 
 
 def fetch_career_jobs(kind, url):
-    """Asked again when the service answers with something else (seen once, probably a rate limit).
-    Asked again when the service answers with something else (seen once, probably a rate limit)."""
+    """Asked again when the service answers with something else (seen once, probably a rate limit)."""
     for attempt in range(CAREER_RETRIES + 1):
         payload = fetch_json(url)
         try:

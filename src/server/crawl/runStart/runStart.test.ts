@@ -35,7 +35,6 @@ describe('startRun', () => {
     pythonPath: PYTHON,
     now: new Date(),
     waitMs,
-    // The pid of every test is this process, which counts as started with each run.
     processStartedAt: (pid) => (pid === process.pid ? new Date() : null),
   });
   const openRunOfThisProcess = (): Promise<unknown> => {

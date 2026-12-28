@@ -2,7 +2,6 @@ import './time-field.css';
 
 interface TimeFieldProps {
   label: string;
-  /** Hours and minutes as HH:MM. */
   value: string;
   isDisabled: boolean;
   onChange: (value: string) => void;

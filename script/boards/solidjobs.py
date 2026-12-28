@@ -1,4 +1,3 @@
-"""SolidJobs: a public API whose offers carry the whole ad, so no job page is opened."""
 import re
 import time
 import urllib.parse
@@ -10,7 +9,6 @@ from boards.common import REQUEST_PAUSE_SECONDS, board_settings, build_role, fet
 
 NAME = "SolidJobs"
 KEY = "solidjobs"
-# What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {"api_url": "https://solid.jobs/public-api/offers/IT", "campaign": "job-shortlist", "page_size": 500, "max_pages": 20}
 SOLIDJOBS_LANGUAGE_CODES = {
     "polski": "pl", "angielski": "en", "niemiecki": "de", "francuski": "fr", "hiszpanski": "es", "wloski": "it",
@@ -51,9 +49,8 @@ def solidjobs_role(job, config):
 
 
 def solidjobs_listings(config, is_first_run):
-    """SolidJobs documents this API for public use. The division is read whole, newest first: the
-    search of the board is an exact text, so it cannot be asked for the words of a role. An offer
-    that two pages list is read once."""
+    """SolidJobs documents this API for public use. Its search is an exact text that cannot be asked for the words of a role,
+    so the division is read whole."""
     source_config = board_settings(config, KEY, CONSTANTS)
     offers, notes = {}, []
     for page_index in range(source_config["max_pages"]):
@@ -80,7 +77,6 @@ def solidjobs_listings(config, is_first_run):
 
 
 def solidjobs_enrich(role, config):
-    """Everything needed is already in the listing, so no job page is opened."""
     return {
         "musts": role["musts"],
         "requirement_text": role["ad_text"],

@@ -95,7 +95,6 @@
   background: var(--surface);
 }
 
-/* A browser without field-sizing keeps the usual width of an input. */
 .pill-edit,
 .pill-add {
   field-sizing: content;

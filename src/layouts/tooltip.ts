@@ -1,7 +1,3 @@
-/*
- * The text of a target is lines separated by "|". The first line names the category. A line that
- * leads with a number is a value and its label. Any other line is a notice, which comes with a sign.
- */
 const ROW_SEPARATOR = '|';
 const TOOLTIP_TARGET_SELECTOR = '[data-tooltip]';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -71,7 +67,6 @@ const appendLine = (line: string, index: number): void => {
 
 const showTooltip = (target: HTMLElement): void => {
   const lines = (target.dataset.tooltip ?? '').split(ROW_SEPARATOR);
-  /* The panel of the month picker lies in the top layer of the page, above everything else. A tooltip for something in it lies in it too, or the panel would cover the tooltip. */
   (target.closest<HTMLElement>(':popover-open') ?? document.body).append(tooltip);
   tooltip.replaceChildren();
   lines.forEach(appendLine);

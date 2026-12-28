@@ -6,7 +6,6 @@ import MonthPicker from './MonthPicker.astro';
 import MonthStep from './MonthStep.astro';
 
 interface Props {
-  /** The month shown, as YYYY-MM. */
   month: string;
   firstReport: string;
   today: string;
@@ -260,7 +259,6 @@ const stepsOn = [
     margin-left: 3px;
   }
 
-  /* The count is printed, so the colour only repeats it. */
   a.month-calendar-day {
     background: var(--seq-fill-1);
     color: var(--ink);

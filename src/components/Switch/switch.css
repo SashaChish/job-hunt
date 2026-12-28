@@ -1,4 +1,3 @@
-/* The knob moves and the track fills when the switch is on, so the state never rests on color alone. */
 .switch {
   position: relative;
   display: inline-flex;
@@ -17,7 +16,7 @@
     border-color var(--frame-duration) var(--frame-easing);
 }
 
-/* The switch is 36 by 20, which is small for a thumb: its target reaches further than it looks. */
+/* The target reaches past the switch, which is small for a thumb. */
 .switch::before {
   content: '';
   position: absolute;

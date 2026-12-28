@@ -5,7 +5,6 @@ import { monthOf, yearsBetween } from '@/features/history/utils/calendarMonth';
 import '@/features/history/styles/month-step.css';
 
 interface Props {
-  /** The month shown, as YYYY-MM. */
   month: string;
   firstReport: string;
   today: string;
@@ -176,10 +175,6 @@ const years = yearsBetween(firstMonth, currentMonth);
     page.querySelector<HTMLElement>(`[data-year-step='${step.dataset.yearStep ?? ''}']`)?.focus();
   };
 
-  /**
-   * The panel lies in the top layer of the page, where it takes its place from the window and not
-   * from the button it hangs under.
-   */
   const place = (panel: HTMLElement, button: HTMLElement): void => {
     const box = button.getBoundingClientRect();
     const half = panel.offsetWidth / 2;
@@ -197,7 +192,6 @@ const years = yearsBetween(firstMonth, currentMonth);
       if (panel.matches(':popover-open')) place(panel, button);
     };
 
-    /* Before the panel opens it is placed, so that it never shows at the place the browser would give it. Open, it is placed again with its width, and once more whenever the page moves. */
     panel.addEventListener('beforetoggle', () => place(panel, button));
     panel.addEventListener('toggle', follow);
     document.addEventListener('scroll', follow, true);
@@ -234,11 +228,7 @@ const years = yearsBetween(firstMonth, currentMonth);
     color: var(--ink-secondary);
   }
 
-  /*
-   * The browser centres a popover in the window and draws a frame of its own. The script places
-   * this one under its button, before it opens: its left is the middle of the button, and the
-   * margin pulls it back by half.
-   */
+  /* The browser centres a popover and draws its own frame; the script sets left to the middle of the button, and the margin pulls the panel back by half. */
   .month-picker-panel {
     --panel-width: 260px;
 

@@ -1,4 +1,3 @@
-/** The boards find_jobs.py can read, in the order of BOARDS in script/sources.py. A board added there is added here. */
 export const BOARD_NAMES = [
   'No Fluff Jobs',
   'JustJoin.it',

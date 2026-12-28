@@ -6,8 +6,6 @@ RATES = {"USD": 4.0, "EUR": 4.3, "PHP": 0.07}
 
 
 class PayPeriod(unittest.TestCase):
-    """The figures are those of the feed of OnlyFrontendJobs and of JustJoin.it, as a run read them."""
-
     def test_a_figure_without_a_period_is_hourly_when_it_is_too_small_to_be_else(self):
         self.assertEqual(pay.period_of(65, None, None, rate=4.15), "h")
         self.assertEqual(pay.period_of(22000, None, "mo"), "mo")
@@ -16,7 +14,6 @@ class PayPeriod(unittest.TestCase):
     def test_a_foreign_figure_without_a_period_is_yearly_only_when_it_is_too_big_for_a_month(self):
         self.assertEqual(pay.period_of(143700, None, None, rate=4.15), "yr")
         self.assertEqual(pay.period_of(4500000, None, None, rate=0.0447), "yr")
-        # 20 000 PLN could be a month or a year: the period is not guessed.
         self.assertIsNone(pay.period_of(5000, None, None, rate=4.0))
 
     def test_a_figure_labelled_hourly_that_is_too_big_for_an_hour_is_a_monthly_one(self):
@@ -37,9 +34,7 @@ class Contracts(unittest.TestCase):
         self.assertEqual(pay.format_contract("UoP", 240000, 300000, "yr"), "UoP 240 000–300 000 PLN/yr (≈20 000–25 000/mo)")
 
 
-class Feed(unittest.TestCase):
-    """The summaries of the feed of OnlyFrontendJobs."""
-
+class OnlyFrontendJobsFeed(unittest.TestCase):
     def test_a_range_in_a_currency_with_a_period_or_a_size_that_tells_it(self):
         self.assertEqual(pay.foreign_salary_monthly_pln("USD 110000 – 120000", RATES), (110000 / 12 * 4.0, "USD 110 000–120 000/yr (≈36 667 PLN/mo)"))
         self.assertEqual(pay.foreign_salary_monthly_pln("€60k – €80k", RATES)[0], 60000 / 12 * 4.3)

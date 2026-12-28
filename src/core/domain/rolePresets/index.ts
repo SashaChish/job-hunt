@@ -2,7 +2,6 @@ import { ROLE_PRESETS, rolePresetOf, type RolePreset } from '@/core/constants/ro
 import { ROLE_STARTER, type SectionValues } from '@/core/schemas/ruleSections';
 import type { RolePresetRef, StoredOwnRole, StoredRolePresets } from '@/core/schemas/rolePresets';
 
-/** A role the picker offers: a family, as it came or as the owner changed it, or a role of the owner's own. */
 export type RoleChoice =
   | {
       readonly kind: 'family';
@@ -56,7 +55,6 @@ export const roleChoicesOf = (stored: StoredRolePresets): readonly RoleChoice[] 
 export const roleChoiceOf = (choices: readonly RoleChoice[], id: string): RoleChoice | undefined =>
   choices.find(({ id: choiceId }) => choiceId === id);
 
-/** The role whose lists these are: the first of two that share them. */
 export const currentRoleId = (
   choices: readonly RoleChoice[],
   values: SectionValues,

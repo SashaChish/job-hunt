@@ -25,7 +25,6 @@ interface RuleFieldInputProps {
 const toNamedEntries = (value: unknown): NamedEntry[] =>
   Object.entries(toStringRecord(value)).map(([key, name]) => ({ key, name }));
 
-/** A career page knows a company by a token in lower case. */
 const toLowerCase = (key: string): string => key.toLowerCase();
 
 export const RuleFieldInput = ({

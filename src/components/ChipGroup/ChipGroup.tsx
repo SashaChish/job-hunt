@@ -12,7 +12,6 @@ interface ChipGroupProps {
   onChange: (values: string[]) => void;
 }
 
-/** A chip that is on carries a tick, so the state is not shown by colour alone. */
 export const ChipGroup = ({ label, options, values, isDisabled, onChange }: ChipGroupProps) => {
   const labelId = useId();
   const ticked = new Set(values);

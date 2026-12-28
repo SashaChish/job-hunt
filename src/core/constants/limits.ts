@@ -16,10 +16,6 @@ export const MAX_ROLE_REMOVAL_REQUEST_LENGTH = 200;
 export const RUN_START_WAIT_MS = 5000;
 export const RUN_POLL_INTERVAL_MS = 2000;
 export const SNACKBAR_DURATION_MS = 4000;
-/**
- * A process with the pid of a run that started at another time is a later process that reuses the
- * pid, and the run is over.
- */
 export const PROCESS_START_SLACK_MS = 30_000;
 export const RECENT_RUNS_SHOWN = 5;
 export const MAX_RUN_LOG_CHARS = 2000;

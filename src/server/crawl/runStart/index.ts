@@ -59,10 +59,7 @@ export interface StartRunContext {
 
 type StartOutcome = 'claimed' | 'ended' | 'unconfirmed';
 
-/**
- * What the script takes from the server's environment: where to find python3's own needs and the words of the
- * machine. The rest, such as the address and the password of the database, stays with the server.
- */
+/** The rest of the environment, the address and the password of the database among it, stays with the server. */
 const INHERITED_VARIABLES = ['PATH', 'HOME', 'LANG', 'LC_ALL', 'TZ', 'TMPDIR'] as const;
 
 const inheritedEnvironment = (): Record<string, string> =>

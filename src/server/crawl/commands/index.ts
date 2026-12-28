@@ -3,9 +3,7 @@ import { accessSync, constants as fsConstants } from 'node:fs';
 import { delimiter as pathDelimiter, join } from 'node:path';
 
 const PYTHON = 'python3';
-/** ps answers at once; this only keeps a hung ps from holding a request. */
 const PS_TIMEOUT_MS = 2000;
-/** The interpreter every Mac has, for a PATH that holds no python3. find_jobs.py needs nothing but the standard library. */
 const SYSTEM_PYTHON = '/usr/bin/python3';
 
 const isExecutable = (file: string): boolean => {
@@ -25,7 +23,6 @@ export const resolvePythonPath = (pathEnvironment: string = process.env.PATH ?? 
   return folder === undefined ? SYSTEM_PYTHON : join(folder, PYTHON);
 };
 
-/** Seconds in a span that ps gives as [[days-]hours:]minutes:seconds; null for anything else. */
 export const elapsedSeconds = (elapsed: string): number | null => {
   const match = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)$/.exec(elapsed.trim());
   if (match === null) return null;

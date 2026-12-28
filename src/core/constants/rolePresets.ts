@@ -1,7 +1,3 @@
-/**
- * The titles are those the standards (O*NET, ESCO, the Polish classification) and the boards use.
- * A family as it is here is never stored: only what the owner changed is, in the row of the role presets.
- */
 export type RoleGroup = 'engineering' | 'other';
 
 export interface RolePreset {

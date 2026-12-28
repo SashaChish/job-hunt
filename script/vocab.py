@@ -16,12 +16,11 @@ LEVEL_WORDS = {
     "lead": ("lead",),
     "expert": ("expert", "ekspert", "staff", "principal"),
 }
-# Management is a role in a title ("Project Manager", "Kierownik Projektu"), not a level: it counts
-# when a board gives it as the level of a role.
+# Management is a role in a title, not a level: it counts only when a board gives it as the level of a role.
 MANAGEMENT_WORDS = ("manager", "menedzer", "head", "director", "dyrektor", "executive")
 LEVEL_WORDS_IN_TITLE = {word: level for level, words in LEVEL_WORDS.items() for word in words}
 
-# How Pracuj.pl writes a level, where one tag names more than one: the first word found decides.
+# A tag of Pracuj.pl can name more than one level: the first word of this order found in it decides.
 PRACUJ_LEVELS = (
     ("starszy", "senior"), ("starsza", "senior"), ("senior", "senior"), ("ekspert", "expert"),
     ("mlodszy", "junior"), ("mlodsza", "junior"), ("junior", "junior"), ("asystent", "junior"),
@@ -34,8 +33,6 @@ PRACUJ_LEVELS = (
 NOFLUFFJOBS_LEVELS = {"trainee": "trainee", "junior": "junior", "mid": "mid", "senior": "senior", "lead": "lead", "expert": "expert"}
 BULLDOGJOB_LEVELS = {"trainee": "intern", "junior": "junior", "mid": "medium", "senior": "senior", "lead": "lead", "expert": "lead"}
 
-# The search of JustJoin.it, No Fluff Jobs and Bulldogjob is not a text: each is asked for values of its own. A word of
-# the Role section is asked for through the value that means it, and a word a board has no value for is not asked for there.
 MOBILE_WORDS = ("mobile", "android", "ios", "flutter", "react native", "swift", "programista aplikacji mobilnych")
 EMBEDDED_WORDS = ("embedded", "firmware", "rtos", "fpga", "iot", "microcontroller")
 TESTER_WORDS = ("tester", "tester oprogramowania")
@@ -91,7 +88,6 @@ JUSTJOIN_CATEGORIES = {
     "game": GAME_WORDS,
     "support": SUPPORT_WORDS,
 }
-# The categories of No Fluff Jobs are kinds of a role.
 NOFLUFFJOBS_CATEGORIES = {
     "backend": BACKEND_WORDS,
     "frontend": FRONTEND_WORDS + ("javascript developer", "typescript developer", "react", "vue", "angular", "angularjs", "svelte", "nuxt", "next.js"),
@@ -111,8 +107,8 @@ NOFLUFFJOBS_CATEGORIES = {
     "support": SUPPORT_WORDS,
     "architecture": ARCHITECT_WORDS,
 }
-# Bulldogjob files a role under a specialization and tags it with technologies: the role words name the one and the
-# technology words the other. A technology is asked for by a tag seen on the board, as a tag it does not know returns no role.
+# Bulldogjob files a role under a specialization and tags it with technologies. A technology is asked for by a tag seen on
+# the board, as a tag it does not know returns no role.
 BULLDOGJOB_SPECIALIZATIONS = (
     "administrator", "ai", "analyst", "architect", "automation_tester", "backend", "big_data", "data", "designer", "devops", "embedded", "erp",
     "frontend", "fullstack", "gamedev", "mobile", "project_manager", "qa", "scrum_master", "security", "support", "tech_lead", "tester",
@@ -146,7 +142,6 @@ BULLDOGJOB_SKILLS = {
     "C#": ("c#",), "C++": ("c++",), "PHP": ("php",), "Go": ("go",), "Kotlin": ("kotlin",),
 }
 
-# A code, the names the language has in an English ad, and the stem of its adjective in a Polish ad.
 LANGUAGES = {
     "en": (("english",), "angielsk"),
     "pl": (("polish",), "polsk"),
@@ -185,15 +180,12 @@ LANGUAGES = {
 LANGUAGE_CODE_ALIASES = {"ua": "uk"}
 LANGUAGE_NAMES = {code: names[0].capitalize() for code, (names, _) in LANGUAGES.items()}
 
-# Where a remote role may be done from: the name of a region and the words a location uses to say it.
 REGIONS = {
     "poland": ("Poland", ("poland", "polska")),
     "europe": ("Europe", ("europe", "european", "emea", "eu", "eea")),
     "worldwide": ("Worldwide", ("worldwide", "global", "anywhere", "international", "world")),
 }
 
-# A short name is read as the name itself in every list, the titles of the Role section included:
-# Node is Node.js and JS is JavaScript.
 SHORT_NAMES = {
     "js": "javascript", "ts": "typescript", "reactjs": "react",
     "next": "nextjs", "node": "nodejs", "vuejs": "vue",
@@ -210,16 +202,13 @@ PLACE_WORDS = (
     | {word for _, words in REGIONS.values() for word in words}
 )
 
+# The identity names the statuses stored in the dashboard, so a change here goes with a migration of
+# the stored identities.
 TITLE_SYNONYMS = {
     "developer": "engineer", "programmer": "engineer", "programista": "engineer", "inzynier": "engineer", "csharp": "c#",
 }
-# The identity names the statuses stored in the dashboard, so a change here goes with a migration of
-# the stored identities.
 SHORT_TITLE_WORDS = {"3d", "ai", "ar", "bi", "c", "c#", "go", "js", "ml", "qa", "ts", "ui", "ux", "vr"}
 
-# Pracuj.pl and theprotocol.it are read by how their word starts, a career page by a word its
-# interval holds ("per-year-salary", "1 YEAR"). SolidJobs is read in months, the one period it has
-# been seen to give.
 NOFLUFFJOBS_PERIODS = {"Month": "mo", "Hour": "h", "Day": "day", "Year": "yr"}
 JUSTJOIN_PERIODS = {"month": "mo", "hour": "h", "day": "day", "year": "yr"}
 SOLIDJOBS_PERIODS = {"Month": "mo"}
@@ -228,8 +217,7 @@ PRACUJ_PERIODS = {"godz": "h", "h": "h", "mies": "mo", "mc": "mo", "dzi": "day",
 PROTOCOL_PERIODS = {"mies": "mo", "month": "mo", "godz": "h", "hour": "h", "dzi": "day", "day": "day", "rok": "yr", "year": "yr"}
 CAREER_PERIODS = (("year", "yr"), ("annual", "yr"), ("month", "mo"), ("hour", "h"), ("daily", "day"), ("day", "day"))
 FEED_PERIODS = {"/hr": "h", "/hour": "h", "/h": "h", "/day": "day", "/yr": "yr", "/year": "yr", "/mo": "mo", "/month": "mo"}
-# The codes are PLN and those the central bank gives a rate for, but PHP, which in an ad names the
-# language far more often than the peso.
+# PHP is left out: in an ad it names the language far more often than the peso.
 CURRENCY_CODES = (
     "PLN", "USD", "EUR", "GBP", "CHF", "CAD", "AUD", "NZD", "SEK", "NOK", "DKK", "ISK", "CZK", "HUF", "RON", "BGN", "UAH",
     "TRY", "ILS", "JPY", "CNY", "HKD", "SGD", "KRW", "INR", "IDR", "MYR", "THB", "ZAR", "BRL", "MXN", "CLP",
@@ -244,7 +232,6 @@ CONTRACT_LABELS = {
 }
 PROTOCOL_CONTRACTS = {0: "UoP", 1: "Zlecenie", 2: "Zlecenie", 3: "B2B"}
 
-# The + or # sticks to the end, so C++ and C# stay whole.
 WORD = re.compile(r"[a-z0-9]+[+#]*")
 JOINED_WORDS = 3
 BRACKETS = re.compile(r"\([^)]*\)|\[[^\]]*\]")
@@ -266,13 +253,11 @@ def tokens(text):
 
 
 def spell_key(word):
-    """src/core/utils/wordKey of the dashboard is this function, and a test compares the two."""
     return "".join(tokens(word))
 
 
 def key(word):
     result = spell_key(word)
-    # A short name can lead to another: react js is reactjs, which is react.
     for _ in range(3):
         other = SHORT_NAMES.get(result, result)
         if other == result:
@@ -295,7 +280,6 @@ def keys_in(text, join):
 
 
 def names_in(text, words):
-    """Longest first and then from a to z, so the same text gives the same list in every run."""
     found = keys_in(text, join_of(words))
     spelling = {}
     for word in words:
@@ -350,7 +334,6 @@ BULLDOGJOB_SKILL_OF = by_key(BULLDOGJOB_SKILLS)
 
 
 def board_values(value_of_word, words):
-    """The values a board is asked for, in the order of the words, each once."""
     values = []
     for word in words:
         value = value_of_word.get(key(word))
@@ -375,7 +358,6 @@ def region_words(regions):
     return [word for region in regions for word in REGIONS.get(region, ("", ()))[1]]
 
 
-# A must that names a language is read by the language rule instead, so it is not listed here.
 SOFT_SKILLS = {
     spell_key(word) for word in (
         "communication", "communication skills", "komunikatywność", "komunikacja", "teamwork", "team player",

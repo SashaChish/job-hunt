@@ -16,7 +16,6 @@ const identitySchema = z.object({
   levels: z.array(z.string()),
 });
 
-/** A link that is not a web address is dropped, so a page never opens it. */
 const reportedMatchSchema = matchSchema.extend({
   links: matchSchema.shape.links.transform((links) => links.filter(([, url]) => isHttpUrl(url))),
 });
@@ -29,7 +28,6 @@ const reportedRejectedSchema = rejectedSchema.extend({
 });
 
 const RUN_ID = z.number().int().positive();
-/** The word the dashboard gave the script with the run it opened; a request that does not bring it is not that run's. */
 const LEASE = z.string().min(1).max(100);
 
 export const crawlStartRequestSchema = z.object({
@@ -61,7 +59,6 @@ const resultBase = {
   exchangeRates: z.record(z.string(), z.number()).optional(),
 };
 
-/** A report beside another outcome is not read, since its day leaves that run out. */
 export const crawlResultRequestSchema = z.discriminatedUnion('outcome', [
   z.object({ ...resultBase, outcome: z.literal('ok'), report: reportSchema }),
   z.object({ ...resultBase, outcome: z.literal('failed') }),

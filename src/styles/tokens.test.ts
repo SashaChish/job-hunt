@@ -5,16 +5,12 @@ import { describe, expect, it } from 'vitest';
 
 const SRC_DIR = fileURLToPath(new URL('..', import.meta.url));
 const TOKEN_FILE = join(SRC_DIR, 'styles', 'tokens.css');
-/* Stylesheets are checked by stylelint (.stylelintrc.json), which reads .css files and the <style> blocks of .astro files. */
 const SOURCE_FILE = /\.(?:astro|ts|tsx)$/;
-/* A test may hold a colour in a fixture. */
 const TEST_FILE = /\.test\.ts$/;
 const STYLE_BLOCK = /<style[^>]*>[\s\S]*?<\/style>/g;
-/* A style attribute in markup: style="..." or style={...}, the braces holding one level of nested ones. */
 const STYLE_ATTRIBUTE = /\bstyle=(?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\})/g;
 const HEX_COLOUR = /(#[\da-f]{3,8})\b/gi;
 const COLOUR_FUNCTION = /\b((?:rgba?|hsla?|hwb|oklch|oklab|lch|lab|color)\()/gi;
-/* In a script a colour sits in a string, after a quote or after the colon of a style property. */
 const SCRIPT_COLOUR_FUNCTION = /(?:['"`]|:)\s*((?:rgba?|hsla?|hwb|oklch|oklab|lch|lab|color)\()/gi;
 const ROLE_USE = /var\(\s*(--[\w-]+)/g;
 const ROLE_DECLARATION = /(--[\w-]+)\s*:/g;

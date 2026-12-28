@@ -1,7 +1,3 @@
-/*
- * Two layers, so that the stylesheet of a component, of a page or of an Astro style block (all unlayered) wins
- * over a rule here without a longer selector.
- */
 @layer base, shared;
 
 @layer base {

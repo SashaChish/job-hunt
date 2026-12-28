@@ -5,7 +5,6 @@ import { SNACKBAR_DURATION_MS } from '@/core/constants/limits';
 import { useAppStore } from '@/core/state';
 import './snackbar.css';
 
-/* Every kind has a sign of its own: a notice never rests on colour alone. */
 const SIGNS: Record<SnackbarKind, ReactNode> = {
   info: (
     <>
@@ -61,10 +60,7 @@ interface SnackbarCardProps {
   barOffsetMs: number;
 }
 
-/**
- * Holds its own hover and focus, so they end with the notice: a notice dismissed under the mouse sends no
- * mouseleave or blur, and the next one must not start out as hovered.
- */
+/** Hover and focus end with the card: a notice dismissed under the mouse sends no mouseleave or blur. */
 const SnackbarCard = ({ notice, barOffsetMs }: SnackbarCardProps) => {
   const { message } = notice;
   const { action } = message;
@@ -139,10 +135,6 @@ const SnackbarCard = ({ notice, barOffsetMs }: SnackbarCardProps) => {
   );
 };
 
-/**
- * A notice counts down in the store, so it goes on also on the page that follows, and takes no
- * focus when it appears.
- */
 export const Snackbar = () => {
   const notice = useAppStore((state) => state.notice);
   const [carriedOver] = useState(() => {

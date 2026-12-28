@@ -1,4 +1,3 @@
-/** script/vocab.py knows how each one is named on a board, in a title and in an ad. */
 export const LANGUAGES = [
   { code: 'en', label: 'English' },
   { code: 'pl', label: 'Polish' },

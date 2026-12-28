@@ -17,7 +17,6 @@ const subfolders = (dir: string): string[] =>
     .filter((entry) => entry.isDirectory())
     .map((entry) => join(dir, entry.name));
 
-/* Every feature has its own utils and hooks, so a feature added later is checked too. */
 const featureFolders = (): string[] =>
   subfolders(join(SRC_DIR, 'features')).flatMap((feature) =>
     ['utils', 'hooks'].map((name) => join(feature, name)).filter((dir) => existsSync(dir)),

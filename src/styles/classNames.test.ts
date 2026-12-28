@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 
 const SRC_DIR = fileURLToPath(new URL('..', import.meta.url));
 const GLOBAL_FILE = join(SRC_DIR, 'styles', 'global.css');
-/* The print layout of the Day report restyles the controls of other components, on purpose. */
 const PRINT_FILE = join(SRC_DIR, 'features', 'day', 'styles', 'print.css');
 const COMMENT = /\/\*[\s\S]*?\*\//g;
 const STYLE_BLOCK = /<style[^>]*>([\s\S]*?)<\/style>/g;

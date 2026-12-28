@@ -1,4 +1,3 @@
-"""Ashby: the job board of each listed company carries the whole ad and the pay, so no job page is opened."""
 import matching
 import pay
 from boards.career import career_listings, career_role
@@ -6,7 +5,6 @@ from boards.common import iso_date
 
 NAME = "Ashby"
 KEY = "ashby"
-# What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {"api_url": "https://api.ashbyhq.com/posting-api/job-board", "query": "?includeCompensation=true"}
 
 
@@ -44,7 +42,6 @@ def ashby_listings(config, is_first_run):
 
 
 def ashby_enrich(role, config):
-    """The listing already carries the whole ad, so no job page is opened."""
     return {
         "musts": matching.ad_musts(role["ad_text"], config["role"], config["cv"]["skills"]),
         "requirement_text": role["ad_text"],

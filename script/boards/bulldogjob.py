@@ -1,5 +1,3 @@
-"""Bulldogjob: the listing pages of the specializations and technologies that match the words of the Role section, at the
-levels accepted, and a job page that says the pay and the work mode."""
 import json
 import time
 import urllib.parse
@@ -13,7 +11,6 @@ from boards.common import (
 
 NAME = "Bulldogjob"
 KEY = "bulldogjob"
-# What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {
     "listing_url": "https://bulldogjob.pl/companies/jobs/s",
     "job_url_format": "https://bulldogjob.pl/companies/jobs/{slug}",
@@ -24,8 +21,7 @@ BULLDOGJOB_TEXT_FIELDS = ("details", "requirements", "offer", "howWeCode", "howW
 
 
 def bulldogjob_listing(html):
-    """The cards of a page, how many the listing holds, and the filters the page names. The board drops a filter it does
-    not know and answers the whole list, so what it was asked for is the only proof that it was asked."""
+    """Bulldogjob drops a filter it does not know and answers the whole list: the filters the page names are the only proof."""
     page = next_page_props(html, "Bulldogjob listing")
     if not isinstance(page.get("jobs"), list):
         raise ValueError("Bulldogjob listing page has no offers")
@@ -33,12 +29,10 @@ def bulldogjob_listing(html):
 
 
 def bulldogjob_streams(config):
-    """The listings to read, each the filters of its address with the values the page must name."""
     levels = vocab.level_words_for(vocab.BULLDOGJOB_LEVELS, config["level"]["accepted"])
     words = role_words(config)
     specializations = vocab.board_values(vocab.BULLDOGJOB_ROLE_OF, words)
     technologies = vocab.board_values(vocab.BULLDOGJOB_SKILL_OF, words)
-    # A role the board has no value for is still read: with nothing to ask for, every role at the levels accepted.
     if not specializations and not technologies:
         return [{"experienceLevel": levels}]
     return [
@@ -61,7 +55,7 @@ def refused_filter(page_filters, asked):
 
 
 def unique_jobs(rows):
-    """A role that several listings give is read once. A row without an id is kept, for rows_to_roles to count it."""
+    """A row without an id is kept, for rows_to_roles to count it as malformed."""
     seen, unique = set(), []
     for row in rows:
         job_id = row.get("id") if isinstance(row, dict) else None
@@ -80,7 +74,7 @@ def bulldogjob_contract_label(job):
 
 
 def bulldogjob_role(job, config):
-    """It does not say whether a role is hybrid or on-site; the job page does."""
+    """The card does not say whether a role is hybrid or on-site; the job page does."""
     salary = job.get("denominatedSalaryLong") or {}
     bounds = pay.bulldogjob_bounds(salary.get("money"))
     cities = [city.strip() for city in (job.get("city") or "").split(",") if city.strip()]
@@ -110,7 +104,6 @@ def bulldogjob_role(job, config):
 
 
 def bulldogjob_listings(config, is_first_run):
-    """Cards carry no date, so new offers are known by their id."""
     source_config = board_settings(config, KEY, CONSTANTS)
     rows, notes = [], []
     for filters in bulldogjob_streams(config):
@@ -133,7 +126,6 @@ def bulldogjob_listings(config, is_first_run):
 
 
 def bulldogjob_text(field, locale):
-    """A section can be one text or one text per language."""
     if isinstance(field, str):
         return field
     if isinstance(field, dict):

@@ -1,4 +1,3 @@
-"""Lever: the job board of each listed company carries the whole ad of every posting, so no job page is opened."""
 import datetime
 
 import matching
@@ -7,7 +6,6 @@ from boards.career import career_listings, career_role
 
 NAME = "Lever"
 KEY = "lever"
-# What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {
     "api_url": "https://api.lever.co/v0/postings",
     "query": "?mode=json",
@@ -16,7 +14,6 @@ CONSTANTS = {
 
 
 def lever_list_text(lists):
-    """An item is either plain text or an object holding text."""
     parts = []
     for group in lists or []:
         if isinstance(group, dict):
@@ -61,7 +58,6 @@ def lever_listings(config, is_first_run):
 
 
 def lever_enrich(role, config):
-    """The listing already carries the whole ad, so no job page is opened."""
     return {
         "musts": matching.ad_musts(role["ad_text"], config["role"], config["cv"]["skills"]),
         "requirement_text": role["ad_text"],

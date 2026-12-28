@@ -17,29 +17,22 @@ const SEARCH_OF_CATEGORIES =
 const SUMMARY_OF_ROLE_WORDS = 'Role words';
 const SUMMARY_OF_ROLE_WORDS_AND_LEVELS = 'Role words and levels';
 
-/** What a run asks a board for. The owner sets nothing for it: a run takes it from the General tab. */
 interface BoardSearch {
-  /** The line of the card. */
   readonly text: string;
-  /** The line of the list. */
   readonly summary: string;
 }
 
 export type GeneralFieldId = (typeof RULE_SECTIONS)[number]['fields'][number]['id'];
 
 export interface BoardSettings {
-  /** It is also the key of its row of the search rules. */
   readonly key: string;
   readonly note: string;
   readonly search: BoardSearch;
-  /** Only a career page has it: the companies to read cannot come from the General tab. */
   readonly companies?: RuleField;
-  /** The fields of the General tab a run takes from when it asks the board. */
   readonly picks: readonly GeneralFieldId[];
 }
 
 export interface Board extends BoardSettings {
-  /** The name of the board in SOURCES and in disabled_boards. */
   readonly name: BoardName;
   readonly fields: readonly RuleField[];
 }

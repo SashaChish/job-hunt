@@ -32,10 +32,7 @@ const toEntries = (rows: readonly EntryRow[]): NamedEntry[] =>
     .filter(({ key }) => key.trim() !== '')
     .map(({ key, name }) => ({ key: key.trim(), name: name.trim() }));
 
-/**
- * The rows are local state with an id of their own, so a key never depends on the text being typed;
- * the parent builds the input again, through key, to reset the rows.
- */
+/** Reads entries only when it is built: the parent resets the rows by giving it a new key. */
 export const PairInput = ({
   label,
   entries,
@@ -57,7 +54,6 @@ export const PairInput = ({
 
   const handleRowChange = (id: string, part: Partial<Pick<EntryRow, 'key' | 'name'>>): void => {
     const change = part.key === undefined ? part : { ...part, key: formatKey(part.key) };
-    // Two rows with one token would be one entry, so a token stays unique.
     const key = change.key?.trim();
     if (
       key !== undefined &&

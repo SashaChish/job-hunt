@@ -21,7 +21,6 @@ interface RuleSectionCardProps {
   initialValues: SectionValues;
   problem: string | null;
   startsBlank: boolean;
-  /** Only the section that starts from a role has them: the role presets as the page read them. */
   rolePresets?: StoredRolePresets;
   footer?: ReactNode;
   onSaved?: (values: SectionValues) => void;
@@ -182,8 +181,6 @@ export const RuleSectionCard = ({
             text={`These settings cannot be changed: ${problem} Set them by hand in the database, then reload this page.`}
           />
         ) : (
-          // A new key builds the form again from the draft: after a save, a discard or another role, which is
-          // how the lists that keep rows of their own (pills, company rows) take the values they are given.
           <form
             className="settings-form"
             key={formVersion}

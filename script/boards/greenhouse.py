@@ -1,11 +1,9 @@
-"""Greenhouse: the job board of each listed company lists titles and places, and each job has its own page."""
 import matching
 from boards.career import career_listings, career_role
 from boards.common import board_settings, fetch_json, iso_date
 
 NAME = "Greenhouse"
 KEY = "greenhouse"
-# What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {"api_url": "https://boards-api.greenhouse.io/v1/boards", "path": "/jobs"}
 
 
@@ -37,7 +35,6 @@ def greenhouse_listings(config, is_first_run):
 
 
 def greenhouse_enrich(role, config):
-    """Read the job page: Greenhouse lists titles and places only, the ad text is on each job's own page."""
     token, job_id = role["detail_ref"]
     job = fetch_json(f"{board_settings(config, KEY, CONSTANTS)['api_url']}/{token}/jobs/{job_id}?content=true")
     ad_text = matching.plain_text(job.get("content"))

@@ -38,7 +38,6 @@ export const useRunStatus = (initialStatus: RunStatus): RunEditor => {
         setStatus(await fetchRunStatus());
       } else setErrorMessage(result.message);
     } catch {
-      // A reload of the dev server can cut the request while the run goes on, so look once before calling it a failure.
       try {
         const next = await fetchRunStatus();
         setStatus(next);

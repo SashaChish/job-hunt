@@ -12,10 +12,8 @@ import crawl_api
 import matching
 import sources
 
-# How long a run judges postings: what is not judged by then is left for the next run, and the run reports the rest.
 RUN_DEADLINE_SECONDS = 50 * 60
 RUN_VARIABLES = ("CRAWL_SERVER", "CRAWL_TOKEN", "CRAWL_RUN_ID", "CRAWL_RUN_LEASE")
-# The exit code of a process that SIGTERM stopped, as a shell gives it: 128 and the number of the signal.
 TERMINATED_EXIT_CODE = 128 + signal.SIGTERM
 
 
@@ -34,7 +32,6 @@ def stop_on_terminate(signal_number, frame):
 NETWORK_ERRORS = (
     urllib.error.URLError, TimeoutError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError, IndexError, OSError,
 )
-# The most characters of an error that a reason keeps; the traceback in the log holds the rest.
 REASON_LENGTH = 300
 
 
@@ -72,9 +69,6 @@ def past_deadline(deadline):
 
 
 def assess_role(source, role, config, today, unreadable_pages):
-    """A job page that cannot be fetched raises its connection error, and the caller leaves the role
-    for the next run. A page in a shape the reader does not expect lists the role, and adds its
-    error name to unreadable_pages."""
     try:
         details = source["enrich"](role, config)
     except sources.CONNECTION_ERRORS:
@@ -116,9 +110,6 @@ def assess_role(source, role, config, today, unreadable_pages):
 
 
 class BoardRun:
-    """The memory a run starts with is read and never grown: the report and the counts of the run
-    are made from the runs of the boards."""
-
     def __init__(self, name, memory, is_first_run):
         self.name = name
         self.memory = memory
@@ -128,11 +119,9 @@ class BoardRun:
         self.notes = []
         self.matches = []
         self.dropped = []
-        # The roles the title rule dropped that the day does not list: a first run counts them.
         self.title_drops = 0
         self.listed = []
         self.dismissed = {}
-        # They were dropped before the search rules last changed, so they are not news.
         self.judged_again = set()
 
     def judge_listed(self, posting_ids):
@@ -162,8 +151,7 @@ class BoardRun:
 
 
 def assess_source(source_name, source, config, memory, is_first_run, today, deadline):
-    """A posting the board gives twice is judged once: paging by offset or by page can repeat an
-    offer while the board changes, and the report must hold each posting once."""
+    """Paging can repeat an offer while the board changes, and the report must hold each posting once."""
     listings, notes = source["listings"](config, is_first_run)
     board = BoardRun(source_name, memory, is_first_run)
     board.listings, board.notes = len(listings), notes
@@ -176,7 +164,6 @@ def assess_source(source_name, source, config, memory, is_first_run, today, dead
     board.fresh = sum(1 for copies in groups.values() for copy in copies if copy["id"] not in memory["rejudged"])
     unreadable_pages, unfetched_pages, left_for_next_run = [], [], 0
     for copies in groups.values():
-        # Every posting of the role was dropped before the search rules last changed, so this run judges it again.
         dropped_before = all(copy["id"] in memory["rejudged"] for copy in copies)
         failure = matching.role_failure(copies, config, today)
         if failure:
@@ -202,7 +189,6 @@ def assess_source(source_name, source, config, memory, is_first_run, today, dead
         try:
             assessment, failure = assess_role(source, role, config, today, unreadable_pages)
         except sources.CONNECTION_ERRORS as error:
-            # Like a role past the deadline, the role is not judged, so it is not stored as judged unchecked.
             unfetched_pages.append(type(error).__name__)
             continue
         if assessment is None:
@@ -237,8 +223,6 @@ def match_ratio(role):
 
 
 def read_boards(boards_to_read, config, memory, is_first_run, today, deadline):
-    """Whatever a board fails with stops that board alone, and its traceback goes to the log. A stop
-    from the keyboard is not an Exception, so it still ends the run."""
     boards, unread = [], []
     for source_name, source in boards_to_read.items():
         if past_deadline(deadline):
@@ -388,7 +372,6 @@ def run(start):
         key=lambda item: (item[0]["source"], item[0]["title"]),
     )
     other_titles = sum(board.title_drops for board in boards)
-    # What the run judged. A posting dropped before the search rules last changed was judged again, so it is not new.
     listed = sorted(posting_id for board in boards for posting_id in board.listed)
     dismissed = {posting_id: reason for board in boards for posting_id, reason in board.dismissed.items()}
     judged_again = sum(len(board.judged_again) for board in boards)
@@ -472,8 +455,8 @@ def run_and_report():
         crawl_api.finish("ok", headline, report, rates)
     except crawl_api.CrawlRejected as error:
         print(f"The shortlist ran, but the dashboard did not take its report: {error}", file=sys.stderr)
-        # A report the dashboard answered and refused is closed as failed, so its record is not left open. A 409 says
-        # the record is not this run's to close, and a dashboard that cannot be reached would not take that either.
+        # A refused report is closed as failed so its record is not left open. A 409 says the record is not this run's
+        # to close, and a dashboard that cannot be reached would not take that either.
         if error.status is not None and error.status != crawl_api.CONFLICT_STATUS:
             report_end("failed", f"the dashboard did not take the report: {error}")
         return 1

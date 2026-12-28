@@ -9,7 +9,6 @@ const NOT_SAVED_MESSAGE = 'The settings were not saved.';
 
 export interface SavedSection {
   readonly values: SectionValues;
-  /** Only a save under a role answers it: the role presets as they are stored now. */
   readonly presets?: StoredRolePresets;
 }
 

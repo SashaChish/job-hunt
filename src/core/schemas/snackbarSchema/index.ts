@@ -8,7 +8,6 @@ export type SnackbarAction =
   | { readonly label: string; readonly href: string }
   | { readonly label: string; readonly onSelect: () => void };
 
-/** A new object shows a new message, also when its text is the same as before. */
 export interface SnackbarMessage {
   readonly kind: SnackbarKind;
   readonly title: string;

@@ -63,10 +63,6 @@ const rollback = async (client: PoolClient): Promise<boolean> => {
   }
 };
 
-/**
- * The connection goes back to the pool only when its rollback worked; one whose rollback failed is
- * closed instead.
- */
 export const inTransaction = async <T>(
   pool: Pool,
   work: (client: PoolClient) => Promise<T>,

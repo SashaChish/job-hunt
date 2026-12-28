@@ -16,11 +16,10 @@ import {
 } from '@/core/schemas/rolePresets';
 import { describeError } from '@/core/utils/errors';
 
-/** The role the lists on screen belong to: none, one being added, or one of the choices. */
 export type RoleOnScreen =
   RoleChoice | { readonly kind: 'new'; readonly id: string } | { readonly kind: 'none' };
 
-interface RoleStart {
+interface SavedRole {
   readonly id: string | null;
   readonly name: string;
 }
@@ -29,37 +28,27 @@ export interface RoleDraft {
   readonly onScreen: RoleOnScreen;
   readonly options: readonly SelectOption[];
   readonly name: string;
-  /** The name of a role of the owner's own, as typed. */
   readonly isNameChanged: boolean;
-  /** The lists or the name differ from what is stored. */
   readonly isChanged: boolean;
-  /** A change of the role would lose what is not stored, or a write is going on. */
   readonly isBlocked: boolean;
   readonly isRemoving: boolean;
-  /** What a save names: nothing when the lists belong to no role. */
   readonly toSave: RolePresetRef | undefined;
   choose: (id: string) => void;
   add: () => void;
   resetFamily: () => void;
   changeName: (name: string) => void;
-  /** Returns to the role the stored lists were saved under. */
   discard: () => void;
   saved: (presets: StoredRolePresets | undefined) => void;
   remove: () => Promise<void>;
-  /** Why the role cannot be saved as it is named, or null. */
   saveProblem: () => string | null;
 }
 
 interface RoleDraftOptions {
-  /** The role presets as the page read them; a section that starts from no role has none. */
   stored: StoredRolePresets | undefined;
-  /** The lists as they are stored. */
   savedValues: SectionValues;
-  /** What a role being added starts from. */
   blankValues: SectionValues;
   isListsChanged: boolean;
   isSaving: boolean;
-  /** Puts other lists on screen: the form is built again, and the messages go. */
   showLists: (values: SectionValues) => void;
   clearMessages: () => void;
   showError: (message: string) => void;
@@ -69,8 +58,10 @@ const FAMILY_GROUP = 'Role families';
 const OWN_GROUP = 'Your roles';
 const NAME_TAKEN_MESSAGE = 'Another role of yours has this name.';
 
-/** The role the stored lists were saved under, and its name. */
-const startOf = (stored: StoredRolePresets | undefined, savedValues: SectionValues): RoleStart => {
+const savedRoleOf = (
+  stored: StoredRolePresets | undefined,
+  savedValues: SectionValues,
+): SavedRole => {
   const choices = roleChoicesOf(stored ?? NO_ROLE_PRESETS);
   const choice = roleChoiceOf(choices, currentRoleId(choices, savedValues) ?? '');
   return { id: choice?.id ?? null, name: choice?.kind === 'own' ? choice.label : '' };
@@ -103,8 +94,8 @@ export const useRoleDraft = ({
   showError,
 }: RoleDraftOptions): RoleDraft => {
   const [presets, setPresets] = useState<StoredRolePresets>(stored ?? NO_ROLE_PRESETS);
-  const [roleId, setRoleId] = useState<string | null>(() => startOf(stored, savedValues).id);
-  const [name, setName] = useState<string>(() => startOf(stored, savedValues).name);
+  const [roleId, setRoleId] = useState<string | null>(() => savedRoleOf(stored, savedValues).id);
+  const [name, setName] = useState<string>(() => savedRoleOf(stored, savedValues).name);
   const [isRemoving, setIsRemoving] = useState(false);
 
   const choices = roleChoicesOf(presets);
@@ -152,7 +143,7 @@ export const useRoleDraft = ({
     if (next === undefined) return;
     setPresets(next);
     const storedRole = roleChoiceOf(roleChoicesOf(next), roleId ?? '');
-    // The name as it is stored, trimmed.
+    // The server trims the name: the name as typed would stay changed after the save.
     if (storedRole?.kind === 'own') setName(storedRole.label);
   };
 

@@ -24,7 +24,7 @@ export const matchSchema = z.object({
   identity: identitySchema,
 });
 
-/** Rows kept before the URL and the rule that dropped a role were stored lack both. */
+/** Old rows lack the url and the stage. */
 export const rejectedSchema = z.object({
   source: z.string(),
   title: z.string(),
@@ -32,7 +32,6 @@ export const rejectedSchema = z.object({
   contracts: z.array(z.string()),
   reason: z.string(),
   url: z.string().nullable().optional(),
-  /** The rule that dropped the role: title, level, location, pay, language, skills, experience, company, age, closed, duplicate. */
   stage: z.string().optional(),
 });
 

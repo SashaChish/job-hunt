@@ -1,4 +1,3 @@
-"""OnlyFrontendJobs: an RSS feed whose summary of each role holds all the reader needs, so no job page is opened."""
 import xml.etree.ElementTree as ElementTree
 from email.utils import parsedate_to_datetime
 
@@ -8,7 +7,6 @@ from boards.common import board_settings, build_role, feed_work_mode, fetch_text
 
 NAME = "OnlyFrontendJobs"
 KEY = "onlyfrontendjobs"
-# What the reader is built around; a row of the search rules with the key of the board may override one.
 CONSTANTS = {"feed_url": "https://www.onlyfrontendjobs.com/feed.xml"}
 
 
@@ -20,8 +18,7 @@ def feed_date(value):
 
 
 def feed_title(title, location):
-    """A title that names no company is malformed: the feed says it nowhere else, and roles without
-    one would share one company."""
+    """A title that names no company is malformed: the feed says it nowhere else, and roles without one would share one company."""
     if "—" not in title:
         raise ValueError("the title names no company")
     role_title, company = title.split("—", 1)
@@ -33,7 +30,6 @@ def feed_title(title, location):
 
 
 def onlyfrontendjobs_role(item, config):
-    """The feed gives no level and, for a hybrid role, one place: the city it names."""
     categories = [category.text or "" for category in item.findall("category")]
     tag, location = (categories[0].lower(), categories[1]) if len(categories) >= 2 else ("", "")
     title, company = feed_title(item.findtext("title") or "", location)
@@ -60,13 +56,11 @@ def onlyfrontendjobs_role(item, config):
 
 
 def onlyfrontendjobs_listings(config, is_first_run):
-    """Its 50 newest roles each carry a summary with location, years, stack and pay."""
     feed = ElementTree.fromstring(fetch_text(board_settings(config, KEY, CONSTANTS)["feed_url"]))
     return rows_to_roles(list(feed.iter("item")), lambda item: onlyfrontendjobs_role(item, config))
 
 
 def onlyfrontendjobs_enrich(role, config):
-    """Everything needed is already in the feed summary, so no job page is opened."""
     return {
         "musts": role["musts"],
         "requirement_text": role["summary"],

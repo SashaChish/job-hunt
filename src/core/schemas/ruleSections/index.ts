@@ -27,10 +27,6 @@ export interface FieldOption {
 }
 
 export interface RuleField {
-  /**
-   * It is also the path into the search rules: "location.hybrid_cities" or
-   * "lever.companies".
-   */
   readonly id: string;
   readonly label: string;
   readonly kind: FieldKind;
@@ -160,7 +156,6 @@ export const pairsField = (id: string, label: string): RuleField => ({
   schema: pairs,
 });
 
-/** A number is null, which the schema refuses until one is typed. */
 const BLANK_VALUES: Readonly<Record<FieldKind, unknown>> = {
   stringList: [],
   text: '',
@@ -170,7 +165,6 @@ const BLANK_VALUES: Readonly<Record<FieldKind, unknown>> = {
   pairs: {},
 };
 
-/** They are not a default of a rule: the form shows them, and only Save stores them. */
 export const blankValuesOf = ({ fields }: RuleSection): SectionValues =>
   Object.fromEntries(
     fields.map(({ id, kind, schema }): [string, unknown] => {
@@ -193,7 +187,6 @@ export const toRuleSection = ({ fields, rule, ...section }: SectionOptions): Rul
   };
 };
 
-/** The four lists a role keeps, each named by the id of the field that edits it. */
 export const ROLE_STARTER: SectionStarter = {
   label: 'Role',
   note: 'A role keeps the four lists below. Save stores them under the role chosen, and the next run looks for it.',
@@ -203,7 +196,6 @@ export const ROLE_STARTER: SectionStarter = {
   skillsOther: 'role.skills_other',
 };
 
-/** The section whose lists a role keeps. */
 export const ROLE_SECTION: RuleSection = toRuleSection({
   id: 'role',
   title: 'Role',

@@ -25,7 +25,7 @@ const isPartOf = (part: readonly string[], whole: readonly string[]): boolean =>
 const isSameSet = (first: readonly string[], second: readonly string[]): boolean =>
   first.length === second.length && isPartOf(first, second);
 
-/** Whether two identities are one role, as find_jobs.py judges it. */
+/** Mirrors same_role in script/matching.py. */
 const sameRole = (first: Identity, second: Identity): boolean => {
   if (first.company !== second.company || first.tokens.length === 0 || second.tokens.length === 0)
     return false;

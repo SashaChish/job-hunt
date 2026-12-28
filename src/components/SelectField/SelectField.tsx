@@ -4,7 +4,6 @@ import './select-field.css';
 export interface SelectOption {
   readonly value: string;
   readonly label: string;
-  /** Options that follow each other and share one are shown under its name. */
   readonly group?: string;
 }
 
@@ -37,10 +36,6 @@ const toOptionElements = (options: readonly SelectOption[]) =>
     </option>
   ));
 
-/**
- * A value the options do not hold is shown as the placeholder, so the form does not look right
- * while the schema will refuse it.
- */
 export const SelectField = ({
   label,
   options,

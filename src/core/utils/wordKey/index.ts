@@ -1,7 +1,4 @@
-/**
- * This is spell_key in script/vocab.py. The test runs the Python on the same words, so a change to
- * one is a change to the other.
- */
+/** This is spell_key in script/vocab.py: a change to one is a change to the other. */
 const SOLID_LETTERS: Readonly<Record<string, string>> = {
   ł: 'l',
   Ł: 'L',

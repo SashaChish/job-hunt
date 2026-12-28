@@ -114,7 +114,6 @@ describe('startCrawl', () => {
       kind: 'started',
       crawl: {
         runId: expect.any(Number),
-        // The time of the last change of the rules and the role presets are not rules.
         rules: { pay: { min_monthly: 15000, keep_without_pay: true } },
         memory: {
           postings: ['nfj:1'],
@@ -177,7 +176,6 @@ describe('startCrawl', () => {
     if (started.kind !== 'started') throw new Error('The crawl did not start.');
     expect(started.crawl.memory.postings).toEqual(['nfj:new-listed']);
     expect(started.crawl.memory.dismissed).toEqual(['nfj:new-dismissed']);
-    // Nothing marked a change of the rules, so nothing is judged again.
     expect(started.crawl.memory.rejudged).toEqual([]);
     expect(started.crawl.memory.identities.map(({ company }) => company)).toEqual(['new']);
     expect(await count('postings')).toBe(4);
@@ -201,7 +199,6 @@ describe('startCrawl', () => {
     if (started.kind !== 'started') throw new Error('The crawl did not start.');
     expect(started.crawl.memory.dismissed).toEqual(['jj:dismissed-after']);
     expect(started.crawl.memory.rejudged).toEqual(['jj:dismissed-before']);
-    // A role that was listed is not judged again, whatever changed.
     expect(started.crawl.memory.postings).toEqual(['jj:listed-before']);
   });
 

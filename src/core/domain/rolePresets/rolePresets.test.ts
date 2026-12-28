@@ -133,7 +133,7 @@ describe('a save under a role', () => {
     });
   });
 
-  it('is refused for a name another role of the owner has, or for no name', () => {
+  it('is refused for a name another role of the owner has, or for no name, but not for its own name', () => {
     const stored = { families: {}, own: [OWN] };
 
     expect(withRolePreset(stored, { id: OTHER_OWN_ID, label: 'React at a bank' }, CHANGED)).toEqual(
@@ -144,7 +144,6 @@ describe('a save under a role', () => {
     expect(withRolePreset(stored, { id: OTHER_OWN_ID }, CHANGED)).toEqual({
       problem: 'Give this role a name.',
     });
-    // A role may save under the name it already has.
     expect(withRolePreset(stored, { id: OWN_ID, label: 'React at a bank' }, CHANGED)).toEqual({
       presets: { families: {}, own: [{ id: OWN_ID, label: 'React at a bank', values: CHANGED }] },
     });

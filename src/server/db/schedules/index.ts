@@ -6,7 +6,6 @@ import { inTransaction, type Queryable } from '@/server/db/database';
 
 export interface Schedule {
   readonly isEnabled: boolean;
-  /** "HH:MM" in the time zone of the schedule. */
   readonly time: string;
   readonly timeZone: string;
   readonly lastStartedAt: Date | null;
@@ -62,10 +61,6 @@ export const readSchedule = async (db: Queryable, userId: string): Promise<Sched
     : toSchedule(stored);
 };
 
-/**
- * The moment of a change is noted, so that the new time counts from then on; a save that changes
- * nothing keeps the moment.
- */
 export const saveSchedule = async (
   pool: Pool,
   userId: string,

@@ -4,7 +4,6 @@ interface RunStateIconProps {
   state: RunState;
 }
 
-/** The icon that goes with the label of a run state, so the state is never shown by colour alone. */
 export const RunStateIcon = ({ state }: RunStateIconProps) => {
   switch (state) {
     case 'none':

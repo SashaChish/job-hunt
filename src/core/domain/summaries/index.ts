@@ -1,8 +1,5 @@
 import type { DayHead } from '@/core/schemas/daySchema';
 
-/**
- * A role filtered out again on the same day for the same reason counts once, as foldDay() keeps it.
- */
 export type RejectedCounts = ReadonlyMap<string, ReadonlyMap<string, number>>;
 
 export interface DaySummary {

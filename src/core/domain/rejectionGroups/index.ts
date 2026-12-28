@@ -10,10 +10,6 @@ const TITLE_STAGE = 'title';
 
 export const rejectionGroupName = (reason: string): string => reason.replace(DATE_IN_REASON, '…');
 
-/**
- * A role whose title named no looked-for role was never a candidate: its group comes last, because
- * it is the largest and says the least.
- */
 export const groupRejections = (roles: readonly Rejected[]): RejectionGroup[] => {
   const groups = new Map<string, { roles: Rejected[]; isByTitle: boolean }>();
   for (const role of roles) {

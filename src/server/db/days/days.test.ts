@@ -41,7 +41,6 @@ const BOX_ROLE = makeMatch({
   links: [['Greenhouse', 'https://example.com/box']],
   identity: { company: 'box', tokens: ['frontend'], levels: [] },
 });
-/** The fold of one day takes it for BOX_ROLE. */
 const BOX_ROLE_WIDER = makeMatch({
   ...BOX_ROLE,
   source: 'Ashby',
@@ -615,7 +614,6 @@ describe('loadDayHeads and loadDay', () => {
     expect(await countRejectedByDayAndBoard(database.pool, OWNER_ID)).toEqual(
       new Map([['2026-12-15', new Map([['Ashby', 1]])]]),
     );
-    // The search of the dropped roles finds it, so that a word the role lacks can be seen and added.
     const found = await searchRejections(database.pool, OWNER_ID, 'backend');
     expect(found.rows.map(({ title }) => title)).toEqual(['Backend Developer']);
   });

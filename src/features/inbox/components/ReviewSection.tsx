@@ -8,7 +8,6 @@ interface ReviewSectionProps {
   applications: Applications;
 }
 
-/** The roles to review as one island, so the count follows each status set on the page. */
 export const ReviewSection = ({ cards, applications }: ReviewSectionProps) => {
   const editor = useApplications(applications);
   return (

@@ -5,7 +5,6 @@ export interface ReviewCard extends MatchCardItem {
   readonly isFromLatestRun: boolean;
 }
 
-/** A role given one stays on the page until it is opened again. */
 export const awaitingReview = (
   cards: readonly ReviewCard[],
   applications: Applications,

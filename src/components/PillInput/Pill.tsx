@@ -2,7 +2,7 @@ import { useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from 
 
 export interface PillEditResult {
   readonly text: string | null;
-  /** True when Enter or Escape ended the edit. A blur has moved the focus on by itself, a key has not. */
+  /** A blur has moved the focus on by itself, a key has not. */
   readonly isByKey: boolean;
 }
 

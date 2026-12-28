@@ -14,7 +14,7 @@ import { droppedSearchSchema, type DroppedSearch } from '@/core/schemas/droppedS
 import { describeProblem } from '@/core/utils/errors';
 import type { Queryable } from '@/server/db/database';
 
-/** What is wrong with the report of a day, to be read as "The report of <date> is <problem>." */
+/** The problem is read as "The report of <date> is <problem>." */
 export interface DayProblem {
   date: string;
   problem: string;
@@ -190,10 +190,6 @@ interface Folded<Value> {
   value: Value;
 }
 
-/**
- * A run that ended well is written with its matches and filtered-out roles in one transaction and never rewritten, so
- * the count and the newest id of such runs say whether what was folded from them is still the same.
- */
 const readRunsSignature = async (db: Queryable, userId: string): Promise<string> => {
   const { rows } = await db.query(
     `select count(*) as run_count, max(r.id) as last_id ${GOOD_RUNS}`,
@@ -203,10 +199,7 @@ const readRunsSignature = async (db: Queryable, userId: string): Promise<string>
   return `${run_count}:${last_id}`;
 };
 
-/**
- * Folding the whole history grows with every day, so the result is kept per person until a run ends well. The
- * signature is read before the history, so a run that ends in between is read again by the next request.
- */
+/** The signature is read before the history, so a run that ends in between is read again by the next request. */
 const foldedOnce = async <Value>(
   kept: Map<string, Folded<Value>>,
   db: Queryable,
@@ -305,10 +298,6 @@ const countRejected = async (db: Queryable, userId: string): Promise<RejectedCou
   );
 };
 
-/**
- * A role dropped by the title rule is not counted: it never was a candidate, and the chart would
- * show little else.
- */
 export const countRejectedByDayAndBoard = (
   db: Queryable,
   userId: string,
@@ -320,7 +309,6 @@ const LIKE_SPECIAL_CHARACTERS = /[\\%_]/g;
 const containsPattern = (word: string): string =>
   `%${word.replace(LIKE_SPECIAL_CHARACTERS, '\\$&')}%`;
 
-/** Every word must occur in the title or the company, as matchesQuery() has it. */
 const SEARCH_REJECTIONS_SQL = `
   with found as (
     select distinct on (r.day, x.entry ->> 'source', x.entry ->> 'title', x.entry ->> 'company', x.entry ->> 'reason')
