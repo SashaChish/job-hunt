@@ -122,6 +122,7 @@ describe('what the script sends', () => {
       },
       exchangeRates: {},
       isFirstRun: false,
+      careerPool: { candidates: [], recheck: [] },
     });
 
     const built = bodyFromScript(
@@ -155,6 +156,7 @@ describe('what the script sends', () => {
         memory: { ...memory, rejudged: [] },
         exchangeRates: {},
         isFirstRun: false,
+        careerPool: { candidates: [], recheck: [] },
       }).success,
     ).toBe(true);
     expect(
@@ -164,8 +166,47 @@ describe('what the script sends', () => {
         memory,
         exchangeRates: {},
         isFirstRun: false,
+        careerPool: { candidates: [], recheck: [] },
       }).success,
     ).toBe(false);
+  });
+
+  it('reports the career pages a run refreshed in the shape the dashboard stores', () => {
+    const careerPool = {
+      candidates: [{ company: 'Docplanner sp. z o.o.', seenOn: 'JustJoin.it' }],
+      recheck: [{ board: 'lever', token: 'swingdev' }],
+    };
+    const parsed = crawlResultRequestSchema.parse(
+      bodyFromScript(
+        [
+          'import career_pool',
+          'pool = json.load(sys.stdin)',
+          'career_pool.POOL_PAUSE_SECONDS = 0',
+          'pages = {("ashby", "docplanner"): (8, 3), ("lever", "swingdev"): None}',
+          'career_pool.check_page = lambda kind, token, config: pages.get((kind, token))',
+          'report = {"checked": 0, "otherTitles": 0, "boards": [], "unread": [], "matches": [], "rejected": [], "postings": {"listed": [], "dismissed": {}}, "reportedRoles": []}',
+          'report["careerPages"] = career_pool.refresh_pool(pool, {}, float("inf"))',
+          'print(json.dumps(crawl_api.result_body(12, "lease", "ok", "No new matches.", report)))',
+        ].join('\n'),
+        JSON.stringify(careerPool),
+      ),
+    );
+
+    if (parsed.outcome !== 'ok') throw new Error('The run did not end well.');
+    expect(parsed.report.careerPages).toEqual({
+      probed: ['Docplanner sp. z o.o.'],
+      found: [
+        {
+          board: 'ashby',
+          token: 'docplanner',
+          company: 'Docplanner sp. z o.o.',
+          seenOn: 'JustJoin.it',
+          openRoles: 8,
+          fittingRoles: 3,
+        },
+      ],
+      checked: [{ board: 'lever', token: 'swingdev', openRoles: 0, fittingRoles: 0, isGone: true }],
+    });
   });
 });
 

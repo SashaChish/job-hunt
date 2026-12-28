@@ -4,3 +4,8 @@ export const CRAWL_RUN_ID_VARIABLE = 'CRAWL_RUN_ID';
 export const CRAWL_RUN_LEASE_VARIABLE = 'CRAWL_RUN_LEASE';
 
 export const CRAWL_MEMORY_DAYS = 90;
+
+export const CAREER_PROBE_DAYS = 90;
+export const CAREER_PROBES_PER_RUN = 25;
+export const CAREER_RECHECK_DAYS = 7;
+export const CAREER_RECHECKS_PER_RUN = 60;

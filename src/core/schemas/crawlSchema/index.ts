@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { careerBoardKeySchema } from '@/core/schemas/careerCompanies';
 import { matchSchema, rejectedSchema } from '@/core/schemas/daySchema';
 import { isHttpUrl } from '@/core/utils/httpUrl';
 
@@ -38,6 +39,30 @@ export const crawlStartRequestSchema = z.object({
 });
 export type CrawlStartRequest = z.infer<typeof crawlStartRequestSchema>;
 
+const careerPagesSchema = z.object({
+  probed: z.array(z.string()),
+  found: z.array(
+    z.object({
+      board: careerBoardKeySchema,
+      token: z.string().min(1),
+      company: z.string().min(1),
+      seenOn: z.string().nullable(),
+      openRoles: COUNT,
+      fittingRoles: COUNT,
+    }),
+  ),
+  checked: z.array(
+    z.object({
+      board: careerBoardKeySchema,
+      token: z.string().min(1),
+      openRoles: COUNT,
+      fittingRoles: COUNT,
+      isGone: z.boolean(),
+    }),
+  ),
+});
+export type CareerPages = z.infer<typeof careerPagesSchema>;
+
 const reportSchema = z.object({
   checked: COUNT,
   otherTitles: COUNT,
@@ -50,6 +75,7 @@ const reportSchema = z.object({
     dismissed: z.record(z.string(), z.string()),
   }),
   reportedRoles: z.array(identitySchema),
+  careerPages: careerPagesSchema.optional(),
 });
 
 const resultBase = {
@@ -67,6 +93,12 @@ export const crawlResultRequestSchema = z.discriminatedUnion('outcome', [
 export type CrawlResultRequest = z.infer<typeof crawlResultRequestSchema>;
 export type CrawlReport = z.infer<typeof reportSchema>;
 
+const careerPoolSchema = z.object({
+  candidates: z.array(z.object({ company: z.string(), seenOn: z.string() })),
+  recheck: z.array(z.object({ board: careerBoardKeySchema, token: z.string() })),
+});
+export type CareerPool = z.infer<typeof careerPoolSchema>;
+
 export const crawlStartResponseSchema = z.object({
   runId: z.number().int().positive(),
   rules: z.record(z.string(), z.unknown()),
@@ -78,5 +110,6 @@ export const crawlStartResponseSchema = z.object({
   }),
   exchangeRates: z.record(z.string(), z.number()),
   isFirstRun: z.boolean(),
+  careerPool: careerPoolSchema,
 });
 export type CrawlStartResponse = z.infer<typeof crawlStartResponseSchema>;

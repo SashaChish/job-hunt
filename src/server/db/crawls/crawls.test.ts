@@ -114,7 +114,12 @@ describe('startCrawl', () => {
       kind: 'started',
       crawl: {
         runId: expect.any(Number),
-        rules: { pay: { min_monthly: 15000, keep_without_pay: true } },
+        rules: {
+          pay: { min_monthly: 15000, keep_without_pay: true },
+          greenhouse: { companies: {} },
+          lever: { companies: {} },
+          ashby: { companies: {} },
+        },
         memory: {
           postings: ['nfj:1'],
           dismissed: ['nfj:2'],
@@ -130,6 +135,7 @@ describe('startCrawl', () => {
         },
         exchangeRates: { USD: 4.01, EUR: 4.3 },
         isFirstRun: false,
+        careerPool: { candidates: [], recheck: [] },
       },
     });
     const { rows } = await database.pool.query<{
@@ -149,6 +155,38 @@ describe('startCrawl', () => {
         started_at: STARTED_AT,
         is_first_run: false,
       },
+    ]);
+  });
+
+  it('gives a career page the companies followed, over what its row holds, and keeps the constants it overrides', async () => {
+    await emptyTables(database.pool);
+    await storeSetting('lever', {
+      companies: { stale: 'Stale' },
+      fallback_api_urls: ['https://example.invalid'],
+    });
+    await database.pool.query(
+      `insert into career_companies (user_id, board, token, name, state) values
+         ($1, 'lever', 'swingdev', 'SwingDev', 'followed'),
+         ($1, 'lever', 'proposed-one', 'Proposed', 'proposed'),
+         ($1, 'ashby', 'linear', 'Linear', 'followed')`,
+      [OWNER_ID],
+    );
+
+    const started = await start();
+    if (started.kind !== 'started') throw new Error('The crawl did not start.');
+
+    expect(started.crawl.rules).toEqual({
+      greenhouse: { companies: {} },
+      lever: {
+        companies: { swingdev: 'SwingDev' },
+        fallback_api_urls: ['https://example.invalid'],
+      },
+      ashby: { companies: { linear: 'Linear' } },
+    });
+    expect(started.crawl.careerPool.recheck).toEqual([
+      { board: 'ashby', token: 'linear' },
+      { board: 'lever', token: 'proposed-one' },
+      { board: 'lever', token: 'swingdev' },
     ]);
   });
 
@@ -335,6 +373,76 @@ describe('finishCrawl', () => {
     expect(
       (await database.pool.query("select value from settings where key = 'exchange_rates'")).rows,
     ).toEqual([{ value: { USD: 4.02 } }]);
+  });
+
+  it('stores the career pages a run found and checked with its report', async () => {
+    await emptyTables(database.pool);
+    await database.pool.query(
+      "insert into career_companies (user_id, board, token, name, state) values ($1, 'greenhouse', 'gitlab', 'GitLab', 'followed')",
+      [OWNER_ID],
+    );
+    const started = await start();
+    if (started.kind !== 'started') throw new Error('The crawl did not start.');
+
+    await finishCrawl(
+      database.pool,
+      OWNER_ID,
+      {
+        runId: started.crawl.runId,
+        lease: LEASE,
+        outcome: 'ok',
+        detail: 'No new matches.',
+        report: {
+          ...report,
+          careerPages: {
+            probed: ['Docplanner'],
+            found: [
+              {
+                board: 'ashby',
+                token: 'docplanner',
+                company: 'Docplanner',
+                seenOn: 'JustJoin.it',
+                openRoles: 8,
+                fittingRoles: 3,
+              },
+            ],
+            checked: [
+              {
+                board: 'greenhouse',
+                token: 'gitlab',
+                openRoles: 12,
+                fittingRoles: 2,
+                isGone: false,
+              },
+            ],
+          },
+        },
+      },
+      ENDED_AT,
+    );
+
+    const { rows } = await database.pool.query(
+      'select board, token, state, open_roles, fitting_roles, checked_at from career_companies order by board',
+    );
+    expect(rows).toEqual([
+      {
+        board: 'ashby',
+        token: 'docplanner',
+        state: 'proposed',
+        open_roles: 8,
+        fitting_roles: 3,
+        checked_at: ENDED_AT,
+      },
+      {
+        board: 'greenhouse',
+        token: 'gitlab',
+        state: 'followed',
+        open_roles: 12,
+        fitting_roles: 2,
+        checked_at: ENDED_AT,
+      },
+    ]);
+    expect(await count('career_probes')).toBe(1);
   });
 
   it('refreshes judged_at of a posting judged again, and leaves the verdict of the others', async () => {

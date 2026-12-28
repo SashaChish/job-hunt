@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { rolePresetOf } from '@/core/constants/rolePresets';
 import { roleValuesOf } from '@/core/domain/rolePresets';
-import { BOARDS, ruleSectionOf } from '@/core/schemas/boards';
+import { ruleSectionOf } from '@/core/schemas/boards';
 import { RULE_SECTIONS, type RuleSection, type SectionValues } from '@/core/schemas/ruleSections';
 import type { RolePresetRef } from '@/core/schemas/rolePresets';
 import { makeScriptConfig } from '@/test/dayFixture';
@@ -125,16 +125,12 @@ const RULES_BEFORE = {
 };
 
 describe('the search rules', () => {
-  it('starts a section of which nothing is stored blank, and reads a board that has no row', async () => {
+  it('starts a section of which nothing is stored blank', async () => {
     await emptyTables(database.pool);
 
     const { sections } = await readRules(database.pool, OWNER_ID);
 
-    expect(sections.map(({ id }) => id)).toEqual([
-      'boards',
-      ...BOARDS.map(({ key }) => key),
-      ...RULE_SECTIONS.map(({ id }) => id),
-    ]);
+    expect(sections.map(({ id }) => id)).toEqual(['boards', ...RULE_SECTIONS.map(({ id }) => id)]);
     expect(sections.every(({ problem }) => problem === null)).toBe(true);
     expect(sections.find(({ id }) => id === 'location')).toEqual({
       id: 'location',
@@ -156,18 +152,6 @@ describe('the search rules', () => {
     expect(sections.find(({ id }) => id === 'boards')).toEqual({
       id: 'boards',
       values: { disabled_boards: [] },
-      problem: null,
-      startsBlank: false,
-    });
-    expect(sections.find(({ id }) => id === 'lever')).toEqual({
-      id: 'lever',
-      values: { 'lever.companies': {} },
-      problem: null,
-      startsBlank: true,
-    });
-    expect(sections.find(({ id }) => id === 'bulldogjob')).toEqual({
-      id: 'bulldogjob',
-      values: {},
       problem: null,
       startsBlank: false,
     });
@@ -199,30 +183,6 @@ describe('the search rules', () => {
       'pay.min_monthly': 14000,
       'pay.keep_without_pay': true,
     });
-    expect(sections.find(({ id }) => id === 'nofluffjobs')).toEqual({
-      id: 'nofluffjobs',
-      values: {},
-      problem: null,
-      startsBlank: false,
-    });
-    expect(sections.find(({ id }) => id === 'greenhouse')?.values).toEqual({
-      'greenhouse.companies': { boxinc: 'Box' },
-    });
-  });
-
-  it('reads a board without a problem from a row that still holds the search of before', async () => {
-    await emptyTables(database.pool);
-    await storeConfig(
-      makeScriptConfig({
-        pracuj: { keywords: ['react'] },
-        justjoin: { categories: ['javascript'] },
-      }),
-    );
-
-    const { sections } = await readRules(database.pool, OWNER_ID);
-
-    expect(sections.every(({ problem }) => problem === null)).toBe(true);
-    expect(sections.find(({ id }) => id === 'pracuj')?.values).toEqual({});
   });
 
   it('names the key of a section that is not in the expected shape and keeps the others readable', async () => {
@@ -242,48 +202,23 @@ describe('the search rules', () => {
     );
   });
 
-  it('shows what the owner set, and not a constant of the script that the row of a board happens to hold', async () => {
-    await emptyTables(database.pool);
-    await storeConfig(
-      makeScriptConfig({
-        lever: {
-          companies: { swingdev: 'SwingDev' },
-          fallback_api_urls: ['https://example.invalid'],
-        },
-      }),
-    );
-
-    expect(await sectionOf('lever')).toEqual({
-      id: 'lever',
-      values: { 'lever.companies': { swingdev: 'SwingDev' } },
-      problem: null,
-      startsBlank: false,
-    });
-  });
-
   it('writes the fields it is given and carries every other key through unchanged', async () => {
     await emptyTables(database.pool);
     const config = makeScriptConfig({
-      lever: {
-        companies: { swingdev: 'SwingDev' },
-        fallback_api_urls: ['https://example.invalid'],
-      },
+      pay: { min_monthly: 14000, keep_without_pay: true, legacy_floor: 9000 },
+      lever: { fallback_api_urls: ['https://example.invalid'] },
     });
     await storeConfig(config);
 
-    await saveSection('lever', {
-      'lever.companies': { swingdev: 'SwingDev', logz: 'Logz.io' },
-    });
-    await saveSection('greenhouse', { 'greenhouse.companies': { flix: 'Flix' } });
+    await saveSection('pay', { 'pay.min_monthly': 15000, 'pay.keep_without_pay': true });
 
     const stored = await storedRules();
-    expect(valueAt(stored, ['lever', 'companies'])).toEqual({
-      swingdev: 'SwingDev',
-      logz: 'Logz.io',
+    expect(valueAt(stored, ['pay'])).toEqual({
+      min_monthly: 15000,
+      keep_without_pay: true,
+      legacy_floor: 9000,
     });
-    expect(valueAt(stored, ['lever', 'fallback_api_urls'])).toEqual(['https://example.invalid']);
-    expect(valueAt(stored, ['greenhouse'])).toEqual({ companies: { flix: 'Flix' } });
-    expect(valueAt(stored, ['ashby'])).toEqual(config.ashby);
+    expect(valueAt(stored, ['lever'])).toEqual(config.lever);
     expect(valueAt(stored, ['role'])).toEqual(config.role);
   });
 
@@ -387,15 +322,15 @@ describe('the search rules', () => {
     expect((await storedRules()).disabled_boards).toEqual(['Luxoft']);
   });
 
-  it('writes a board block that is missing', async () => {
+  it('writes the row of a section that is missing', async () => {
     await emptyTables(database.pool);
-    await storeConfig(makeScriptConfig({ lever: undefined }));
+    await storeConfig(makeScriptConfig({ freshness: undefined }));
 
-    await saveSection('lever', { 'lever.companies': { swingdev: 'SwingDev' } });
+    await saveSection('freshness', { 'freshness.max_days': 14 });
 
     const stored = await storedRules();
-    expect(valueAt(stored, ['lever'])).toEqual({ companies: { swingdev: 'SwingDev' } });
-    expect(valueAt(stored, ['greenhouse'])).toEqual(makeScriptConfig().greenhouse);
+    expect(valueAt(stored, ['freshness'])).toEqual({ max_days: 14 });
+    expect(valueAt(stored, ['pay'])).toEqual(makeScriptConfig().pay);
   });
 
   it('leaves the rules of another person alone', async () => {
@@ -436,7 +371,7 @@ describe('the search rules', () => {
     ).toBe(true);
   });
 
-  it('notes no change of the rules for the same values, a board or the switch of the boards', async () => {
+  it('notes no change of the rules for the same values or the switch of the boards', async () => {
     await emptyTables(database.pool);
     await storeConfig(makeScriptConfig());
     const stored = await storedRules();
@@ -445,18 +380,12 @@ describe('the search rules', () => {
       'pay.min_monthly': valueAt(stored, ['pay', 'min_monthly']),
       'pay.keep_without_pay': valueAt(stored, ['pay', 'keep_without_pay']),
     });
-    await saveSection('greenhouse', {
-      'greenhouse.companies': { boxinc: 'Box', flix: 'Flix' },
-    });
     await saveSection('boards', {
       disabled_boards: ['Pracuj.pl'],
     });
 
     expect((await storedRules())['rules_changed_at']).toBeUndefined();
-    expect(valueAt(await storedRules(), ['greenhouse', 'companies'])).toEqual({
-      boxinc: 'Box',
-      flix: 'Flix',
-    });
+    expect((await storedRules())['disabled_boards']).toEqual(['Pracuj.pl']);
   });
 
   it('converts the rules a run read before into the sections of today', async () => {
@@ -498,10 +427,6 @@ describe('the search rules', () => {
     });
     expect(await valuesOf('freshness')).toEqual({ 'freshness.max_days': 10 });
     expect(await valuesOf('companies')).toEqual({ 'companies.excluded': [] });
-    expect(await valuesOf('greenhouse')).toEqual({
-      'greenhouse.companies': { flix: 'Flix', capco: 'Capco' },
-    });
-    expect(await valuesOf('lever')).toEqual({ 'lever.companies': { swingdev: 'SwingDev' } });
     const stored = await storedRules();
     expect(Object.keys(stored).sort()).toEqual([
       'ashby',
@@ -549,7 +474,6 @@ describe('the categories of solid.jobs', () => {
       categories: ['Tester'],
       page_size: 500,
     });
-    expect((await sectionOf('solidjobs'))?.values).toEqual({});
 
     await database.pool.query(CATEGORIES_DOWN);
 

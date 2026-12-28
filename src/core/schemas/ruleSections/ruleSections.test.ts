@@ -15,7 +15,6 @@ import {
   choiceListField,
   listField,
   numberField,
-  pairsField,
   ROLE_SECTION,
   ROLE_STARTER,
   RULE_SECTIONS,
@@ -311,7 +310,6 @@ describe('blankValuesOf', () => {
         numberField('blank.amount', 'Amount'),
         checkboxField('blank.flag', 'Flag'),
         choiceListField('blank.choices', 'Choices', [{ value: 'a', label: 'A' }]),
-        pairsField('blank.companies', 'Companies'),
         listField('blank.defaulted', 'Defaulted', z.array(z.string()).default(['kept'])),
       ],
     });
@@ -322,7 +320,6 @@ describe('blankValuesOf', () => {
       'blank.amount': null,
       'blank.flag': false,
       'blank.choices': [],
-      'blank.companies': {},
       'blank.defaulted': ['kept'],
     });
   });

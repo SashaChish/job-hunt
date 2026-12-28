@@ -142,6 +142,42 @@ class Report(unittest.TestCase):
         self.assertEqual(entry["seniorities"], ["Senior"])
 
 
+class CareerPages(unittest.TestCase):
+    POOL = {"candidates": [{"company": "Acme", "seenOn": "JustJoin.it"}], "recheck": []}
+    PAGES = {"probed": ["Acme"], "found": [], "checked": [{"board": "lever", "token": "old", "openRoles": 0, "fittingRoles": 0, "isGone": True}]}
+
+    def run_with(self, pool, refresh):
+        rules = dict(make_config(), greenhouse={}, lever={}, ashby={})
+        start = {"rules": rules, "memory": {"postings": [], "dismissed": {}, "rejudged": [], "identities": []}, "exchangeRates": {}, "isFirstRun": False}
+        if pool:
+            start["careerPool"] = pool
+        board = assess(make_board([]))
+        with mock.patch.object(find_jobs, "read_boards", return_value=([board], [])), \
+                mock.patch.object(find_jobs, "load_exchange_rates", return_value=({}, False)), \
+                mock.patch.object(find_jobs.career_pool, "refresh_pool", refresh), \
+                contextlib.redirect_stdout(io.StringIO()) as printed, contextlib.redirect_stderr(io.StringIO()):
+            _, report, _ = find_jobs.run(start)
+        return report, printed.getvalue()
+
+    def test_the_report_carries_what_the_pool_check_found(self):
+        refresh = mock.Mock(return_value=self.PAGES)
+        report, printed = self.run_with(self.POOL, refresh)
+        self.assertEqual(report["careerPages"], self.PAGES)
+        self.assertEqual(refresh.call_args.args[0], self.POOL)
+        self.assertIn("1 companies tried, 0 pages found, 1 pages checked, 1 gone", printed)
+
+    def test_without_a_pool_nothing_is_checked(self):
+        refresh = mock.Mock()
+        report, _ = self.run_with(None, refresh)
+        self.assertNotIn("careerPages", report)
+        refresh.assert_not_called()
+
+    def test_a_pool_check_that_fails_leaves_the_run_ok_without_career_pages(self):
+        report, printed = self.run_with(self.POOL, mock.Mock(side_effect=RuntimeError("boom")))
+        self.assertNotIn("careerPages", report)
+        self.assertIn("Career pages could not be refreshed: RuntimeError: boom", printed)
+
+
 class RecordedRun(unittest.TestCase):
     def run_recorded(self, finish_errors, run=None):
         calls = []

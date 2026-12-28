@@ -6,11 +6,11 @@ import { toRunStatus } from '@/core/domain/scriptRun';
 import { BOARDS, BOARD_SWITCH_SECTION } from '@/core/schemas/boards';
 import { RULE_SECTIONS, type SectionId } from '@/core/schemas/ruleSections';
 import type { SettingsTab } from '@/features/settings/constants';
-import type { BoardValues } from '@/features/settings/types';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { toStringList } from '@/core/utils/fieldValues';
 import { processStartedAt } from '@/server/crawl/commands';
 import { appDatabase } from '@/server/appDatabase';
+import { readCareerCompanies } from '@/server/db/careerCompanies';
 import { readLatestRuns } from '@/server/db/runs';
 import { readSchedule, toScheduleState } from '@/server/db/schedules';
 import {
@@ -52,12 +52,7 @@ const boardsTabOf = async (pool: Pool, userId: string, boardKey: string | undefi
     openKey: open?.key ?? null,
     disabledBoards: toStringList(switches.values['disabled_boards']),
     switchesProblem: switches.problem,
-    settingsByBoard: Object.fromEntries(
-      BOARDS.map((board) => {
-        const { values, problem, startsBlank } = snapshotOf(sections, board.key);
-        return [board.key, { values, problem, startsBlank } satisfies BoardValues];
-      }),
-    ),
+    careerCompanies: await readCareerCompanies(pool, userId),
   };
 };
 
@@ -117,7 +112,7 @@ const title = openTab === null ? 'Settings' : openTab.title;
       boardKey={boardsTab.openKey}
       disabledBoards={boardsTab.disabledBoards}
       switchesProblem={boardsTab.switchesProblem}
-      settingsByBoard={boardsTab.settingsByBoard}
+      careerCompanies={boardsTab.careerCompanies}
     />
   )}
 

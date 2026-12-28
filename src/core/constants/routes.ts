@@ -18,6 +18,8 @@ export const ROUTES = {
   saveStatus: '/api/status',
   saveSettings: '/api/settings',
   removeRolePreset: '/api/role-presets/remove',
+  setCareerCompanyState: '/api/career-companies/state',
+  addCareerCompany: '/api/career-companies/add',
   startRun: '/api/run',
   runStatus: '/api/run-status',
   saveSchedule: '/api/schedule',

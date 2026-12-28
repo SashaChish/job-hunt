@@ -1,18 +1,11 @@
 import { Checkbox } from '@/components/Checkbox/Checkbox';
 import { ChipGroup } from '@/components/ChipGroup/ChipGroup';
 import { NumberField } from '@/components/NumberField/NumberField';
-import { PairInput, type NamedEntry } from '@/components/PairInput/PairInput';
 import { PillInput } from '@/components/PillInput/PillInput';
 import { TextField } from '@/components/TextField/TextField';
 import { MAX_RULE_ENTRY_LENGTH } from '@/core/constants/limits';
 import type { RuleField } from '@/core/schemas/ruleSections';
-import {
-  toBoolean,
-  toNumber,
-  toText,
-  toStringList,
-  toStringRecord,
-} from '@/core/utils/fieldValues';
+import { toBoolean, toNumber, toText, toStringList } from '@/core/utils/fieldValues';
 
 interface RuleFieldInputProps {
   field: RuleField;
@@ -21,11 +14,6 @@ interface RuleFieldInputProps {
   onChange: (value: unknown) => void;
   onPendingChange: (hasPending: boolean) => void;
 }
-
-const toNamedEntries = (value: unknown): NamedEntry[] =>
-  Object.entries(toStringRecord(value)).map(([key, name]) => ({ key, name }));
-
-const toLowerCase = (key: string): string => key.toLowerCase();
 
 export const RuleFieldInput = ({
   field,
@@ -84,19 +72,6 @@ export const RuleFieldInput = ({
           values={toStringList(value)}
           isDisabled={isDisabled}
           onChange={onChange}
-        />
-      );
-    case 'pairs':
-      return (
-        <PairInput
-          label={field.label}
-          entries={toNamedEntries(value)}
-          isDisabled={isDisabled}
-          formatKey={toLowerCase}
-          onChange={(entries) =>
-            onChange(Object.fromEntries(entries.map(({ key, name }) => [key, name])))
-          }
-          onPendingChange={onPendingChange}
         />
       );
     default: {

@@ -1,5 +1,4 @@
 import type { BoardName } from '@/core/constants/boards';
-import type { SectionValues } from '@/core/schemas/ruleSections';
 
 export interface BoardRow {
   readonly key: string;
@@ -8,8 +7,9 @@ export interface BoardRow {
   readonly summary: string;
 }
 
-export interface BoardValues {
-  readonly values: SectionValues;
-  readonly problem: string | null;
-  readonly startsBlank: boolean;
+export interface BoardGroup {
+  readonly id: string;
+  readonly title: string;
+  readonly note: string;
+  readonly boards: readonly BoardRow[];
 }

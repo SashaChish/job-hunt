@@ -1,24 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD_NAMES } from '@/core/constants/boards';
+import { BOARD_NAMES, CAREER_BOARD_KEYS } from '@/core/constants/boards';
 import {
   BOARDS,
-  BOARD_SECTIONS,
   BOARD_SWITCH_SECTION,
+  CAREER_BOARDS,
   EDITABLE_SECTIONS,
+  SEARCH_BOARDS,
   boardOf,
+  careerPageUrl,
   generalFieldOf,
   isBoardOn,
   ruleSectionOf,
 } from '@/core/schemas/boards';
-import {
-  RULE_SECTIONS,
-  listField,
-  toRuleSection,
-  type RuleSection,
-} from '@/core/schemas/ruleSections';
+import { RULE_SECTIONS, type RuleSection } from '@/core/schemas/ruleSections';
 import { describeIssue } from '@/core/utils/errors';
-import { valueAt } from '@/server/db/settings';
-import { makeScriptConfig } from '@/test/dayFixture';
 
 const BOARD_KEYS = [
   'nofluffjobs',
@@ -33,16 +28,6 @@ const BOARD_KEYS = [
   'lever',
   'ashby',
 ];
-const CAREER_PAGES = ['greenhouse', 'lever', 'ashby'];
-
-const storedValuesOf = (
-  config: Record<string, unknown>,
-  boardKey: string,
-): Record<string, unknown> => {
-  const section = ruleSectionOf(boardKey);
-  if (section === undefined) throw new Error(`There is no board ${boardKey}.`);
-  return Object.fromEntries(section.fields.map(({ id }) => [id, valueAt(config, id.split('.'))]));
-};
 
 const problemIn = (section: RuleSection | undefined, values: Record<string, unknown>): string => {
   const parsed = section?.valuesSchema.safeParse(values);
@@ -52,15 +37,31 @@ const problemIn = (section: RuleSection | undefined, values: Record<string, unkn
 describe('boards', () => {
   it('declares one board per name of BOARD_NAMES, in that order', () => {
     expect(BOARDS.map(({ name }) => name)).toEqual([...BOARD_NAMES]);
-    expect(BOARD_SECTIONS.map(({ title }) => title)).toEqual([...BOARD_NAMES]);
   });
 
-  it('gives every board its own key, and no section of the page shares an id', () => {
+  it('gives every board its own key, and the page edits the switch and the general sections only', () => {
     expect(BOARDS.map(({ key }) => key)).toEqual(BOARD_KEYS);
-    const ids = EDITABLE_SECTIONS.map(({ id }) => id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.slice(0, BOARD_KEYS.length + 1)).toEqual(['boards', ...BOARD_KEYS]);
-    expect(ids.slice(BOARD_KEYS.length + 1)).toEqual(RULE_SECTIONS.map(({ id }) => id));
+    expect(EDITABLE_SECTIONS.map(({ id }) => id)).toEqual([
+      'boards',
+      ...RULE_SECTIONS.map(({ id }) => id),
+    ]);
+  });
+
+  it('splits the boards into those that search and the career pages that read companies', () => {
+    expect(CAREER_BOARDS.map(({ key }) => key)).toEqual([...CAREER_BOARD_KEYS]);
+    expect([...SEARCH_BOARDS, ...CAREER_BOARDS].map(({ key }) => key)).toEqual(BOARD_KEYS);
+    for (const board of SEARCH_BOARDS) {
+      expect(board.search.text !== '' && board.search.summary !== '', board.key).toBe(true);
+    }
+  });
+
+  it('links a company to its page on the platform, with the token as one part of the path', () => {
+    const [greenhouse, lever, ashby] = CAREER_BOARDS;
+    if (greenhouse === undefined || lever === undefined || ashby === undefined)
+      throw new Error('There are three career pages.');
+    expect(careerPageUrl(greenhouse, 'gitlab')).toBe('https://job-boards.greenhouse.io/gitlab');
+    expect(careerPageUrl(lever, 'swingdev')).toBe('https://jobs.lever.co/swingdev');
+    expect(careerPageUrl(ashby, 'a/b')).toBe('https://jobs.ashbyhq.com/a%2Fb');
   });
 
   it('finds a board by its key, and nothing for a key that is not one', () => {
@@ -69,63 +70,8 @@ describe('boards', () => {
     expect(boardOf('')).toBeUndefined();
   });
 
-  it("keeps the fields of a board under that board's key of the rules", () => {
-    const outside = BOARDS.flatMap(({ key, fields }) =>
-      fields.filter(({ id }) => !id.startsWith(`${key}.`)).map(({ id }) => id),
-    );
-    expect(outside).toEqual([]);
-    const all = BOARDS.flatMap(({ fields }) => fields.map(({ id }) => id));
-    expect(new Set(all).size).toBe(all.length);
-  });
-
-  it('accepts the stored values of every board in a complete config, which catches a misspelled path', () => {
-    const config = makeScriptConfig();
-    for (const { key, name } of BOARDS) {
-      expect(problemIn(ruleSectionOf(key), storedValuesOf(config, key)), name).toBe('');
-    }
-  });
-
-  it('reads a field that names a key the rules lack as a problem, not as its default', () => {
-    const misspelled = toRuleSection({
-      id: 'lever',
-      title: 'Lever',
-      note: '',
-      fields: [listField('lever.company', 'Company')],
-    });
-    expect(problemIn(misspelled, storedValuesOf(makeScriptConfig(), 'lever'))).toBe(
-      'lever.company: This setting has not been set.',
-    );
-  });
-
-  it('keeps a token and a name for each company of a career page', () => {
-    const greenhouse = ruleSectionOf('greenhouse');
-    expect(
-      problemIn(greenhouse, {
-        'greenhouse.companies': { flix: 'Flix', 'cscgeneration-2': 'CSC Generation' },
-      }),
-    ).toBe('');
-    expect(problemIn(greenhouse, { 'greenhouse.companies': {} })).toBe('');
-    expect(problemIn(greenhouse, { 'greenhouse.companies': { '  ': 'Flix' } })).not.toBe('');
-    expect(problemIn(greenhouse, { 'greenhouse.companies': { flix: '' } })).not.toBe('');
-    expect(problemIn(greenhouse, { 'greenhouse.companies': ['Flix'] })).not.toBe('');
-    expect(
-      ['greenhouse', 'lever', 'ashby'].map((key) => ruleSectionOf(key)?.fields[0]?.id),
-    ).toEqual(['greenhouse.companies', 'lever.companies', 'ashby.companies']);
-  });
-
-  it('gives every board the same card: what a run asks it for, then at most the companies', () => {
-    for (const board of BOARDS) {
-      const isCareerPage = CAREER_PAGES.includes(board.key);
-      expect(
-        board.fields.map(({ label }) => label),
-        board.key,
-      ).toEqual(isCareerPage ? ['Companies to read'] : []);
-      expect(board.search.text !== '' && board.search.summary !== '', board.key).toBe(true);
-    }
-  });
-
   it('names the fields of the General tab that a run takes from when it asks a board', () => {
-    const picksOf = (key: string) => boardOf(key)?.picks;
+    const picksOf = (key: string) => SEARCH_BOARDS.find((board) => board.key === key)?.picks;
     expect(picksOf('nofluffjobs')).toEqual([
       'role.titles_any',
       'role.skills_core',
@@ -136,18 +82,10 @@ describe('boards', () => {
     expect(picksOf('justjoin')).toEqual(['role.titles_any', 'role.skills_core']);
     expect(picksOf('pracuj')).toEqual(['role.titles_any']);
     expect(picksOf('solidjobs')).toEqual([]);
-    expect(picksOf('lever')).toEqual([]);
-    for (const board of BOARDS) {
+    for (const board of SEARCH_BOARDS) {
       for (const id of board.picks) expect(generalFieldOf(id)?.id, `${board.key}: ${id}`).toBe(id);
     }
     expect(generalFieldOf('nowhere')).toBeUndefined();
-  });
-
-  it('is a section with no field for every board but a career page', () => {
-    for (const { key } of BOARDS.filter(({ companies }) => companies === undefined)) {
-      expect(ruleSectionOf(key)?.fields, key).toEqual([]);
-      expect(ruleSectionOf(key)?.valuesSchema.parse({}), key).toEqual({});
-    }
   });
 
   it('refuses a board the script does not know, and switching every board off', () => {
@@ -165,9 +103,9 @@ describe('boards', () => {
     expect(isBoardOn('No Fluff Jobs', [])).toBe(true);
   });
 
-  it('finds the section of the switch, of a board and of a general section, and nothing else', () => {
+  it('finds the section of the switch and of a general section, and nothing else', () => {
     expect(ruleSectionOf('boards')).toBe(BOARD_SWITCH_SECTION);
-    expect(ruleSectionOf('nofluffjobs')).toBe(BOARD_SECTIONS[0]);
+    expect(ruleSectionOf('nofluffjobs')).toBeUndefined();
     expect(ruleSectionOf('salary')).toBe(RULE_SECTIONS.find(({ id }) => id === 'salary'));
     expect(ruleSectionOf('holidays')).toBeUndefined();
     expect(ruleSectionOf('')).toBeUndefined();

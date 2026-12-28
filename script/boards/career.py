@@ -111,6 +111,10 @@ def fetch_career_jobs(kind, url):
             time.sleep(RETRY_PAUSE_SECONDS * (attempt + 1))
 
 
+def career_title(kind, job):
+    return job["text"] if kind == "lever" else job["title"]
+
+
 def to_career_jobs(kind, payload):
     if kind == "greenhouse" and isinstance(payload.get("jobs"), list):
         return payload["jobs"]

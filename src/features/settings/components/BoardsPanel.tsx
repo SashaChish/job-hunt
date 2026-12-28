@@ -1,31 +1,38 @@
-import { useState } from 'react';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import type { BoardName } from '@/core/constants/boards';
 import { ROUTES } from '@/core/constants/routes';
-import { BOARDS, BOARD_SWITCH_SECTION, boardOf, isBoardOn } from '@/core/schemas/boards';
-import type { SectionValues } from '@/core/schemas/ruleSections';
+import {
+  BOARDS,
+  BOARD_SWITCH_SECTION,
+  CAREER_BOARDS,
+  SEARCH_BOARDS,
+  boardOf,
+  isBoardOn,
+  type Board,
+} from '@/core/schemas/boards';
+import type { CareerCompany } from '@/core/schemas/careerCompanies';
 import { useBoardSwitches } from '@/features/settings/hooks/useBoardSwitches';
-import type { BoardRow, BoardValues } from '@/features/settings/types';
+import { useCareerCompanies } from '@/features/settings/hooks/useCareerCompanies';
+import type { BoardGroup, BoardRow } from '@/features/settings/types';
 import { boardSummary } from '@/features/settings/utils/boardSummary';
 import '@/features/settings/styles/settings-split.css';
-import { BoardFacts } from './BoardFacts';
 import { BoardPlaceholder } from './BoardPlaceholder';
 import { BoardsList } from './BoardsList';
-import { RuleSectionCard } from './RuleSectionCard';
+import { CareerCompaniesCard } from './CareerCompaniesCard';
+import { SearchBoardCard } from './SearchBoardCard';
 
 interface BoardsPanelProps {
   boardKey: string | null;
   disabledBoards: readonly string[];
   switchesProblem: string | null;
-  settingsByBoard: Readonly<Record<string, BoardValues>>;
+  careerCompanies: readonly CareerCompany[];
 }
 
-/** Both are one tree, so a switch reaches the card and a save reaches the row. */
 export const BoardsPanel = ({
   boardKey,
   disabledBoards,
   switchesProblem,
-  settingsByBoard,
+  careerCompanies,
 }: BoardsPanelProps) => {
   const {
     disabledBoards: switchedOff,
@@ -33,39 +40,43 @@ export const BoardsPanel = ({
     errorMessage,
     switchBoard,
   } = useBoardSwitches(disabledBoards);
-  const [settings, setSettings] = useState(settingsByBoard);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const {
+    companies,
+    isSaving: isSavingCompany,
+    errorMessage: companyErrorMessage,
+    changeState,
+    add,
+  } = useCareerCompanies(careerCompanies);
 
-  const rows = BOARDS.map((board): BoardRow => {
+  const rowOf = (board: Board): BoardRow => {
     const isOn = isBoardOn(board.name, switchedOff);
     return {
       key: board.key,
       name: board.name,
       isOn,
-      summary: boardSummary(board, settings[board.key], isOn),
+      summary: boardSummary(board, companies, isOn),
     };
-  });
+  };
+  const groups: BoardGroup[] = [
+    {
+      id: 'search',
+      title: 'Search boards',
+      note: 'Asked for the words of the Role section.',
+      boards: SEARCH_BOARDS.map(rowOf),
+    },
+    {
+      id: 'career',
+      title: 'Career pages',
+      note: 'Read company by company: every role of each company followed.',
+      boards: CAREER_BOARDS.map(rowOf),
+    },
+  ];
   const openBoard = boardOf(boardKey ?? BOARDS[0].key);
-  const open =
-    openBoard === undefined
-      ? null
-      : {
-          board: openBoard,
-          isOn: isBoardOn(openBoard.name, switchedOff),
-          ...settings[openBoard.key],
-        };
+  const isOpenBoardOn = openBoard !== undefined && isBoardOn(openBoard.name, switchedOff);
   const areSwitchesDisabled = switchesProblem !== null || isSaving;
 
   const handleSwitch = (name: BoardName, isOn: boolean): void => {
     void switchBoard(name, isOn);
-  };
-
-  const handleSaved = (values: SectionValues): void => {
-    if (openBoard === undefined) return;
-    setSettings((current) => ({
-      ...current,
-      [openBoard.key]: { values, problem: null, startsBlank: false },
-    }));
   };
 
   return (
@@ -79,11 +90,10 @@ export const BoardsPanel = ({
         )}
         {errorMessage !== '' && <ErrorNotice text={errorMessage} />}
         <BoardsList
-          boards={rows}
-          openKey={open?.board.key ?? null}
+          groups={groups}
+          openKey={openBoard?.key ?? null}
           isItemAddress={boardKey !== null}
           isDisabled={areSwitchesDisabled}
-          unsavedKey={hasUnsavedChanges ? (open?.board.key ?? null) : null}
           onSwitch={handleSwitch}
         />
       </div>
@@ -91,25 +101,22 @@ export const BoardsPanel = ({
         <a className="settings-back" href={ROUTES.settingsBoards}>
           <span aria-hidden="true">←</span> All boards
         </a>
-        {open !== null && !open.isOn && (
+        {openBoard?.kind === 'search' && !isOpenBoardOn && (
           <BoardPlaceholder
-            title={`${open.board.name} is switched off`}
-            text={
-              open.board.fields.length > 0
-                ? 'It is not read at the next run, so these settings are not used. Switch it on in the list to change what it is asked for.'
-                : 'It is not read at the next run. What it is asked for is set on the General tab.'
-            }
+            title={`${openBoard.name} is switched off`}
+            text="It is not read at the next run. What it is asked for is set on the General tab."
           />
         )}
-        {open !== null && open.isOn && (
-          <RuleSectionCard
-            sectionId={open.board.key}
-            initialValues={open.values}
-            problem={open.problem}
-            startsBlank={open.startsBlank}
-            footer={<BoardFacts board={open.board} />}
-            onSaved={handleSaved}
-            onUnsavedChange={setHasUnsavedChanges}
+        {openBoard?.kind === 'search' && isOpenBoardOn && <SearchBoardCard board={openBoard} />}
+        {openBoard?.kind === 'career' && (
+          <CareerCompaniesCard
+            board={openBoard}
+            isOn={isOpenBoardOn}
+            companies={companies}
+            isSaving={isSavingCompany}
+            errorMessage={companyErrorMessage}
+            onStateChange={(company, state) => void changeState(company, state)}
+            onAdd={add}
           />
         )}
       </div>

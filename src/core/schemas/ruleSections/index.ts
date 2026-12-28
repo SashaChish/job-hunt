@@ -19,7 +19,7 @@ export type SectionId = (typeof SECTION_IDS)[number];
 
 export type SectionValues = Record<string, unknown>;
 
-export type FieldKind = 'stringList' | 'text' | 'number' | 'checkbox' | 'choiceList' | 'pairs';
+export type FieldKind = 'stringList' | 'text' | 'number' | 'checkbox' | 'choiceList';
 
 export interface FieldOption {
   readonly value: string;
@@ -104,11 +104,6 @@ export const someOf = (options: readonly FieldOption[]) =>
       issue.input === undefined ? 'This setting has not been set.' : 'This setting is not a list.',
   });
 
-const pairs = z.record(
-  z.string().trim().min(1, 'Every company needs a token.'),
-  z.string().trim().min(1, 'Every company needs a name.'),
-);
-
 const LEVEL_OPTIONS: readonly FieldOption[] = LEVELS.map((level) => ({
   value: level,
   label: LEVEL_LABELS[level],
@@ -149,12 +144,6 @@ export const choiceListField = (
   options: readonly FieldOption[],
   schema: z.ZodType = someOf(options),
 ): RuleField => ({ id, label, kind: 'choiceList', schema, options });
-export const pairsField = (id: string, label: string): RuleField => ({
-  id,
-  label,
-  kind: 'pairs',
-  schema: pairs,
-});
 
 const BLANK_VALUES: Readonly<Record<FieldKind, unknown>> = {
   stringList: [],
@@ -162,7 +151,6 @@ const BLANK_VALUES: Readonly<Record<FieldKind, unknown>> = {
   number: null,
   checkbox: false,
   choiceList: [],
-  pairs: {},
 };
 
 export const blankValuesOf = ({ fields }: RuleSection): SectionValues =>

@@ -1,3 +1,31 @@
+.settings-list-groups {
+  display: grid;
+  gap: 18px;
+}
+
+.settings-list-group {
+  display: grid;
+  gap: 4px;
+}
+
+.settings-list-heading {
+  margin: 0;
+  padding: 0 10px;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.settings-list-group-note {
+  margin: 0 0 4px;
+  padding: 0 10px;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .settings-list {
   display: grid;
   gap: 2px;
@@ -66,7 +94,7 @@
 @media (max-width: 900px) {
   .settings-split[data-view='list']
     > .settings-split-list
-    > .settings-list
+    .settings-list
     > li:has(> .settings-list-link[aria-current]):not(:has(> .settings-list-link:hover)) {
     background: none;
     box-shadow: none;
@@ -74,7 +102,7 @@
 
   .settings-split[data-view='list']
     > .settings-split-list
-    > .settings-list
+    .settings-list
     > li:has(> .settings-list-link[aria-current])
     .settings-list-title {
     font-weight: inherit;

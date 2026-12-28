@@ -1,18 +1,27 @@
+import type { CareerBoardKey } from '@/core/constants/boards';
 import type { Board } from '@/core/schemas/boards';
-import { toStringRecord } from '@/core/utils/fieldValues';
-import type { BoardValues } from '@/features/settings/types';
+import type { CareerCompany } from '@/core/schemas/careerCompanies';
+import { careerCompanyGroups } from '@/features/settings/utils/careerCompanyGroups';
 
-const companiesCount = (value: unknown): number => Object.keys(toStringRecord(value)).length;
+const companiesSummary = (board: CareerBoardKey, companies: readonly CareerCompany[]): string => {
+  const { followed, proposed } = careerCompanyGroups(companies, board);
+  const gone = followed.filter(({ goneAt }) => goneAt !== null).length;
+  return [
+    `${followed.length} followed`,
+    proposed.length > 0 ? `${proposed.length} proposed` : null,
+    gone > 0 ? `${gone} gone` : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
+};
 
 export const boardSummary = (
   board: Board,
-  { values, problem, startsBlank }: BoardValues,
+  companies: readonly CareerCompany[],
   isOn: boolean,
 ): string => {
   const state = isOn ? '' : 'Off. ';
-  const { companies } = board;
-  if (companies === undefined) return state + board.search.summary;
-  if (problem !== null) return `${state}Settings cannot be read`;
-  if (startsBlank) return `${state}Not set up yet`;
-  return `${state}${companies.label}: ${companiesCount(values[companies.id])}`;
+  return board.kind === 'search'
+    ? state + board.search.summary
+    : state + companiesSummary(board.key, companies);
 };

@@ -1,16 +1,9 @@
 import { z } from 'zod';
-import { BOARD_NAMES, type BoardName } from '@/core/constants/boards';
+import { BOARD_NAMES, type BoardName, type CareerBoardKey } from '@/core/constants/boards';
 import { ROUTES } from '@/core/constants/routes';
-import {
-  RULE_SECTIONS,
-  pairsField,
-  toRuleSection,
-  type RuleField,
-  type RuleSection,
-} from '@/core/schemas/ruleSections';
+import { RULE_SECTIONS, toRuleSection, type RuleSection } from '@/core/schemas/ruleSections';
 import { toStringList } from '@/core/utils/fieldValues';
 
-const COMPANIES_LABEL = 'Companies to read';
 const SEARCH_OF_WORDS = 'The words of the Role section, one search per word.';
 const SEARCH_OF_CATEGORIES =
   'Its own categories that match the words and skills of the Role section.';
@@ -24,35 +17,46 @@ interface BoardSearch {
 
 export type GeneralFieldId = (typeof RULE_SECTIONS)[number]['fields'][number]['id'];
 
-export interface BoardSettings {
+interface SearchBoardSettings {
+  readonly kind: 'search';
   readonly key: string;
   readonly note: string;
   readonly search: BoardSearch;
-  readonly companies?: RuleField;
   readonly picks: readonly GeneralFieldId[];
 }
 
-export interface Board extends BoardSettings {
-  readonly name: BoardName;
-  readonly fields: readonly RuleField[];
+interface CareerBoardSettings {
+  readonly kind: 'career';
+  readonly key: CareerBoardKey;
+  readonly note: string;
+  readonly pageAddress: string;
 }
 
-const companiesField = (id: string): RuleField => pairsField(id, COMPANIES_LABEL);
+type BoardSettings = SearchBoardSettings | CareerBoardSettings;
+
+export type SearchBoard = SearchBoardSettings & { readonly name: BoardName };
+
+export type CareerBoard = CareerBoardSettings & { readonly name: BoardName };
+
+export type Board = SearchBoard | CareerBoard;
 
 const SETTINGS = {
   'No Fluff Jobs': {
+    kind: 'search',
     key: 'nofluffjobs',
     note: 'A Polish board that states the pay in every ad.',
     search: { text: SEARCH_OF_CATEGORIES, summary: SUMMARY_OF_ROLE_WORDS_AND_LEVELS },
     picks: ['role.titles_any', 'role.skills_core', 'level.accepted', 'location.hybrid_cities'],
   },
   'JustJoin.it': {
+    kind: 'search',
     key: 'justjoin',
     note: 'A Polish board. Its categories are technologies: javascript also covers the frontend and the Node.js roles.',
     search: { text: SEARCH_OF_CATEGORIES, summary: SUMMARY_OF_ROLE_WORDS },
     picks: ['role.titles_any', 'role.skills_core'],
   },
   OnlyFrontendJobs: {
+    kind: 'search',
     key: 'onlyfrontendjobs',
     note: 'A feed of frontend roles only. For another role it finds nothing, so switch it off.',
     search: {
@@ -62,6 +66,7 @@ const SETTINGS = {
     picks: [],
   },
   SolidJobs: {
+    kind: 'search',
     key: 'solidjobs',
     note: 'A Polish board whose listing holds the whole ad.',
     search: {
@@ -71,6 +76,7 @@ const SETTINGS = {
     picks: [],
   },
   Bulldogjob: {
+    kind: 'search',
     key: 'bulldogjob',
     note: 'A Polish board that is asked for specializations and technology tags, never for text.',
     search: {
@@ -80,62 +86,58 @@ const SETTINGS = {
     picks: ['role.titles_any', 'role.skills_core', 'level.accepted', 'location.hybrid_cities'],
   },
   'Pracuj.pl': {
+    kind: 'search',
     key: 'pracuj',
     note: 'The largest Polish board.',
     search: { text: SEARCH_OF_WORDS, summary: SUMMARY_OF_ROLE_WORDS },
     picks: ['role.titles_any'],
   },
   'theprotocol.it': {
+    kind: 'search',
     key: 'theprotocol',
     note: 'A Polish board for IT.',
     search: { text: SEARCH_OF_WORDS, summary: SUMMARY_OF_ROLE_WORDS },
     picks: ['role.titles_any'],
   },
   Luxoft: {
+    kind: 'search',
     key: 'luxoft',
     note: 'The career page of one company.',
     search: { text: SEARCH_OF_WORDS, summary: SUMMARY_OF_ROLE_WORDS },
     picks: ['role.titles_any'],
   },
   Greenhouse: {
+    kind: 'career',
     key: 'greenhouse',
     note: 'The job boards that companies run on Greenhouse.',
-    search: {
-      text: 'Nothing. A run reads the page of each company below.',
-      summary: 'Company pages',
-    },
-    companies: companiesField('greenhouse.companies'),
-    picks: [],
+    pageAddress: 'https://job-boards.greenhouse.io/',
   },
   Lever: {
+    kind: 'career',
     key: 'lever',
     note: 'The job boards that companies run on Lever.',
-    search: {
-      text: 'Nothing. A run reads the page of each company below.',
-      summary: 'Company pages',
-    },
-    companies: companiesField('lever.companies'),
-    picks: [],
+    pageAddress: 'https://jobs.lever.co/',
   },
   Ashby: {
+    kind: 'career',
     key: 'ashby',
     note: 'The job boards that companies run on Ashby.',
-    search: {
-      text: 'Nothing. A run reads the page of each company below.',
-      summary: 'Company pages',
-    },
-    companies: companiesField('ashby.companies'),
-    picks: [],
+    pageAddress: 'https://jobs.ashbyhq.com/',
   },
 } satisfies Record<BoardName, BoardSettings>;
 
-const fieldsOf = ({ companies }: BoardSettings): readonly RuleField[] =>
-  companies === undefined ? [] : [companies];
+export const BOARDS: readonly Board[] = BOARD_NAMES.map((name) => ({ name, ...SETTINGS[name] }));
 
-export const BOARDS: readonly Board[] = BOARD_NAMES.map((name) => {
-  const settings = SETTINGS[name];
-  return { name, ...settings, fields: fieldsOf(settings) };
-});
+export const SEARCH_BOARDS: readonly SearchBoard[] = BOARDS.filter(
+  (board): board is SearchBoard => board.kind === 'search',
+);
+
+export const CAREER_BOARDS: readonly CareerBoard[] = BOARDS.filter(
+  (board): board is CareerBoard => board.kind === 'career',
+);
+
+export const careerPageUrl = ({ pageAddress }: CareerBoard, token: string): string =>
+  `${pageAddress}${encodeURIComponent(token)}`;
 
 export const boardOf = (key: string): Board | undefined =>
   BOARDS.find(({ key: boardKey }) => boardKey === key);
@@ -152,16 +154,6 @@ const GENERAL_FIELDS: readonly GeneralField[] = RULE_SECTIONS.flatMap(({ id, fie
 
 export const generalFieldOf = (id: string): GeneralField | undefined =>
   GENERAL_FIELDS.find((field) => field.id === id);
-
-const toBoardSection = (board: Board): RuleSection =>
-  toRuleSection({
-    id: board.key,
-    title: board.name,
-    note: board.note,
-    fields: board.fields,
-  });
-
-export const BOARD_SECTIONS: readonly RuleSection[] = BOARDS.map(toBoardSection);
 
 export const BOARD_SWITCH_SECTION: RuleSection = toRuleSection({
   id: 'boards',
@@ -182,11 +174,7 @@ export const BOARD_SWITCH_SECTION: RuleSection = toRuleSection({
   },
 });
 
-export const EDITABLE_SECTIONS: readonly RuleSection[] = [
-  BOARD_SWITCH_SECTION,
-  ...BOARD_SECTIONS,
-  ...RULE_SECTIONS,
-];
+export const EDITABLE_SECTIONS: readonly RuleSection[] = [BOARD_SWITCH_SECTION, ...RULE_SECTIONS];
 
 export const ruleSectionOf = (id: string): RuleSection | undefined =>
   EDITABLE_SECTIONS.find(({ id: sectionId }) => sectionId === id);

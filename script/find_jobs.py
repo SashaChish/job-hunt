@@ -8,6 +8,7 @@ import time
 import traceback
 import urllib.error
 
+import career_pool
 import crawl_api
 import matching
 import sources
@@ -345,6 +346,21 @@ def memory_from(judged):
     }
 
 
+def refresh_career_pages(pool, settings, deadline):
+    try:
+        career_pages = career_pool.refresh_pool(pool, settings, deadline)
+    except Exception as error:
+        traceback.print_exc()
+        print(f"Career pages could not be refreshed: {error_reason(error)}")
+        return None
+    gone = sum(page["isGone"] for page in career_pages["checked"])
+    print(
+        f"Career pages: {len(career_pages['probed'])} companies tried, {len(career_pages['found'])} pages found, "
+        f"{len(career_pages['checked'])} pages checked, {gone} gone."
+    )
+    return career_pages
+
+
 def run(start):
     rules = start["rules"]
     missing = [name for name in sources.SETTINGS_KEYS if name not in rules]
@@ -415,6 +431,10 @@ def run(start):
         "postings": {"listed": listed, "dismissed": dismissed},
         "reportedRoles": [matching.identity_to_json(role["identity"]) for role in roles],
     }
+    if start.get("careerPool") and not past_deadline(deadline):
+        career_pages = refresh_career_pages(start["careerPool"], settings, deadline)
+        if career_pages is not None:
+            report["careerPages"] = career_pages
     return headline, report, rates if has_todays_rates else None
 
 

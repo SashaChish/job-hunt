@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
+import { CAREER_BOARD_KEYS } from '@/core/constants/boards';
 import { CRAWL_MEMORY_DAYS } from '@/core/constants/crawl';
 import {
   crawlStartResponseSchema,
@@ -7,6 +8,11 @@ import {
   type CrawlStartRequest,
   type CrawlStartResponse,
 } from '@/core/schemas/crawlSchema';
+import {
+  readCareerPool,
+  readFollowedCompanies,
+  storeCareerPages,
+} from '@/server/db/careerCompanies';
 import { inTransaction } from '@/server/db/database';
 import { ROLE_PRESETS_KEY, RULES_CHANGED_KEY } from '@/server/db/settings';
 
@@ -30,6 +36,22 @@ const reportedRoleRowSchema = z.object({
 });
 const leasedRunRowSchema = z.object({ outcome: z.string(), lease: z.string().nullable() });
 const words = (joined: string): string[] => (joined === '' ? [] : joined.split(' '));
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const withFollowedCompanies = (
+  rules: Record<string, unknown>,
+  followed: Partial<Record<string, Record<string, string>>>,
+): Record<string, unknown> => ({
+  ...rules,
+  ...Object.fromEntries(
+    CAREER_BOARD_KEYS.map((key) => {
+      const stored = rules[key];
+      return [key, { ...(isRecord(stored) ? stored : {}), companies: followed[key] ?? {} }];
+    }),
+  ),
+});
 
 const JUDGED_POSTINGS_SQL = `select posting_id, verdict,
   judged_at > coalesce(
@@ -113,6 +135,8 @@ export const startCrawl = async (
     const cached = ratesSchema.safeParse(
       settings.find(({ key }) => key === EXCHANGE_RATES_KEY)?.value,
     );
+    const followed = await readFollowedCompanies(client, userId);
+    const careerPool = await readCareerPool(client, userId, now);
     const dismissed = postings.filter(({ verdict }) => verdict === DISMISSED);
     const idsOf = (judgedAfterChange: boolean): string[] =>
       dismissed
@@ -122,10 +146,13 @@ export const startCrawl = async (
       kind: 'started',
       crawl: crawlStartResponseSchema.parse({
         runId,
-        rules: Object.fromEntries(
-          settings
-            .filter(({ key }) => !NOT_RULE_KEYS.includes(key))
-            .map(({ key, value }): [string, unknown] => [key, value]),
+        rules: withFollowedCompanies(
+          Object.fromEntries(
+            settings
+              .filter(({ key }) => !NOT_RULE_KEYS.includes(key))
+              .map(({ key, value }): [string, unknown] => [key, value]),
+          ),
+          followed,
         ),
         memory: {
           postings: postings
@@ -142,6 +169,7 @@ export const startCrawl = async (
         },
         exchangeRates: cached.success ? cached.data : {},
         isFirstRun,
+        careerPool,
       }),
     };
   });
@@ -231,6 +259,8 @@ export const finishCrawl = async (
           ),
         ],
       );
+      if (report.careerPages !== undefined)
+        await storeCareerPages(client, userId, report.careerPages, now);
     }
     if (result.exchangeRates !== undefined) {
       await client.query(

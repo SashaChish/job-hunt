@@ -19,3 +19,4 @@ export const SNACKBAR_DURATION_MS = 4000;
 export const PROCESS_START_SLACK_MS = 30_000;
 export const RECENT_RUNS_SHOWN = 5;
 export const MAX_RUN_LOG_CHARS = 2000;
+export const MAX_CAREER_COMPANY_REQUEST_LENGTH = 500;

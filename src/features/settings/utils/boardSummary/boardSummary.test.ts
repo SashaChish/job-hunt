@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boardOf } from '@/core/schemas/boards';
-import { valueAt } from '@/server/db/settings';
-import { makeScriptConfig } from '@/test/dayFixture';
+import { makeCareerCompany } from '@/test/careerCompanyFixture';
 import { boardSummary } from './index';
 
 const board = (key: string) => {
@@ -10,17 +9,9 @@ const board = (key: string) => {
   return found;
 };
 
-const storedValuesOf = (key: string): Record<string, unknown> =>
-  Object.fromEntries(
-    board(key).fields.map(({ id }) => [id, valueAt(makeScriptConfig(), id.split('.'))]),
-  );
-
-const stored = { problem: null, startsBlank: false };
-
 describe('boardSummary', () => {
-  it('says what a run takes from the General tab for a board the owner sets nothing for', () => {
-    const summaryOf = (key: string): string =>
-      boardSummary(board(key), { ...stored, values: {} }, true);
+  it('says what a run takes from the General tab for a search board', () => {
+    const summaryOf = (key: string): string => boardSummary(board(key), [], true);
     expect(summaryOf('nofluffjobs')).toBe('Role words and levels');
     expect(summaryOf('justjoin')).toBe('Role words');
     expect(summaryOf('solidjobs')).toBe('Every IT role');
@@ -31,52 +22,24 @@ describe('boardSummary', () => {
     expect(summaryOf('onlyfrontendjobs')).toBe('Frontend feed');
   });
 
-  it('counts the companies a career page reads', () => {
-    expect(
-      boardSummary(board('greenhouse'), { ...stored, values: storedValuesOf('greenhouse') }, true),
-    ).toBe('Companies to read: 1');
-    expect(
-      boardSummary(
-        board('greenhouse'),
-        { ...stored, values: { 'greenhouse.companies': { a: 'A', b: 'B', c: 'C' } } },
-        true,
-      ),
-    ).toBe('Companies to read: 3');
-    expect(
-      boardSummary(
-        board('greenhouse'),
-        { ...stored, values: { 'greenhouse.companies': {} } },
-        true,
-      ),
-    ).toBe('Companies to read: 0');
-  });
+  it('counts the companies of a career page that are followed, proposed and gone, and only its own', () => {
+    const companies = [
+      makeCareerCompany({ token: 'gitlab' }),
+      makeCareerCompany({ token: 'acme', goneAt: '2026-12-27T08:00:00.000Z' }),
+      makeCareerCompany({ token: 'docplanner', state: 'proposed' }),
+      makeCareerCompany({ token: 'boxinc', state: 'hidden' }),
+      makeCareerCompany({ board: 'lever', token: 'swingdev' }),
+    ];
 
-  it('starts with Off. for a board that is off', () => {
-    expect(boardSummary(board('bulldogjob'), { ...stored, values: {} }, false)).toBe(
-      'Off. Role words and levels',
+    expect(boardSummary(board('greenhouse'), companies, true)).toBe(
+      '2 followed · 1 proposed · 1 gone',
     );
-    expect(
-      boardSummary(board('lever'), { ...stored, values: storedValuesOf('lever') }, false),
-    ).toBe('Off. Companies to read: 1');
+    expect(boardSummary(board('lever'), companies, true)).toBe('1 followed');
+    expect(boardSummary(board('ashby'), companies, true)).toBe('0 followed');
   });
 
-  it('says when the stored companies cannot be read', () => {
-    const unreadable = {
-      values: {},
-      problem: 'lever.companies: Every company needs a name.',
-      startsBlank: false,
-    };
-    expect(boardSummary(board('lever'), unreadable, true)).toBe('Settings cannot be read');
-    expect(boardSummary(board('lever'), unreadable, false)).toBe('Off. Settings cannot be read');
-  });
-
-  it('says that a career page of which nothing is stored is not set up yet', () => {
-    const blank = {
-      values: { 'lever.companies': {} },
-      problem: null,
-      startsBlank: true,
-    };
-    expect(boardSummary(board('lever'), blank, true)).toBe('Not set up yet');
-    expect(boardSummary(board('lever'), blank, false)).toBe('Off. Not set up yet');
+  it('says first that a board is switched off', () => {
+    expect(boardSummary(board('bulldogjob'), [], false)).toBe('Off. Role words and levels');
+    expect(boardSummary(board('ashby'), [], false)).toBe('Off. 0 followed');
   });
 });
