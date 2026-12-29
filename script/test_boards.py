@@ -169,6 +169,15 @@ class Readers(unittest.TestCase):
         role = pracuj.pracuj_role(offer, self.config)
         self.assertEqual((role["work_mode"], role["cities"]), ("onsite", ["Kraków"]))
 
+    def test_a_luxoft_title_with_an_apostrophe_keeps_the_data_of_its_card(self):
+        job = {
+            "title": "Temenos TAP (Triple 'A' Plus) Developer with IBM WTX/ITX or TTI/TFI", "subtitle": "Temenos", "city": "Chennai",
+            "location": "India", "url": "/jobs/temenos-tap-triple-a-plus-developer-26709",
+        }
+        data = json.dumps(job).replace("/", "\\/")
+        page = f'<a href="{job["url"]}" class="jobs__list__job"><h2>{job["title"]}</h2><div class="job-bookmark" data-job=\'{data}\'></div></a>'
+        self.assertEqual(luxoft.luxoft_cards(page), [job])
+
     def test_a_bulldogjob_page_without_work_modes_leaves_the_mode_of_the_listing(self):
         def page_with(work_modes):
             page = {"props": {"pageProps": {"__APOLLO_STATE__": {"Job:b1": {"locale": "en", "details": "React apps", "workModes": work_modes}}}}}

@@ -19,16 +19,17 @@ CONSTANTS = {
     "max_pages": 3,
 }
 LUXOFT_CARD_PATTERN = re.compile(r'<a\b[^>]*class="[^"]*jobs__list__job(?![\w-])[^"]*"[^>]*>.*?</a>', re.S)
-LUXOFT_CARD_DATA = re.compile(r"\bdata-job='([^']*)'")
+LUXOFT_CARD_DATA = re.compile(r"\bdata-job='")
 LUXOFT_POSTING_PATTERN = re.compile(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', re.S)
 
 
 def luxoft_cards(html):
     cards = []
     for card in LUXOFT_CARD_PATTERN.findall(html):
-        match = LUXOFT_CARD_DATA.search(card)
+        text = unescape(card)
+        match = LUXOFT_CARD_DATA.search(text)
         if match:
-            cards.append(json.loads(unescape(match.group(1))))
+            cards.append(json.JSONDecoder().raw_decode(text, match.end())[0])
     return cards
 
 
