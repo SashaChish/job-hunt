@@ -1,6 +1,6 @@
 # Job search dashboard
 
-Shows the history of the daily job shortlist, tracks the application status of each role, and runs the shortlist. One user, on one Mac. Everything it keeps is in a PostgreSQL database.
+Shows the history of the daily job shortlist, tracks the status and the note of each role, and runs the shortlist. One user, on one Mac. Everything it keeps is in a PostgreSQL database.
 
 ## Open it
 

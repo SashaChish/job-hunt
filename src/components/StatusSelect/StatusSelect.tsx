@@ -1,9 +1,4 @@
-import {
-  getStatusLabel,
-  isStatus,
-  STATUSES,
-  type Status,
-} from '@/core/constants/applicationStatuses';
+import { getStatusLabel, isStatus, STATUSES, type Status } from '@/core/constants/statuses';
 
 const NO_STATUS = '';
 

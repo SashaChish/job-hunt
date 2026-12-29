@@ -2,7 +2,7 @@ import type { RowFilters, Sort, SortColumn } from '@/features/search/types';
 
 export const ALL = 'all';
 export const NO_STATUS = 'none';
-export const SORT_COLUMNS = ['title', 'salary', 'mode', 'match', 'foundOn'] as const;
+export const SORT_COLUMNS = ['title', 'salary', 'mode', 'match', 'foundOn', 'statusSince'] as const;
 
 const COLUMN_LABELS: Record<SortColumn, string> = {
   title: 'Role',
@@ -10,6 +10,7 @@ const COLUMN_LABELS: Record<SortColumn, string> = {
   mode: 'Mode',
   match: 'CV match',
   foundOn: 'Found',
+  statusSince: 'Status since',
 };
 
 export const SORTABLE_COLUMNS = SORT_COLUMNS.map((column) => ({

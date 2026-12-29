@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { Pagination } from '@/components/Pagination/Pagination';
-import type { Status } from '@/core/constants/applicationStatuses';
-import { useApplications } from '@/core/hooks/useApplications';
-import type { Applications } from '@/core/schemas/applicationSchema';
+import type { Status } from '@/core/constants/statuses';
+import { useRoleStatuses } from '@/core/hooks/useRoleStatuses';
+import type { RoleStatuses } from '@/core/schemas/roleStatus';
 import { DroppedRolesTable } from './DroppedRolesTable';
 import { ListedRolesTable } from './ListedRolesTable';
 import { SearchSummary } from './SearchSummary';
@@ -15,6 +15,7 @@ import {
 } from '@/features/search/constants';
 import { SearchFilters } from './SearchFilters';
 import { useDroppedSearch } from '@/features/search/hooks/useDroppedSearch';
+import { useFollowedFocus } from '@/features/search/hooks/useFollowedFocus';
 import type { ListedRoleRow, RowFilters, Sort } from '@/features/search/types';
 import { filtersToParams } from '@/features/search/utils/filterParams';
 import { clampPage, pageCountOf } from '@/features/search/utils/paging';
@@ -25,14 +26,14 @@ const PAGES_LABEL = 'Pages of listed roles';
 
 interface SearchBoardProps {
   roles: readonly ListedRoleRow[];
-  initialApplications: Applications;
+  initialRoleStatuses: RoleStatuses;
   initialFilters: RowFilters;
   initialPage: number;
 }
 
 export const SearchBoard = ({
   roles,
-  initialApplications,
+  initialRoleStatuses,
   initialFilters,
   initialPage,
 }: SearchBoardProps) => {
@@ -40,8 +41,10 @@ export const SearchBoard = ({
   const [sort, setSort] = useState<Sort>(INITIAL_SORT);
   const [page, setPage] = useState(initialPage);
   const listRef = useRef<HTMLDivElement>(null);
-  const { applications, savingKeys, errors, changeStatus } = useApplications(initialApplications);
-  const visibleRoles = sortRoles(filterRoles(roles, filters, applications), sort);
+  const savingEditor = useRoleStatuses(initialRoleStatuses);
+  const { boardRef, followingEditor: editor } = useFollowedFocus(savingEditor);
+  const { roleStatuses, savingKeys, errors, changeStatus, changeNote } = editor;
+  const visibleRoles = sortRoles(filterRoles(roles, filters, roleStatuses), sort, roleStatuses);
   const pageCount = pageCountOf(visibleRoles.length);
   const currentPage = clampPage(page, visibleRoles.length);
   const pageRows = visibleRoles.slice(
@@ -81,21 +84,23 @@ export const SearchBoard = ({
   };
   const handleStatusChange = (key: string, status: Status | null): void =>
     void changeStatus(key, status);
+  const handleNoteSave = (key: string, note: string): Promise<boolean> => changeNote(key, note);
 
   return (
     <>
-      <section className="card search-board">
+      <section className="card search-board" ref={boardRef}>
         <SearchFilters filters={filters} rows={roles} onChange={handleFilterChange} />
         {searchErrorMessage !== '' && <ErrorNotice text={searchErrorMessage} />}
         <div className="search-board-list" ref={listRef} tabIndex={-1}>
           <ListedRolesTable
             rows={pageRows}
             sort={sort}
-            applications={applications}
+            roleStatuses={roleStatuses}
             savingKeys={savingKeys}
             errors={errors}
             onSort={handleSort}
             onStatusChange={handleStatusChange}
+            onNoteSave={handleNoteSave}
           />
         </div>
         <div className="search-board-footer">

@@ -1,0 +1,63 @@
+.note-cell {
+  display: block;
+  width: max-content;
+  max-width: 150px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.note-cell-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.note-cell[data-empty] .note-cell-text {
+  color: var(--ink-secondary);
+}
+
+.note-cell-dialog {
+  width: min(480px, calc(100vw - 2 * var(--space-5)));
+  margin: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-4);
+  background: var(--surface);
+  box-shadow: var(--shadow-overlay);
+  color: var(--ink);
+  font-size: var(--font-size-4);
+}
+
+.note-cell-dialog::backdrop {
+  background: var(--scrim);
+}
+
+.note-cell-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.note-cell-heading {
+  margin: 0;
+  font-size: var(--font-size-5);
+  font-weight: var(--font-weight-bold);
+}
+
+.note-cell-input {
+  height: auto;
+  padding: var(--space-3);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.note-cell-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

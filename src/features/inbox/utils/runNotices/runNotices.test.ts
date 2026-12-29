@@ -6,7 +6,7 @@ const TODAY = '2026-12-15';
 const inOrder = {
   latest: makeDay({ unread: [] }),
   dayProblems: [],
-  applicationsProblem: null,
+  roleStatusesProblem: null,
   today: TODAY,
 };
 
@@ -39,7 +39,7 @@ describe('runNotices', () => {
     const notices = runNotices({
       ...inOrder,
       dayProblems: [{ date: '2026-12-14', problem: 'not in the expected shape' }],
-      applicationsProblem: 'The statuses are not in the expected shape (status: Invalid input).',
+      roleStatusesProblem: 'The statuses are not in the expected shape (status: Invalid input).',
     });
 
     expect(notices).toEqual([

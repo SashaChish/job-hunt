@@ -1,8 +1,8 @@
-import { PIPELINE_STATUSES } from '@/core/constants/applicationStatuses';
+import { PIPELINE_STATUSES } from '@/core/constants/statuses';
 import { newestRoleFirst } from '@/core/domain/reportOrder';
 import { isWaitingTooLong } from '@/core/domain/followUp';
 import type { TrackedRole } from '@/core/domain/roles';
-import type { Applications } from '@/core/schemas/applicationSchema';
+import type { RoleStatuses } from '@/core/schemas/roleStatus';
 
 export interface InboxSummary {
   toReview: TrackedRole[];
@@ -12,28 +12,28 @@ export interface InboxSummary {
 
 interface InboxInput {
   roles: readonly TrackedRole[];
-  applications: Applications;
+  roleStatuses: RoleStatuses;
   now?: Date;
 }
 
-const statusOf = (applications: Applications, role: TrackedRole) =>
-  applications[role.key]?.status ?? null;
+const statusOf = (roleStatuses: RoleStatuses, role: TrackedRole) =>
+  roleStatuses[role.key]?.status ?? null;
 
 export const summarizeInbox = ({
   roles,
-  applications,
+  roleStatuses,
   now = new Date(),
 }: InboxInput): InboxSummary => {
   const isOpen = (role: TrackedRole): boolean => {
-    const status = statusOf(applications, role);
+    const status = statusOf(roleStatuses, role);
     return status !== null && PIPELINE_STATUSES.includes(status);
   };
   const isWaiting = (role: TrackedRole): boolean => {
-    const application = applications[role.key];
-    return application !== undefined && isWaitingTooLong(application, now);
+    const roleStatus = roleStatuses[role.key];
+    return roleStatus !== undefined && isWaitingTooLong(roleStatus, now);
   };
   const toReview = roles
-    .filter((role) => statusOf(applications, role) === null)
+    .filter((role) => statusOf(roleStatuses, role) === null)
     .toSorted(newestRoleFirst);
   return {
     toReview,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeApplication } from '@/test/dayFixture';
+import { makeRoleStatus } from '@/test/dayFixture';
 import { formatTimeInStatus, isWaitingTooLong, statusSince } from './index';
 
 const NOW = new Date('2026-12-15T12:00:00');
@@ -8,7 +8,7 @@ const DAYS_AGO = (days: number): string =>
 
 describe('statusSince', () => {
   it('falls back to the last change on entries written before statuses were dated', () => {
-    expect(statusSince(makeApplication({ since: '2026-12-01T09:00:00.000Z' }))).toBe(
+    expect(statusSince(makeRoleStatus({ since: '2026-12-01T09:00:00.000Z' }))).toBe(
       '2026-12-01T09:00:00.000Z',
     );
     expect(statusSince({ status: 'saved', note: '', updated: '2026-12-02T09:00:00.000Z' })).toBe(
@@ -19,26 +19,26 @@ describe('statusSince', () => {
 
 describe('isWaitingTooLong', () => {
   it('flags a role that has waited seven days or more in a waiting status', () => {
-    expect(isWaitingTooLong(makeApplication({ status: 'applied', since: DAYS_AGO(7) }), NOW)).toBe(
+    expect(isWaitingTooLong(makeRoleStatus({ status: 'applied', since: DAYS_AGO(7) }), NOW)).toBe(
       true,
     );
-    expect(isWaitingTooLong(makeApplication({ status: 'saved', since: DAYS_AGO(30) }), NOW)).toBe(
+    expect(isWaitingTooLong(makeRoleStatus({ status: 'saved', since: DAYS_AGO(30) }), NOW)).toBe(
       true,
     );
-    expect(isWaitingTooLong(makeApplication({ status: 'applied', since: DAYS_AGO(6) }), NOW)).toBe(
+    expect(isWaitingTooLong(makeRoleStatus({ status: 'applied', since: DAYS_AGO(6) }), NOW)).toBe(
       false,
     );
   });
 
   it('never flags an offer or a closed role', () => {
-    expect(isWaitingTooLong(makeApplication({ status: 'offer', since: DAYS_AGO(20) }), NOW)).toBe(
+    expect(isWaitingTooLong(makeRoleStatus({ status: 'offer', since: DAYS_AGO(20) }), NOW)).toBe(
+      false,
+    );
+    expect(isWaitingTooLong(makeRoleStatus({ status: 'rejected', since: DAYS_AGO(20) }), NOW)).toBe(
       false,
     );
     expect(
-      isWaitingTooLong(makeApplication({ status: 'rejected', since: DAYS_AGO(20) }), NOW),
-    ).toBe(false);
-    expect(
-      isWaitingTooLong(makeApplication({ status: 'not-interested', since: DAYS_AGO(20) }), NOW),
+      isWaitingTooLong(makeRoleStatus({ status: 'not-interested', since: DAYS_AGO(20) }), NOW),
     ).toBe(false);
   });
 });
@@ -52,12 +52,12 @@ describe('a note kept without a status', () => {
 });
 
 describe('formatTimeInStatus', () => {
-  it('names the status and how long it has been set', () => {
+  it('says how long the status has been set', () => {
     expect(
-      formatTimeInStatus(makeApplication({ status: 'applied', since: DAYS_AGO(10) }), NOW),
-    ).toBe('Applied 10 days ago');
-    expect(formatTimeInStatus(makeApplication({ status: 'reply', since: DAYS_AGO(1) }), NOW)).toBe(
-      'Reply yesterday',
+      formatTimeInStatus(makeRoleStatus({ status: 'applied', since: DAYS_AGO(10) }), NOW),
+    ).toBe('10 days ago');
+    expect(formatTimeInStatus(makeRoleStatus({ status: 'reply', since: DAYS_AGO(1) }), NOW)).toBe(
+      'yesterday',
     );
   });
 
@@ -66,7 +66,7 @@ describe('formatTimeInStatus', () => {
     const thisMorning = new Date('2026-12-15T09:00:00');
 
     expect(
-      formatTimeInStatus(makeApplication({ status: 'applied', since: lateLastNight }), thisMorning),
-    ).toBe('Applied yesterday');
+      formatTimeInStatus(makeRoleStatus({ status: 'applied', since: lateLastNight }), thisMorning),
+    ).toBe('yesterday');
   });
 });

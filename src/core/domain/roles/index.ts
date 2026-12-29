@@ -1,4 +1,4 @@
-import type { Applications } from '@/core/schemas/applicationSchema';
+import type { RoleStatuses } from '@/core/schemas/roleStatus';
 import type { DayHead, Match } from '@/core/schemas/daySchema';
 import { roleKey } from '@/core/domain/roleKey';
 
@@ -28,10 +28,10 @@ export const collectRoles = (days: readonly DayHead[]): TrackedRole[] => {
   return [...roles.values()];
 };
 
-export const listedApplications = (
+export const listedRoleStatuses = (
   roles: readonly TrackedRole[],
-  applications: Applications,
-): Applications =>
+  roleStatuses: RoleStatuses,
+): RoleStatuses =>
   Object.fromEntries(
-    roles.flatMap(({ key }) => (applications[key] ? [[key, applications[key]]] : [])),
+    roles.flatMap(({ key }) => (roleStatuses[key] ? [[key, roleStatuses[key]]] : [])),
   );

@@ -1,21 +1,21 @@
 import { MatchCards } from '@/components/MatchCard/MatchCards';
-import { useApplications } from '@/core/hooks/useApplications';
-import type { Applications } from '@/core/schemas/applicationSchema';
+import { useRoleStatuses } from '@/core/hooks/useRoleStatuses';
+import type { RoleStatuses } from '@/core/schemas/roleStatus';
 import { awaitingReview, reviewNote, type ReviewCard } from '@/features/inbox/utils/reviewProgress';
 
 interface ReviewSectionProps {
   cards: readonly ReviewCard[];
-  applications: Applications;
+  roleStatuses: RoleStatuses;
 }
 
-export const ReviewSection = ({ cards, applications }: ReviewSectionProps) => {
-  const editor = useApplications(applications);
+export const ReviewSection = ({ cards, roleStatuses }: ReviewSectionProps) => {
+  const editor = useRoleStatuses(roleStatuses);
   return (
     <section className="card">
       <h2>
-        To review<span className="count">{awaitingReview(cards, editor.applications).length}</span>
+        To review<span className="count">{awaitingReview(cards, editor.roleStatuses).length}</span>
       </h2>
-      <p className="section-note">{reviewNote(cards, editor.applications)}</p>
+      <p className="section-note">{reviewNote(cards, editor.roleStatuses)}</p>
       <MatchCards cards={cards} editor={editor} />
     </section>
   );

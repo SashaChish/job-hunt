@@ -41,6 +41,25 @@
   background: var(--surface);
 }
 
+.search-board-list .data th:nth-child(3),
+.search-board-list .data th:nth-child(4),
+.search-board-list .data th:nth-child(5),
+.search-board-list .data th:nth-child(6),
+.search-board-list .data th:nth-child(7) {
+  width: 1%;
+}
+
+.search-board-list .data th:nth-child(4) {
+  min-width: 104px;
+}
+
+.search-board-cut {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .search-board-footer {
   display: flex;
   flex-wrap: wrap;
@@ -54,4 +73,14 @@
   display: block;
   color: var(--critical);
   font-size: var(--font-size-2);
+}
+
+.search-board .state {
+  margin-top: 2px;
+  color: var(--ink-secondary);
+  font-size: var(--font-size-2);
+}
+
+.search-board .state svg {
+  color: var(--warning);
 }

@@ -1,4 +1,4 @@
-import type { Status } from './applicationStatuses';
+import type { Status } from './statuses';
 
 export const FOLLOW_UP_AFTER_DAYS = 7;
 

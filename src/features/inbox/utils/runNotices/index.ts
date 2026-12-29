@@ -3,9 +3,9 @@ import type { DayHead } from '@/core/schemas/daySchema';
 export const runNotices = (data: {
   latest: DayHead | undefined;
   dayProblems: readonly { date: string; problem: string }[];
-  applicationsProblem: string | null;
+  roleStatusesProblem: string | null;
 }): string[] => {
-  const { latest, dayProblems, applicationsProblem } = data;
+  const { latest, dayProblems, roleStatusesProblem } = data;
   const notices: string[] = [];
   if (!latest) {
     notices.push(
@@ -18,9 +18,9 @@ export const runNotices = (data: {
       );
   }
   for (const { date, problem } of dayProblems) notices.push(`The report of ${date} is ${problem}.`);
-  if (applicationsProblem !== null)
+  if (roleStatusesProblem !== null)
     notices.push(
-      `${applicationsProblem} Those roles are left out of every list until their statuses are in order again.`,
+      `${roleStatusesProblem} Those roles are left out of every list until their statuses are in order again.`,
     );
   return notices;
 };

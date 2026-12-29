@@ -1,20 +1,20 @@
 import { useRef, useState } from 'react';
-import type { Status } from '@/core/constants/applicationStatuses';
+import type { Status } from '@/core/constants/statuses';
 import { saveStatus } from '@/core/requests/saveStatus';
 import { statusSince } from '@/core/domain/followUp';
-import type { Application, Applications, StatusChange } from '@/core/schemas/applicationSchema';
+import type { RoleStatus, RoleStatuses, RoleStatusChange } from '@/core/schemas/roleStatus';
 
-const NOT_SAVED_MESSAGE = 'The status was not saved. Try again.';
+const NOT_SAVED_MESSAGE = 'The change was not saved. Try again.';
 
 interface PendingChange {
   key: string;
-  change: Omit<StatusChange, 'key'>;
-  previous: Application | undefined;
-  optimistic: Application | null;
+  change: Omit<RoleStatusChange, 'key'>;
+  previous: RoleStatus | undefined;
+  optimistic: RoleStatus | null;
 }
 
-export interface ApplicationsEditor {
-  applications: Applications;
+export interface RoleStatusesEditor {
+  roleStatuses: RoleStatuses;
   savingKeys: ReadonlySet<string>;
   errors: Readonly<Record<string, string>>;
   changeStatus: (key: string, status: Status | null) => Promise<boolean>;
@@ -25,27 +25,27 @@ const withoutKey = <T>(record: Readonly<Record<string, T>>, key: string): Record
   Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
 
 const withEntry = (
-  applications: Applications,
+  roleStatuses: RoleStatuses,
   key: string,
-  application: Application | null,
-): Applications =>
-  application === null ? withoutKey(applications, key) : { ...applications, [key]: application };
+  roleStatus: RoleStatus | null,
+): RoleStatuses =>
+  roleStatus === null ? withoutKey(roleStatuses, key) : { ...roleStatuses, [key]: roleStatus };
 
 const entryOf = (
   status: Status | null,
   note: string,
   since: string | undefined,
   updated: string,
-): Application | null => {
+): RoleStatus | null => {
   if (status === null && note === '') return null;
   return { status, note, ...(status === null || since === undefined ? {} : { since }), updated };
 };
 
 export const withStatus = (
-  previous: Application | undefined,
+  previous: RoleStatus | undefined,
   status: Status | null,
   now: string,
-): Application | null =>
+): RoleStatus | null =>
   entryOf(
     status,
     previous?.note ?? '',
@@ -54,26 +54,26 @@ export const withStatus = (
   );
 
 export const withNote = (
-  previous: Application | undefined,
+  previous: RoleStatus | undefined,
   note: string,
   now: string,
-): Application | null =>
+): RoleStatus | null =>
   entryOf(previous?.status ?? null, note, previous === undefined ? undefined : previous.since, now);
 
 export const takeBack = (
-  current: Applications,
+  current: RoleStatuses,
   key: string,
-  optimistic: Application | null,
-  previous: Application | undefined,
-): Applications =>
+  optimistic: RoleStatus | null,
+  previous: RoleStatus | undefined,
+): RoleStatuses =>
   (current[key] ?? null) === optimistic ? withEntry(current, key, previous ?? null) : current;
 
 /**
  * The changes of one role are sent one after another, so the server stores them in the order they
  * were made.
  */
-export const useApplications = (initial: Applications): ApplicationsEditor => {
-  const [applications, setApplications] = useState<Applications>(initial);
+export const useRoleStatuses = (initial: RoleStatuses): RoleStatusesEditor => {
+  const [roleStatuses, setRoleStatuses] = useState<RoleStatuses>(initial);
   const [savingKeys, setSavingKeys] = useState<ReadonlySet<string>>(new Set());
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const requestCounter = useRef(0);
@@ -95,7 +95,7 @@ export const useApplications = (initial: Applications): ApplicationsEditor => {
     const fail = (message: string): false => {
       if (isLatest()) {
         setErrors((current) => ({ ...current, [key]: message }));
-        setApplications((current) => takeBack(current, key, optimistic, previous));
+        setRoleStatuses((current) => takeBack(current, key, optimistic, previous));
       }
       return false;
     };
@@ -111,7 +111,7 @@ export const useApplications = (initial: Applications): ApplicationsEditor => {
       if (result.kind === 'refused') return fail(result.message);
       // An answer that cannot be read still means the change was stored, so the screen keeps what was sent.
       if (result.kind === 'saved' && isLatest())
-        setApplications((current) => withEntry(current, key, result.application));
+        setRoleStatuses((current) => withEntry(current, key, result.roleStatus));
       return true;
     } catch (error) {
       return fail(error instanceof Error ? error.message : NOT_SAVED_MESSAGE);
@@ -122,19 +122,19 @@ export const useApplications = (initial: Applications): ApplicationsEditor => {
   };
 
   const changeStatus = (key: string, status: Status | null): Promise<boolean> => {
-    const previous = applications[key];
+    const previous = roleStatuses[key];
     const optimistic = withStatus(previous, status, new Date().toISOString());
-    setApplications((current) => withEntry(current, key, optimistic));
+    setRoleStatuses((current) => withEntry(current, key, optimistic));
     return persist({ key, change: { status }, previous, optimistic });
   };
 
   const changeNote = (key: string, note: string): Promise<boolean> => {
-    const previous = applications[key];
+    const previous = roleStatuses[key];
     if (note === (previous?.note ?? '')) return Promise.resolve(true);
     const optimistic = withNote(previous, note, new Date().toISOString());
-    setApplications((current) => withEntry(current, key, optimistic));
+    setRoleStatuses((current) => withEntry(current, key, optimistic));
     return persist({ key, change: { note }, previous, optimistic });
   };
 
-  return { applications, savingKeys, errors, changeStatus, changeNote };
+  return { roleStatuses, savingKeys, errors, changeStatus, changeNote };
 };

@@ -5,7 +5,6 @@ import './side-nav.css';
 
 const NAV_ITEMS = [
   { id: 'inbox', label: 'Inbox', href: ROUTES.inbox },
-  { id: 'applications', label: 'Applications', href: ROUTES.applications },
   { id: 'history', label: 'History', href: ROUTES.history },
   { id: 'search', label: 'Search', href: ROUTES.search },
   { id: 'settings', label: 'Settings', href: ROUTES.settings },
@@ -42,14 +41,6 @@ const NavItemIcon = ({ id }: NavItemIconProps) => {
           <path d="M9 2.75v5.5M6.25 6.5 9 9.25 11.75 6.5" />
           <path d="M2.75 11v2.25a2 2 0 0 0 2 2h8.5a2 2 0 0 0 2-2V11" />
           <path d="M2.75 11h3.25l1.25 2h3.5l1.25-2h3.25" />
-        </svg>
-      );
-    case 'applications':
-      return (
-        <svg {...ICON_PROPS}>
-          <rect x="2.75" y="5.75" width="12.5" height="8.75" rx="2" />
-          <path d="M6.75 5.75V4.5a1.5 1.5 0 0 1 1.5-1.5h1.5a1.5 1.5 0 0 1 1.5 1.5v1.25" />
-          <path d="M2.75 9.25h12.5" />
         </svg>
       );
     case 'history':

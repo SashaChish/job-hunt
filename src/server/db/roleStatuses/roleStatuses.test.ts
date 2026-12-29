@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { roleKey } from '@/core/domain/roleKey';
 import { matchSchema, type Identity } from '@/core/schemas/daySchema';
-import type { Application } from '@/core/schemas/applicationSchema';
+import type { RoleStatus } from '@/core/schemas/roleStatus';
 import { makeMatch } from '@/test/dayFixture';
-import { readApplications, roleExists, setApplication } from './index';
+import { readRoleStatuses, roleExists, setRoleStatus } from './index';
 import { insertRun } from '@/test/storedRuns';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
 import { OWNER_ID } from '@/server/db/users';
@@ -12,15 +12,15 @@ const database = ownTestDatabase();
 
 const KEY = 'netguru|frontend react|senior';
 
-describe('applications', () => {
-  const readKey = async (): Promise<Application | undefined> =>
-    (await readApplications(database.pool, OWNER_ID)).applications[KEY];
+describe('role statuses', () => {
+  const readKey = async (): Promise<RoleStatus | undefined> =>
+    (await readRoleStatuses(database.pool, OWNER_ID)).roleStatuses[KEY];
 
   it('reads an empty set before any status was saved', async () => {
     await emptyTables(database.pool);
 
-    expect(await readApplications(database.pool, OWNER_ID)).toEqual({
-      applications: {},
+    expect(await readRoleStatuses(database.pool, OWNER_ID)).toEqual({
+      roleStatuses: {},
       unreadableKeys: [],
       problem: null,
     });
@@ -28,13 +28,13 @@ describe('applications', () => {
 
   it('saves a status and a note, and keeps other entries', async () => {
     await emptyTables(database.pool);
-    await setApplication(database.pool, OWNER_ID, {
+    await setRoleStatus(database.pool, OWNER_ID, {
       key: 'other|role|senior',
       status: 'saved',
       note: 'kept',
     });
 
-    const saved = await setApplication(database.pool, OWNER_ID, {
+    const saved = await setRoleStatus(database.pool, OWNER_ID, {
       key: KEY,
       status: 'applied',
       note: '  sent on Monday  ',
@@ -46,7 +46,7 @@ describe('applications', () => {
       since: expect.any(String),
       updated: expect.any(String),
     });
-    expect((await readApplications(database.pool, OWNER_ID)).applications).toEqual({
+    expect((await readRoleStatuses(database.pool, OWNER_ID)).roleStatuses).toEqual({
       'other|role|senior': expect.objectContaining({ note: 'kept' }),
       [KEY]: expect.objectContaining({ status: 'applied', note: 'sent on Monday' }),
     });
@@ -57,10 +57,10 @@ describe('applications', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
     try {
-      await setApplication(database.pool, OWNER_ID, { key: KEY, status: 'applied', note: '' });
+      await setRoleStatus(database.pool, OWNER_ID, { key: KEY, status: 'applied', note: '' });
       vi.setSystemTime(new Date('2026-12-13T10:00:00Z'));
 
-      await setApplication(database.pool, OWNER_ID, { key: KEY, note: 'call on Friday' });
+      await setRoleStatus(database.pool, OWNER_ID, { key: KEY, note: 'call on Friday' });
 
       expect(await readKey()).toEqual({
         status: 'applied',
@@ -78,10 +78,10 @@ describe('applications', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
     try {
-      await setApplication(database.pool, OWNER_ID, { key: KEY, status: 'applied', note: '' });
+      await setRoleStatus(database.pool, OWNER_ID, { key: KEY, status: 'applied', note: '' });
       vi.setSystemTime(new Date('2026-12-12T10:00:00Z'));
 
-      const second = await setApplication(database.pool, OWNER_ID, {
+      const second = await setRoleStatus(database.pool, OWNER_ID, {
         key: KEY,
         status: 'interview',
       });
@@ -100,7 +100,7 @@ describe('applications', () => {
   it('shows no date on an old entry, and dates it from its last change when its note changes', async () => {
     await emptyTables(database.pool);
     await database.pool.query(
-      'insert into applications (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, null, $5)',
+      'insert into role_statuses (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, null, $5)',
       [OWNER_ID, KEY, 'applied', '', '2026-12-10T10:00:00Z'],
     );
 
@@ -111,30 +111,30 @@ describe('applications', () => {
       updated: '2026-12-10T10:00:00.000Z',
     });
 
-    const dated = await setApplication(database.pool, OWNER_ID, { key: KEY, note: 'new note' });
+    const dated = await setRoleStatus(database.pool, OWNER_ID, { key: KEY, note: 'new note' });
 
     expect(dated).toMatchObject({ since: '2026-12-10T10:00:00.000Z', note: 'new note' });
   });
 
   it('removes the entry when the status is cleared and the note is empty', async () => {
     await emptyTables(database.pool);
-    await setApplication(database.pool, OWNER_ID, { key: KEY, status: 'applied', note: '' });
+    await setRoleStatus(database.pool, OWNER_ID, { key: KEY, status: 'applied', note: '' });
 
     expect(
-      await setApplication(database.pool, OWNER_ID, { key: KEY, status: null, note: '' }),
+      await setRoleStatus(database.pool, OWNER_ID, { key: KEY, status: null, note: '' }),
     ).toBeNull();
-    expect((await readApplications(database.pool, OWNER_ID)).applications).toEqual({});
+    expect((await readRoleStatuses(database.pool, OWNER_ID)).roleStatuses).toEqual({});
   });
 
   it('keeps the note of a role whose status is cleared, without a status or a date', async () => {
     await emptyTables(database.pool);
-    await setApplication(database.pool, OWNER_ID, {
+    await setRoleStatus(database.pool, OWNER_ID, {
       key: KEY,
       status: 'applied',
       note: 'call on Friday',
     });
 
-    const cleared = await setApplication(database.pool, OWNER_ID, { key: KEY, status: null });
+    const cleared = await setRoleStatus(database.pool, OWNER_ID, { key: KEY, status: null });
 
     expect(cleared).toEqual({ status: null, note: 'call on Friday', updated: expect.any(String) });
     expect(await readKey()).toMatchObject({
@@ -147,19 +147,19 @@ describe('applications', () => {
   it('keeps a note typed on a role without a status, and sets no status', async () => {
     await emptyTables(database.pool);
 
-    expect(await setApplication(database.pool, OWNER_ID, { key: KEY, note: 'ask Anna' })).toEqual({
+    expect(await setRoleStatus(database.pool, OWNER_ID, { key: KEY, note: 'ask Anna' })).toEqual({
       status: null,
       note: 'ask Anna',
       updated: expect.any(String),
     });
 
-    const withStatus = await setApplication(database.pool, OWNER_ID, { key: KEY, status: 'saved' });
+    const withStatus = await setRoleStatus(database.pool, OWNER_ID, { key: KEY, status: 'saved' });
     expect(withStatus).toMatchObject({
       status: 'saved',
       note: 'ask Anna',
       since: expect.any(String),
     });
-    expect(await setApplication(database.pool, OWNER_ID, { key: KEY, note: '' })).toMatchObject({
+    expect(await setRoleStatus(database.pool, OWNER_ID, { key: KEY, note: '' })).toMatchObject({
       status: 'saved',
       note: '',
     });
@@ -167,11 +167,11 @@ describe('applications', () => {
 
   it('lets two changes to one role that arrive together both land', async () => {
     await emptyTables(database.pool);
-    await setApplication(database.pool, OWNER_ID, { key: KEY, status: 'saved', note: '' });
+    await setRoleStatus(database.pool, OWNER_ID, { key: KEY, status: 'saved', note: '' });
 
     await Promise.all([
-      setApplication(database.pool, OWNER_ID, { key: KEY, status: 'applied' }),
-      setApplication(database.pool, OWNER_ID, { key: KEY, note: 'call on Friday' }),
+      setRoleStatus(database.pool, OWNER_ID, { key: KEY, status: 'applied' }),
+      setRoleStatus(database.pool, OWNER_ID, { key: KEY, note: 'call on Friday' }),
     ]);
 
     expect(await readKey()).toMatchObject({ status: 'applied', note: 'call on Friday' });
@@ -181,8 +181,8 @@ describe('applications', () => {
     await emptyTables(database.pool);
 
     await Promise.all([
-      setApplication(database.pool, OWNER_ID, { key: KEY, status: 'applied' }),
-      setApplication(database.pool, OWNER_ID, { key: KEY, note: 'call on Friday' }),
+      setRoleStatus(database.pool, OWNER_ID, { key: KEY, status: 'applied' }),
+      setRoleStatus(database.pool, OWNER_ID, { key: KEY, note: 'call on Friday' }),
     ]);
 
     expect(await readKey()).toMatchObject({ status: 'applied', note: 'call on Friday' });
@@ -192,28 +192,28 @@ describe('applications', () => {
     await emptyTables(database.pool);
     const other = '11111111-2222-3333-4444-555555555555';
     await database.pool.query('insert into users (id) values ($1)', [other]);
-    await setApplication(database.pool, other, { key: KEY, status: 'applied', note: '' });
+    await setRoleStatus(database.pool, other, { key: KEY, status: 'applied', note: '' });
 
-    expect((await readApplications(database.pool, OWNER_ID)).applications).toEqual({});
-    expect((await readApplications(database.pool, other)).applications[KEY]).toMatchObject({
+    expect((await readRoleStatuses(database.pool, OWNER_ID)).roleStatuses).toEqual({});
+    expect((await readRoleStatuses(database.pool, other)).roleStatuses[KEY]).toMatchObject({
       status: 'applied',
     });
   });
 
   it('leaves out a status that is not in the expected shape, names its key, and keeps the others', async () => {
     await emptyTables(database.pool);
-    await setApplication(database.pool, OWNER_ID, { key: 'other|role|senior', status: 'saved' });
+    await setRoleStatus(database.pool, OWNER_ID, { key: 'other|role|senior', status: 'saved' });
     await database.pool.query(
-      'insert into applications (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, null, $5)',
+      'insert into role_statuses (user_id, role_key, status, note, since, updated) values ($1, $2, $3, $4, null, $5)',
       [OWNER_ID, KEY, 'forgotten', '', '2026-12-10T10:00:00Z'],
     );
 
-    const { applications, unreadableKeys, problem } = await readApplications(
+    const { roleStatuses, unreadableKeys, problem } = await readRoleStatuses(
       database.pool,
       OWNER_ID,
     );
 
-    expect(Object.keys(applications)).toEqual(['other|role|senior']);
+    expect(Object.keys(roleStatuses)).toEqual(['other|role|senior']);
     expect(unreadableKeys).toEqual([KEY]);
     expect(problem).toContain('1 status is not in the expected shape');
   });

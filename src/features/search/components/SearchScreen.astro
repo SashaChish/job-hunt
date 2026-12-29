@@ -1,9 +1,9 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
-import { collectRoles, listedApplications } from '@/core/domain/roles';
+import { collectRoles, listedRoleStatuses } from '@/core/domain/roles';
 import { appDatabase } from '@/server/appDatabase';
-import { readApplications } from '@/server/db/applications';
+import { readRoleStatuses } from '@/server/db/roleStatuses';
 import { loadDayHeads } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 import { SearchBoard } from './SearchBoard';
@@ -14,9 +14,9 @@ import '@/features/search/styles/search-screen.css';
 
 const db = appDatabase();
 const userId = currentUserId();
-const [{ days }, { applications, problem }] = await Promise.all([
+const [{ days }, { roleStatuses, problem }] = await Promise.all([
   loadDayHeads(db, userId),
-  readApplications(db, userId),
+  readRoleStatuses(db, userId),
 ]);
 const roles = collectRoles(days);
 const rows = toListedRoleRows(roles);
@@ -28,8 +28,8 @@ const initialPage = pageFromParams(Astro.url.searchParams);
   <div class="page-head">
     <h1>Search</h1>
     <p>
-      Every listed role, with filters. Typing in the search also looks through the roles that were
-      filtered out and shows why.
+      Every listed role, with filters, the time in its status and its note. Typing in the search
+      also looks through the roles that were filtered out and shows why.
     </p>
   </div>
 
@@ -46,7 +46,7 @@ const initialPage = pageFromParams(Astro.url.searchParams);
         roles={rows}
         initialFilters={initialFilters}
         initialPage={initialPage}
-        initialApplications={listedApplications(roles, applications)}
+        initialRoleStatuses={listedRoleStatuses(roles, roleStatuses)}
       />
     ) : (
       <p class="section-note">No role has been listed yet.</p>

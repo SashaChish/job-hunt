@@ -16,7 +16,6 @@ export const PIPELINE_STATUSES: readonly Status[] = [
   'interview',
   'offer',
 ];
-export const CLOSED_STATUSES: readonly Status[] = ['rejected', 'not-interested'];
 
 const STATUS_LABELS: Record<Status, string> = {
   saved: 'Saved',

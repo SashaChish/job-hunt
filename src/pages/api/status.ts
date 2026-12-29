@@ -1,13 +1,13 @@
 import type { APIRoute } from 'astro';
 import { jsonResponse, readJsonBody } from '@/server/http';
 import { MAX_STATUS_REQUEST_LENGTH } from '@/core/constants/limits';
-import { statusChangeSchema } from '@/core/schemas/applicationSchema';
+import { roleStatusChangeSchema } from '@/core/schemas/roleStatus';
 import { appDatabase } from '@/server/appDatabase';
-import { roleExists, setApplication } from '@/server/db/applications';
+import { roleExists, setRoleStatus } from '@/server/db/roleStatuses';
 import { currentUserId } from '@/server/db/users';
 
 export const POST: APIRoute = async ({ request }) => {
-  const parsedChange = statusChangeSchema.safeParse(
+  const parsedChange = roleStatusChangeSchema.safeParse(
     await readJsonBody(request, MAX_STATUS_REQUEST_LENGTH),
   );
   if (!parsedChange.success)
@@ -19,7 +19,7 @@ export const POST: APIRoute = async ({ request }) => {
     return jsonResponse({ message: 'The role is not in the shortlist history.' }, 400);
 
   try {
-    return jsonResponse(await setApplication(db, userId, parsedChange.data));
+    return jsonResponse(await setRoleStatus(db, userId, parsedChange.data));
   } catch {
     return new Response(null, { status: 500 });
   }

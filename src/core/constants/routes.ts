@@ -4,7 +4,6 @@ export const MONTH_PARAMETER = 'month';
 
 export const ROUTES = {
   inbox: '/',
-  applications: '/applications',
   history: '/history',
   historyMonth: (month: string): string =>
     `/history?${new URLSearchParams({ [MONTH_PARAMETER]: month })}`,

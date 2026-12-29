@@ -8,7 +8,7 @@ The map of the dashboard: its folders, its data, its endpoints and its build. CL
 - `db/migrations/`: the schema, one SQL file per change, applied by dbmate. `compose.yml`: PostgreSQL in Podman. `.env`: the secrets and the address of the database; `.env.example` says what each line is. Neither `.env` nor the database is under version control.
 - `logs/run.log`: everything find_jobs.py prints, appended by the dashboard.
 - `src/core/`: shared code with no UI of its own that may run in the browser, in constants, domain, hooks, schemas, requests, state and utils. `requests/` holds the calls to the endpoints, `schemas/` the Zod schemas the types are derived from, and `state/` the zustand store.
-- `src/server/`: code only the server runs. `db/` holds every SQL statement, in days, applications and settings for the pages, and in runs, crawls and schedules for a crawl. `crawl/` starts find_jobs.py, schedules the daily crawl and guards the crawl token; everything there takes its dependencies as parameters, so the tests use a fake spawner. `appDatabase.ts` is the one pool of the process, and `http.ts` holds the JSON helpers of the endpoints.
+- `src/server/`: code only the server runs. `db/` holds every SQL statement, in days, roleStatuses and settings for the pages, and in runs, crawls and schedules for a crawl. `crawl/` starts find_jobs.py, schedules the daily crawl and guards the crawl token; everything there takes its dependencies as parameters, so the tests use a fake spawner. `appDatabase.ts` is the one pool of the process, and `http.ts` holds the JSON helpers of the endpoints.
 - `src/components/`: one folder per component: the general controls, the UI that more than one page uses, such as MatchCard and JobLinks, and SideNav, the navigation of every page.
 - `src/features/<page>/`: one folder per page, split by kind (.claude/rules/placement.md).
 - `src/layouts/`: BaseLayout.astro, the head and the page frame, which places the navigation and the snackbar on every page, and tooltip.ts, the one page script.
@@ -34,7 +34,7 @@ A screen is an .astro file that wraps itself in BaseLayout, reads what it needs 
 | `matches`, `rejections` | the roles a run listed and filtered out, each one JSON entry; a filtered-out role names the rule that dropped it. `matches.role_key` is a column PostgreSQL computes from the entry |
 | `postings` | the postings already judged, with the verdict, the reason and `judged_at`, the time it was last judged |
 | `reported_roles` | the roles reported before, and the day each was reported on |
-| `applications` | the status and the note of each role; a role whose status was cleared keeps its note with no status |
+| `role_statuses` | the status and the note of each role, one role status; a role whose status was cleared keeps its note with no status |
 
 Every table that belongs to a person is keyed by `user_id`; until accounts exist, `currentUserId()` in src/server/db/users/ gives the one person.
 
@@ -42,7 +42,7 @@ A day is not a table: it is folded from the runs of that day that ended well, by
 
 | Loader in src/server/db/days/ | Reads | Used by |
 |---|---|---|
-| `loadDayHeads(db, userId)` | every day without its filtered-out roles (`DayHead`), newest first | Inbox, Applications, Search, History |
+| `loadDayHeads(db, userId)` | every day without its filtered-out roles (`DayHead`), newest first | Inbox, Search, History |
 | `loadDay(db, userId, date)` | one date with everything | the Day page |
 | `adjacentDates(db, userId, date)` | the dates before and after with a run that ended well | the Day page |
 | `countRejectedByDayAndBoard(db, userId)` | how many roles each board filtered out on each day | History |
@@ -63,7 +63,7 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 
 | Method and path | Answers | Refuses |
 |---|---|---|
-| POST /api/status | the stored entry, or null when the role has neither a status nor a note | 400 for a role that is not in the history |
+| POST /api/status | the stored role status, or null when the role has neither a status nor a note | 400 for a role that is not in the history |
 | POST /api/settings | the stored values, and the role presets when the change names a role | 409 when the stored section is no longer the one the page last read; 400 for a role that cannot be stored |
 | POST /api/role-presets/remove | the stored role presets | 400 for a role that is not one of the owner's own |
 | POST /api/career-companies/state, /add | the stored company | 400 for a board that is not a career page, a malformed token, or a company the board does not hold |

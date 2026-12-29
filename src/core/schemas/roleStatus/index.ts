@@ -1,20 +1,20 @@
 import { z } from 'zod';
-import { STATUSES } from '@/core/constants/applicationStatuses';
+import { STATUSES } from '@/core/constants/statuses';
 import { MAX_NOTE_LENGTH, MAX_ROLE_KEY_LENGTH } from '@/core/constants/limits';
 
-export const applicationSchema = z.object({
+export const roleStatusSchema = z.object({
   status: z.enum(STATUSES).nullable(),
   note: z.string(),
   since: z.string().optional(),
   updated: z.string(),
 });
 
-export const applicationsSchema = z.record(z.string(), applicationSchema);
+export const roleStatusesSchema = z.record(z.string(), roleStatusSchema);
 
 /** Accepts every key roleKey() makes, the + and # of C++ and C# included. */
 const ROLE_KEY_PATTERN = /^[\p{L}\p{N} |\-_.+#]+$/u;
 
-export const statusChangeSchema = z
+export const roleStatusChangeSchema = z
   .object({
     key: z.string().min(1).max(MAX_ROLE_KEY_LENGTH).regex(ROLE_KEY_PATTERN),
     status: z.enum(STATUSES).nullable().optional(),
@@ -24,6 +24,6 @@ export const statusChangeSchema = z
     message: 'A change names a status, a note or both.',
   });
 
-export type Application = z.infer<typeof applicationSchema>;
-export type Applications = Record<string, Application>;
-export type StatusChange = z.infer<typeof statusChangeSchema>;
+export type RoleStatus = z.infer<typeof roleStatusSchema>;
+export type RoleStatuses = Record<string, RoleStatus>;
+export type RoleStatusChange = z.infer<typeof roleStatusChangeSchema>;

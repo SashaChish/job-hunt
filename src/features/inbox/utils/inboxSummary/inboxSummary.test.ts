@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collectRoles } from '@/core/domain/roles';
-import { makeApplication, makeDay, makeMatch } from '@/test/dayFixture';
+import { makeRoleStatus, makeDay, makeMatch } from '@/test/dayFixture';
 import { summarizeInbox } from './index';
 
 const NOW = new Date('2026-12-15T12:00:00');
@@ -21,7 +21,7 @@ describe('summarizeInbox', () => {
   it('lists the roles without a status, newest first', () => {
     const roles = collectRoles([latest, older]);
 
-    const summary = summarizeInbox({ roles, applications: {}, now: NOW });
+    const summary = summarizeInbox({ roles, roleStatuses: {}, now: NOW });
 
     expect(summary.toReview.map(({ match }) => match.title)).toEqual([
       'Latest unreviewed',
@@ -33,9 +33,9 @@ describe('summarizeInbox', () => {
 
   it('keeps roles of earlier days in the inbox until they get a status', () => {
     const roles = collectRoles([latest, older]);
-    const applications = { [roles[0]?.key ?? '']: makeApplication({ status: 'saved' }) };
+    const roleStatuses = { [roles[0]?.key ?? '']: makeRoleStatus({ status: 'saved' }) };
 
-    const summary = summarizeInbox({ roles, applications, now: NOW });
+    const summary = summarizeInbox({ roles, roleStatuses, now: NOW });
 
     expect(summary.toReview.map(({ match }) => match.title)).toEqual(['Older unreviewed']);
     expect(summary.inProgress).toBe(1);
@@ -43,19 +43,19 @@ describe('summarizeInbox', () => {
 
   it('counts the open roles that have waited too long, and not the closed ones', () => {
     const roles = collectRoles([latest, older]);
-    const applications = {
-      [roles[0]?.key ?? '']: makeApplication({ status: 'applied', since: daysAgo(10) }),
-      [roles[1]?.key ?? '']: makeApplication({ status: 'rejected', since: daysAgo(20) }),
+    const roleStatuses = {
+      [roles[0]?.key ?? '']: makeRoleStatus({ status: 'applied', since: daysAgo(10) }),
+      [roles[1]?.key ?? '']: makeRoleStatus({ status: 'rejected', since: daysAgo(20) }),
     };
 
-    const summary = summarizeInbox({ roles, applications, now: NOW });
+    const summary = summarizeInbox({ roles, roleStatuses, now: NOW });
 
     expect(summary.inProgress).toBe(1);
     expect(summary.waiting).toBe(1);
   });
 
   it('is empty before anything was listed', () => {
-    expect(summarizeInbox({ roles: [], applications: {}, now: NOW })).toEqual({
+    expect(summarizeInbox({ roles: [], roleStatuses: {}, now: NOW })).toEqual({
       toReview: [],
       inProgress: 0,
       waiting: 0,

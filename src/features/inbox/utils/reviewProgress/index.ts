@@ -1,5 +1,5 @@
 import type { MatchCardItem } from '@/components/MatchCard/MatchCards';
-import type { Applications } from '@/core/schemas/applicationSchema';
+import type { RoleStatuses } from '@/core/schemas/roleStatus';
 
 export interface ReviewCard extends MatchCardItem {
   readonly isFromLatestRun: boolean;
@@ -7,12 +7,12 @@ export interface ReviewCard extends MatchCardItem {
 
 export const awaitingReview = (
   cards: readonly ReviewCard[],
-  applications: Applications,
-): ReviewCard[] => cards.filter(({ roleKey }) => (applications[roleKey]?.status ?? null) === null);
+  roleStatuses: RoleStatuses,
+): ReviewCard[] => cards.filter(({ roleKey }) => (roleStatuses[roleKey]?.status ?? null) === null);
 
-export const reviewNote = (cards: readonly ReviewCard[], applications: Applications): string => {
+export const reviewNote = (cards: readonly ReviewCard[], roleStatuses: RoleStatuses): string => {
   if (cards.length === 0) return 'Nothing to review. New matches of the next run will appear here.';
-  const awaiting = awaitingReview(cards, applications);
+  const awaiting = awaitingReview(cards, roleStatuses);
   if (awaiting.length === 0)
     return 'Every role here has a status now. They leave the Inbox when the page is opened again.';
   const fromLatestRun = awaiting.filter(({ isFromLatestRun }) => isFromLatestRun).length;

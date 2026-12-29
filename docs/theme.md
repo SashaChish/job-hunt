@@ -48,7 +48,7 @@ tokens.css declares every role with its value in light mode and, where it differ
 | `--series-1`, `--series-2` | the first and the second series of a chart |
 | `--seq-fill-1` to `--seq-fill-4` | the fill of a day of the History calendar: the surface with a share of `--accent` that rises with the number of matches |
 | `--ink-on-light-fill`, `--ink-on-dark-fill` | ink on a light fill; ink on a dark fill |
-| `--scrim`, `--shadow-overlay` | the backdrop behind the side panel on a phone, and its shadow, Radix shadow 6 |
+| `--scrim`, `--shadow-overlay` | the backdrop behind the side panel on a phone and behind a dialog, and their shadow, Radix shadow 6 |
 | `--shadow-floating` | the shadow of the snackbar and a popover, Radix shadow 5 |
 | `--font`, `--side-nav-width`, `--side-nav-rail-width`, `--frame-duration`, `--frame-easing` | the font, the width of the side panel open and closed, and the transition of the page frame |
 

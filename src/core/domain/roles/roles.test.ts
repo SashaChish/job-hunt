@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { makeApplication, makeDay, makeMatch } from '@/test/dayFixture';
-import { collectRoles, listedApplications } from './index';
+import { makeRoleStatus, makeDay, makeMatch } from '@/test/dayFixture';
+import { collectRoles, listedRoleStatuses } from './index';
 
 describe('collectRoles', () => {
   it('lists each role once, on the earliest day it was reported', () => {
@@ -55,15 +55,15 @@ describe('collectRoles', () => {
   });
 });
 
-describe('listedApplications', () => {
+describe('listedRoleStatuses', () => {
   it('keeps only the statuses of roles that are still listed', () => {
     const roles = collectRoles([makeDay()]);
-    const applications = {
-      'netguru|frontend react|senior': makeApplication(),
-      'gone|role|senior': makeApplication(),
+    const roleStatuses = {
+      'netguru|frontend react|senior': makeRoleStatus(),
+      'gone|role|senior': makeRoleStatus(),
     };
 
-    expect(Object.keys(listedApplications(roles, applications))).toEqual([
+    expect(Object.keys(listedRoleStatuses(roles, roleStatuses))).toEqual([
       'netguru|frontend react|senior',
     ]);
   });

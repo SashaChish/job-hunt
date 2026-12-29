@@ -1,4 +1,4 @@
-import type { Status } from '@/core/constants/applicationStatuses';
+import type { Status } from '@/core/constants/statuses';
 import type { SortDirection } from '@/core/constants/sort';
 import type { WorkModeKind } from '@/core/utils/formatRole';
 import type { ALL, NO_STATUS, SORT_COLUMNS } from '@/features/search/constants';

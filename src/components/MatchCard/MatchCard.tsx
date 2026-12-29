@@ -1,5 +1,5 @@
-import type { Status } from '@/core/constants/applicationStatuses';
-import type { Application } from '@/core/schemas/applicationSchema';
+import type { Status } from '@/core/constants/statuses';
+import type { RoleStatus } from '@/core/schemas/roleStatus';
 import type { Match } from '@/core/schemas/daySchema';
 import { formatLongDate } from '@/core/utils/formatDate';
 import { formatCvMatch, formatSalary, formatWorkMode } from '@/core/utils/formatRole';
@@ -9,7 +9,7 @@ import './match-card.css';
 
 interface MatchCardProps {
   match: Match;
-  application: Application | undefined;
+  roleStatus: RoleStatus | undefined;
   isSaving: boolean;
   errorMessage: string;
   onStatusChange: (status: Status | null) => void;
@@ -18,7 +18,7 @@ interface MatchCardProps {
 
 export const MatchCard = ({
   match,
-  application,
+  roleStatus,
   isSaving,
   errorMessage,
   onStatusChange,
@@ -47,7 +47,7 @@ export const MatchCard = ({
         <JobLinkList links={links} />
         <StatusControl
           roleTitle={title}
-          application={application}
+          roleStatus={roleStatus}
           isSaving={isSaving}
           errorMessage={errorMessage}
           onStatusChange={onStatusChange}

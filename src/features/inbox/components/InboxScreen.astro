@@ -2,7 +2,7 @@
 import { ROUTES } from '@/core/constants/routes';
 import { collectRoles } from '@/core/domain/roles';
 import { appDatabase } from '@/server/appDatabase';
-import { readApplications } from '@/server/db/applications';
+import { readRoleStatuses } from '@/server/db/roleStatuses';
 import { loadDayHeads } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 import { formatDayDate } from '@/core/utils/formatDate';
@@ -15,15 +15,15 @@ import { summarizeInbox } from '@/features/inbox/utils/inboxSummary';
 
 const db = appDatabase();
 const userId = currentUserId();
-const [{ days, dayProblems }, { applications, unreadableKeys, problem: applicationsProblem }] =
-  await Promise.all([loadDayHeads(db, userId), readApplications(db, userId)]);
+const [{ days, dayProblems }, { roleStatuses, unreadableKeys, problem: roleStatusesProblem }] =
+  await Promise.all([loadDayHeads(db, userId), readRoleStatuses(db, userId)]);
 const roles = collectRoles(days).filter(({ key }) => !unreadableKeys.includes(key));
 const latest = days[0];
-const summary = summarizeInbox({ roles, applications });
+const summary = summarizeInbox({ roles, roleStatuses });
 const notices = runNotices({
   latest,
   dayProblems,
-  applicationsProblem,
+  roleStatusesProblem,
 });
 
 const cards = summary.toReview.map(({ key, match, foundOn }) => ({
@@ -31,10 +31,10 @@ const cards = summary.toReview.map(({ key, match, foundOn }) => ({
   match,
   isFromLatestRun: foundOn === latest?.date,
 }));
-const reviewedApplications = Object.fromEntries(
+const reviewedRoleStatuses = Object.fromEntries(
   cards.flatMap(({ roleKey }) => {
-    const application = applications[roleKey];
-    return application === undefined ? [] : [[roleKey, application]];
+    const roleStatus = roleStatuses[roleKey];
+    return roleStatus === undefined ? [] : [[roleKey, roleStatus]];
   }),
 );
 ---
@@ -58,7 +58,7 @@ const reviewedApplications = Object.fromEntries(
 
   <RunNotices notices={notices} />
 
-  <ReviewSection client:load cards={cards} applications={reviewedApplications} />
+  <ReviewSection client:load cards={cards} roleStatuses={reviewedRoleStatuses} />
 
   <ProgressSummary
     hasRoles={roles.length > 0}

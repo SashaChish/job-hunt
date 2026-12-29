@@ -1,5 +1,5 @@
 import { SelectField } from '@/components/SelectField/SelectField';
-import { getStatusLabel, STATUSES } from '@/core/constants/applicationStatuses';
+import { getStatusLabel, STATUSES } from '@/core/constants/statuses';
 import { WORK_MODE_KINDS, type WorkModeKind } from '@/core/utils/formatRole';
 import { ALL, NO_STATUS } from '@/features/search/constants';
 import type { ListedRoleRow, RowFilters } from '@/features/search/types';

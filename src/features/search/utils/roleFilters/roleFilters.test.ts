@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { collectRoles } from '@/core/domain/roles';
-import { makeDay, makeMatch } from '@/test/dayFixture';
+import type { RoleStatuses } from '@/core/schemas/roleStatus';
+import { makeRoleStatus, makeDay, makeMatch } from '@/test/dayFixture';
 import { ALL, INITIAL_FILTERS, INITIAL_SORT } from '@/features/search/constants';
 import type { Sort } from '@/features/search/types';
 import { filterRoles, matchesStatusFilter, nextSort, sortRoles } from './index';
@@ -35,12 +36,12 @@ describe('sortRoles', () => {
     const ascending: Sort = { column: 'salary', direction: 'ascending' };
     const descending: Sort = { column: 'salary', direction: 'descending' };
 
-    expect(sortRoles(roles, ascending).map(({ title }) => title)).toEqual([
+    expect(sortRoles(roles, ascending, {}).map(({ title }) => title)).toEqual([
       'Low salary',
       'High salary',
       'No salary',
     ]);
-    expect(sortRoles(roles, descending).map(({ title }) => title)).toEqual([
+    expect(sortRoles(roles, descending, {}).map(({ title }) => title)).toEqual([
       'High salary',
       'Low salary',
       'No salary',
@@ -51,15 +52,47 @@ describe('sortRoles', () => {
     const ascending: Sort = { column: 'title', direction: 'ascending' };
     const descending: Sort = { column: 'title', direction: 'descending' };
 
-    expect(sortRoles(roles, ascending).map(({ title }) => title)).toEqual([
+    expect(sortRoles(roles, ascending, {}).map(({ title }) => title)).toEqual([
       'High salary',
       'Low salary',
       'No salary',
     ]);
-    expect(sortRoles(roles, descending).map(({ title }) => title)).toEqual([
+    expect(sortRoles(roles, descending, {}).map(({ title }) => title)).toEqual([
       'No salary',
       'Low salary',
       'High salary',
+    ]);
+  });
+
+  it('sorts by time in status with the longest waiting first, and a role without a status last', () => {
+    const keyOf = (title: string): string => roles.find((role) => role.title === title)?.key ?? '';
+    const roleStatuses: RoleStatuses = {
+      [keyOf('Low salary')]: makeRoleStatus({
+        status: 'applied',
+        since: '2026-12-01T10:00:00.000Z',
+      }),
+      [keyOf('High salary')]: makeRoleStatus({
+        status: 'saved',
+        since: '2026-12-10T10:00:00.000Z',
+      }),
+      [keyOf('No salary')]: {
+        status: null,
+        note: 'call on Friday',
+        updated: '2026-12-01T10:00:00.000Z',
+      },
+    };
+    const ascending: Sort = { column: 'statusSince', direction: 'ascending' };
+    const descending: Sort = { column: 'statusSince', direction: 'descending' };
+
+    expect(sortRoles(roles, ascending, roleStatuses).map(({ title }) => title)).toEqual([
+      'Low salary',
+      'High salary',
+      'No salary',
+    ]);
+    expect(sortRoles(roles, descending, roleStatuses).map(({ title }) => title)).toEqual([
+      'High salary',
+      'Low salary',
+      'No salary',
     ]);
   });
 });
