@@ -10,7 +10,7 @@
   }
 
   .page {
-    gap: 12px;
+    gap: var(--space-3);
     max-width: none;
     margin: 0;
     padding: 0;
@@ -29,7 +29,7 @@
   }
 
   .card {
-    padding: 12px 0 0;
+    padding: var(--space-3) 0 0;
     border: 0;
     border-top: 1px solid var(--border);
     border-radius: 0;
@@ -37,7 +37,6 @@
   }
 
   body .page .match-card {
-    border-left-width: 2px;
     break-inside: avoid;
   }
 

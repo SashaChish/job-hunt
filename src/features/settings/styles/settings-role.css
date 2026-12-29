@@ -1,13 +1,13 @@
 .role-picker {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
 .role-picker-row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px 14px;
+  gap: var(--space-2) var(--space-4);
 }
 
 .role-picker-add {
@@ -19,12 +19,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
 }
 
 .role-details-confirm {
   flex-basis: 100%;
   margin: 0;
   color: var(--ink-secondary);
-  font-size: 13px;
+  font-size: var(--font-size-3);
 }

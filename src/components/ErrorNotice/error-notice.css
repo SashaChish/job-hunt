@@ -1,5 +1,5 @@
 .error-notice {
-  border-left-color: var(--critical);
+  background: var(--notice-danger-fill);
 }
 
 .error-notice svg {

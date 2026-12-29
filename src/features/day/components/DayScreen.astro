@@ -8,6 +8,7 @@ import { currentUserId } from '@/server/db/users';
 import { formatDayDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
+import { WarningIcon } from '@/components/WarningIcon/WarningIcon';
 import BoardsTable from './BoardsTable.astro';
 import DayMatches from './DayMatches.astro';
 import FilteredOutGroups from './FilteredOutGroups.astro';
@@ -67,7 +68,10 @@ const summary =
 
   {problem !== null && (
     <ul class="notice-list">
-      <li class="notice">The report of this day is {problem}.</li>
+      <li class="notice">
+        <WarningIcon />
+        <span>The report of this day is {problem}.</span>
+      </li>
     </ul>
   )}
 
@@ -80,7 +84,10 @@ const summary =
       {day.warnings.length > 0 && (
         <ul class="notice-list">
           {day.warnings.map((warning) => (
-            <li class="notice">{warning}</li>
+            <li class="notice">
+              <WarningIcon />
+              <span>{warning}</span>
+            </li>
           ))}
         </ul>
       )}

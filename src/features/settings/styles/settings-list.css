@@ -1,28 +1,28 @@
 .settings-list-groups {
   display: grid;
-  gap: 18px;
+  gap: var(--space-4);
 }
 
 .settings-list-group {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .settings-list-heading {
   margin: 0;
-  padding: 0 10px;
+  padding: 0 var(--space-3);
   color: var(--ink-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-2);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .settings-list-group-note {
-  margin: 0 0 4px;
-  padding: 0 10px;
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-3);
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-2);
   line-height: 1.4;
 }
 
@@ -36,11 +36,11 @@
 
 .settings-list > li {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
   align-items: flex-start;
   min-width: 0;
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-3);
   color: var(--ink);
 }
 
@@ -70,7 +70,7 @@
   gap: 1px;
   min-width: 0;
   color: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-4);
   text-decoration: none;
 }
 
@@ -81,12 +81,12 @@
 }
 
 .settings-list > li:has(> .settings-list-link[aria-current]) .settings-list-title {
-  font-weight: 600;
+  font-weight: var(--font-weight-medium);
 }
 
 .settings-list-note {
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-2);
   line-height: 1.4;
   overflow-wrap: break-word;
 }

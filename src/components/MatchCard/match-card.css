@@ -1,12 +1,11 @@
 .match-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(200px, 260px);
-  gap: 8px 20px;
-  margin-bottom: 10px;
-  padding: 12px 16px;
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--ink);
-  border-radius: 8px;
+  border-radius: var(--radius-3);
   background: var(--surface);
 }
 
@@ -18,12 +17,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 10px;
+  gap: 2px var(--space-3);
 }
 
 .match-card-title {
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--font-size-5);
+  font-weight: var(--font-weight-bold);
 }
 
 .match-card-company,
@@ -34,10 +33,10 @@
 .match-card-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 14px;
-  margin: 4px 0 0;
+  gap: 2px var(--space-4);
+  margin: var(--space-1) 0 0;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--font-size-3);
   list-style: none;
 }
 

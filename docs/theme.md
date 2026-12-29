@@ -1,6 +1,6 @@
 # Theme
 
-The dashboard takes every colour from one theme, `src/styles/tokens.css`: a palette of twelve tones of one warm hue, and the roles that a component styles with. The base of the pages stays grey, and the palette goes on small things: links, focus rings and chart bars, and as a tint on the cells of the History calendar. The palette was sampled from a brown brand palette on Pinterest: https://www.pinterest.com/pin/1121044532276257931/.
+The dashboard takes every colour from one theme, `src/styles/tokens.css`: a palette of twelve tones of one warm hue, and the roles that a component styles with. The base of the pages stays grey, and the palette goes on small things: links, focus rings and chart bars, and as a tint on the cells of the History calendar. The palette was sampled from a brown brand palette on Pinterest: https://www.pinterest.com/pin/1121044532276257931/. The interface follows Radix Themes with a brown accent: https://www.radix-ui.com/themes/playground.
 
 ## The palette
 
@@ -36,23 +36,26 @@ tokens.css declares every role with its value in light mode and, where it differ
 | Role | Used for |
 |---|---|
 | `--page`, `--surface` | the background of the window; cards, panels and controls |
-| `--ink`, `--ink-secondary` | text; secondary text, such as labels, counts and table heads |
-| `--grid`, `--axis` | chart gridlines and the lines between table rows; the baseline of a chart and the border of a control |
-| `--border`, `--hover-wash` | the edge of a card, a pill or a panel; the background of a hovered row, link or button |
-| `--link`, `--accent` | link text; the focus ring, a checked checkbox and the pill being edited |
+| `--ink`, `--ink-secondary` | text; secondary text, such as labels and counts |
+| `--grid`, `--axis` | chart gridlines and the lines between table rows; the baseline of a chart and a table head |
+| `--border`, `--hover-wash` | the edge of a card or a panel; the background of a hovered row, link or button |
+| `--control-edge` | the edge of a field, a select, a chip, a pill and a switch |
+| `--link`, `--accent` | link text; the focus ring, a checked checkbox, a switch that is on, a pressed chip and the pill being edited |
+| `--soft-fill`, `--soft-fill-hover`, `--soft-ink` | the accent tint behind the main button and a pressed chip, and on hover; its text |
 | `--critical`, `--warning` | a failure, such as an error message, a failed run or a follow-up due; a state that waits, such as a run going on or interrupted |
-| `--notice-info` to `--notice-danger`, and their `-fill` | the colour of each kind of Snackbar: the disc of its sign, its title, its action and its bar; what it lies on, the surface with `--notice-tint` of its colour |
+| `--notice-info` to `--notice-danger`, and their `-fill` | the colour of each kind of Snackbar: the disc of its sign, its title, its action and its bar; what it and a callout lie on, the surface with `--notice-tint` of its colour |
 | `--notice-tint`, `--notice-ink` | how much of its colour the fill of a Snackbar holds; the sign inside its coloured disc |
 | `--series-1`, `--series-2` | the first and the second series of a chart |
 | `--seq-fill-1` to `--seq-fill-4` | the fill of a day of the History calendar: the surface with a share of `--accent` that rises with the number of matches |
 | `--ink-on-light-fill`, `--ink-on-dark-fill` | ink on a light fill; ink on a dark fill |
-| `--scrim`, `--shadow-overlay` | the backdrop behind the side panel on a phone, and the shadow of that panel |
-| `--shadow-floating` | the shadow of the snackbar |
+| `--scrim`, `--shadow-overlay` | the backdrop behind the side panel on a phone, and its shadow, Radix shadow 6 |
+| `--shadow-floating` | the shadow of the snackbar and a popover, Radix shadow 5 |
 | `--font`, `--side-nav-width`, `--side-nav-rail-width`, `--frame-duration`, `--frame-easing` | the font, the width of the side panel open and closed, and the transition of the page frame |
 
 ## Contrast floors
 
 - Text in a palette tone needs a contrast of 4.5:1 against what it sits on. A mark, such as a bar or a focus ring, needs 3:1, and so does the edge of a control. The last two columns of the palette table tell whether a tone meets the floor on a surface.
+- `--control-edge` clears 3:1 on the surface and the page in both modes; `--soft-ink` on `--soft-fill` clears 7:1.
 - `transparent`, `none` and `currentColor` are allowed in a component, because they take their colour from what is around them.
 
 ## Extending the theme

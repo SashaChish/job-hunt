@@ -21,7 +21,7 @@ const TABS = [
     {TABS.map(({ id, label, href }) => (
       <li>
         <a href={href} aria-current={id === tab ? 'page' : undefined}>
-          {label}
+          <span class="settings-tabs-label">{label}</span>
         </a>
       </li>
     ))}

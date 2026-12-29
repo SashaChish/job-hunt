@@ -20,9 +20,13 @@
   --grid: #e7e7e7;
   --axis: #c2c2c2;
   --border: rgba(11, 11, 11, 0.1);
+  --control-edge: #8f8f8f;
   --hover-wash: rgba(11, 11, 11, 0.05);
   --link: var(--brown-600);
   --accent: var(--brown-450);
+  --soft-fill: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --soft-fill-hover: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  --soft-ink: var(--brown-700);
   --critical: #dc3c3d;
   --warning: #f18a59;
   --notice-info: #1b64be;
@@ -52,9 +56,36 @@
   --seq-fill-3: color-mix(in srgb, var(--accent) 29%, var(--surface));
   --seq-fill-4: color-mix(in srgb, var(--accent) 37%, var(--surface));
   --scrim: rgba(0, 0, 0, 0.5);
-  --shadow-overlay: 0 0 24px rgba(0, 0, 0, 0.35);
-  --shadow-floating: 0 6px 24px rgba(0, 0, 0, 0.25);
+  --shadow-overlay:
+    0 0 0 1px rgba(0, 0, 0, 0.06), 0 12px 60px rgba(0, 0, 0, 0.15), 0 16px 64px rgba(0, 0, 0, 0.05),
+    0 16px 36px -20px rgba(0, 0, 0, 0.25);
+  --shadow-floating:
+    0 0 0 1px rgba(0, 0, 0, 0.06), 0 12px 60px rgba(0, 0, 0, 0.15),
+    0 12px 32px -16px rgba(0, 0, 0, 0.12);
   --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-size-1: 11px;
+  --font-size-2: 12px;
+  --font-size-3: 13px;
+  --font-size-4: 14px;
+  --font-size-5: 15px;
+  --font-size-6: 24px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 48px;
+  --space-9: 64px;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --radius-1: 4.5px;
+  --radius-2: 6px;
+  --radius-3: 9px;
+  --radius-4: 12px;
+  --radius-full: 9999px;
+  --disabled-opacity: 0.55;
   --side-nav-width: 248px;
   --side-nav-rail-width: 44px;
   --frame-duration: 220ms;
@@ -78,8 +109,12 @@
     --grid: #303030;
     --axis: #474747;
     --border: rgba(255, 255, 255, 0.1);
+    --control-edge: #6b6b6b;
     --hover-wash: rgba(255, 255, 255, 0.07);
     --link: var(--brown-300);
+    --soft-fill: color-mix(in srgb, var(--accent) 20%, var(--surface));
+    --soft-fill-hover: color-mix(in srgb, var(--accent) 26%, var(--surface));
+    --soft-ink: var(--brown-200);
     --series-2: #338ced;
     --ink-on-light-fill: #0b0b0b;
     --seq-fill-1: color-mix(in srgb, var(--accent) 20%, var(--surface));
@@ -92,5 +127,11 @@
     --notice-danger: #f58a8b;
     --notice-tint: 16%;
     --notice-ink: var(--ink-on-light-fill);
+    --shadow-overlay:
+      0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 60px rgba(0, 0, 0, 0.3),
+      0 16px 64px rgba(0, 0, 0, 0.3), 0 16px 36px -20px rgba(0, 0, 0, 0.6);
+    --shadow-floating:
+      0 0 0 1px rgba(255, 255, 255, 0.1), 0 12px 60px rgba(0, 0, 0, 0.3),
+      0 12px 32px -16px rgba(0, 0, 0, 0.5);
   }
 }

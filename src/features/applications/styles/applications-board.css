@@ -1,12 +1,12 @@
 .applications-board {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .status-summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -14,19 +14,19 @@
 
 .applications-closed-group summary {
   color: var(--ink-secondary);
-  font-size: 15px;
-  font-weight: 650;
+  font-size: var(--font-size-5);
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 
 .applications-closed-group[open] summary {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .applications-board .state {
   margin-top: 2px;
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-2);
 }
 
 .applications-board .state svg {
@@ -40,5 +40,5 @@
 .applications-row-message {
   display: block;
   color: var(--critical);
-  font-size: 12px;
+  font-size: var(--font-size-2);
 }

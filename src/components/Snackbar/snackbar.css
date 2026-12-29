@@ -15,15 +15,15 @@
   position: relative;
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 28px;
-  gap: 2px 12px;
+  gap: 2px var(--space-3);
   width: min(360px, calc(100vw - 32px));
-  padding: 16px 8px 20px 16px;
+  padding: var(--space-4) var(--space-2) var(--space-5) var(--space-4);
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--radius-4);
   background: var(--notice-fill);
   box-shadow: var(--shadow-floating);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--font-size-4);
   pointer-events: auto;
   animation: snackbar-in var(--frame-duration) var(--frame-easing);
 }
@@ -56,8 +56,8 @@
 .snackbar-title {
   margin: 0;
   color: var(--notice);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--font-size-5);
+  font-weight: var(--font-weight-bold);
   line-height: 28px;
 }
 
@@ -72,9 +72,9 @@
 }
 
 .snackbar-action {
-  margin-top: 10px;
+  margin-top: var(--space-3);
   color: var(--notice);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .snackbar-action a,
@@ -96,7 +96,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-2);
   background: none;
   color: var(--ink);
   cursor: pointer;
@@ -112,7 +112,7 @@
   left: 0;
   width: 100%;
   height: 4px;
-  border-radius: 0 4px 4px 0;
+  border-radius: 0 var(--radius-1) var(--radius-1) 0;
   background: var(--notice);
   transform-origin: left;
   animation: snackbar-countdown linear forwards;

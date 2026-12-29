@@ -48,20 +48,6 @@ const years = yearsBetween(firstMonth, currentMonth);
     aria-haspopup="dialog"
   >
     {formatMonth(month)}
-    <svg
-      class="month-picker-caret"
-      width="12"
-      height="12"
-      viewBox="0 0 12 12"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2.75 4.5 6 7.75 9.25 4.5" />
-    </svg>
   </button>
 </h2>
 
@@ -219,13 +205,7 @@ const years = yearsBetween(firstMonth, currentMonth);
   .month-picker-trigger {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-weight: 650;
-    cursor: pointer;
-  }
-
-  .month-picker-caret {
-    color: var(--ink-secondary);
+    font-weight: var(--font-weight-bold);
   }
 
   /* The browser centres a popover and draws its own frame; the script sets left to the middle of the button, and the margin pulls the panel back by half. */
@@ -236,9 +216,9 @@ const years = yearsBetween(firstMonth, currentMonth);
     inset: auto;
     width: var(--panel-width);
     margin: 0 0 0 calc(var(--panel-width) / -2);
-    padding: 12px;
+    padding: var(--space-3);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius-4);
     background: var(--surface);
     box-shadow: var(--shadow-floating);
     color: var(--ink);
@@ -248,18 +228,18 @@ const years = yearsBetween(firstMonth, currentMonth);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
 
   .month-picker-year {
-    font-size: 13px;
-    font-weight: 650;
+    font-size: var(--font-size-3);
+    font-weight: var(--font-weight-bold);
   }
 
   .month-picker-months {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
+    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -268,11 +248,11 @@ const years = yearsBetween(firstMonth, currentMonth);
   .month-picker-month {
     display: grid;
     place-items: center;
-    min-height: 32px;
-    padding: 0 4px;
-    border-radius: 6px;
+    min-height: var(--space-6);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-2);
     color: var(--ink);
-    font-size: 12px;
+    font-size: var(--font-size-2);
     text-decoration: none;
   }
 
@@ -283,11 +263,11 @@ const years = yearsBetween(firstMonth, currentMonth);
   .month-picker-month[aria-current] {
     background: var(--ink);
     color: var(--surface);
-    font-weight: 600;
+    font-weight: var(--font-weight-medium);
   }
 
   .month-picker-month[aria-disabled='true'] {
     color: var(--ink-secondary);
-    opacity: 0.55;
+    opacity: var(--disabled-opacity);
   }
 </style>

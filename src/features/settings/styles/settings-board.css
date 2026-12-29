@@ -1,38 +1,38 @@
 .settings-board {
   display: grid;
-  gap: 12px;
+  gap: var(--space-3);
   align-content: start;
   min-width: 0;
 }
 
 .settings-hint {
-  margin-top: -8px;
+  margin-top: calc(-1 * var(--space-2));
 }
 
 .settings-run {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: var(--space-2) var(--space-4);
 }
 
 .settings-form,
 .settings-fields {
   display: grid;
-  gap: 14px;
+  gap: var(--space-4);
 }
 
 .settings-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--space-2) var(--space-3);
 }
 
 .settings-state {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -52,23 +52,23 @@
 .settings-subheading {
   margin: 0;
   color: var(--ink-secondary);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-3);
+  font-weight: var(--font-weight-bold);
 }
 
 .settings-history {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
-  font-size: 13px;
+  font-size: var(--font-size-3);
   list-style: none;
 }
 
 .settings-history li {
   display: grid;
   grid-template-columns: minmax(96px, 130px) 1fr;
-  gap: 1px 12px;
+  gap: 1px var(--space-3);
 }
 
 .settings-history-detail {
@@ -78,14 +78,14 @@
 .board-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 16px;
+  gap: var(--space-1) var(--space-4);
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-3);
 }
 
 .board-facts-term {
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-2);
   line-height: 1.7;
 }
 

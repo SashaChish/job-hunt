@@ -1,7 +1,7 @@
 .pill-input-items {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
   align-items: center;
   min-width: 0;
 }
@@ -15,20 +15,20 @@
   flex: none;
   align-items: center;
   max-width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-full);
   background: var(--page);
-  font-size: 13px;
+  font-size: var(--font-size-3);
 }
 
 .pill:hover {
-  border-color: var(--axis);
+  border-color: var(--ink-secondary);
 }
 
 .pill-text {
   min-width: 0;
-  height: 26px;
-  padding: 0 2px 0 10px;
+  height: calc(var(--space-6) - 2px);
+  padding: 0 2px 0 var(--space-3);
   border: 0;
   background: none;
   color: var(--ink);
@@ -43,12 +43,12 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: calc(var(--space-6) - 4px);
+  height: calc(var(--space-6) - 4px);
   margin: 1px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: none;
   color: var(--ink-secondary);
   cursor: pointer;
@@ -63,7 +63,7 @@
 .pill-remove:disabled,
 .pill-add:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: var(--disabled-opacity);
 }
 
 .pill:has(> .pill-text:focus-visible),
@@ -80,14 +80,14 @@
 .pill-edit {
   min-width: 6ch;
   max-width: 100%;
-  height: 26px;
-  padding: 0 10px;
+  height: calc(var(--space-6) - 2px);
+  padding: 0 var(--space-3);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-3);
 }
 
 .pill:has(> .pill-edit) {
@@ -104,14 +104,14 @@
   flex: 0 1 auto;
   min-width: 12ch;
   max-width: 100%;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px dashed var(--axis);
-  border-radius: 999px;
+  height: var(--space-6);
+  padding: 0 var(--space-3);
+  border: 1px dashed var(--control-edge);
+  border-radius: var(--radius-full);
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-3);
 }
 
 .pill-add::placeholder {
@@ -130,10 +130,10 @@
 .pill-input-note {
   margin: 0;
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-2);
 }
 
 /* The note stays in the page while it is empty, so a screen reader announces it when it appears. */
 .pill-input-note:empty {
-  margin-top: -6px;
+  margin-top: calc(-1 * var(--space-2));
 }

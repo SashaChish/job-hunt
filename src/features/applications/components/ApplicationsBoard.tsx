@@ -1,3 +1,4 @@
+import { WarningIcon } from '@/components/WarningIcon/WarningIcon';
 import { FOLLOW_UP_AFTER_DAYS } from '@/core/constants/followUp';
 import { isWaitingTooLong } from '@/core/domain/followUp';
 import { useApplications } from '@/core/hooks/useApplications';
@@ -36,8 +37,11 @@ export const ApplicationsBoard = ({ items, initialApplications }: ApplicationsBo
     <div className="applications-board" ref={boardRef}>
       {waitingCount > 0 && (
         <p className="notice" role="status">
-          {waitingCount} {waitingCount === 1 ? 'role has' : 'roles have'} been waiting{' '}
-          {FOLLOW_UP_AFTER_DAYS} days or more.
+          <WarningIcon />
+          <span>
+            {waitingCount} {waitingCount === 1 ? 'role has' : 'roles have'} been waiting{' '}
+            {FOLLOW_UP_AFTER_DAYS} days or more.
+          </span>
         </p>
       )}
       {groups.length === 0 && (

@@ -1,15 +1,15 @@
 .search-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
 .search-filters label {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--ink-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-2);
 }
 
 .search-filters input {
@@ -19,5 +19,5 @@
 .search-board-message {
   display: block;
   color: var(--critical);
-  font-size: 12px;
+  font-size: var(--font-size-2);
 }

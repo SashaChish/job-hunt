@@ -148,30 +148,30 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 4px 16px;
-    margin-bottom: 12px;
+    gap: var(--space-1) var(--space-4);
+    margin-bottom: var(--space-3);
   }
 
   h3 {
     margin: 0;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: var(--font-size-4);
+    font-weight: var(--font-weight-bold);
   }
 
   .legend {
     display: flex;
-    gap: 16px;
+    gap: var(--space-4);
     margin: 0;
     padding: 0;
     color: var(--ink-secondary);
-    font-size: 12px;
+    font-size: var(--font-size-2);
     list-style: none;
   }
 
   .legend li {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-2);
   }
 
   .swatch {
@@ -200,7 +200,7 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
     display: flex;
     align-items: flex-end;
     height: var(--plot-height);
-    margin-left: 36px;
+    margin-left: var(--space-7);
     border-bottom: 1px solid var(--axis);
   }
 
@@ -217,10 +217,10 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
   .tick {
     position: absolute;
     bottom: var(--pos, 0%);
-    left: -36px;
-    width: 28px;
+    left: calc(-1 * var(--space-7));
+    width: var(--space-6);
     color: var(--ink-secondary);
-    font-size: 11px;
+    font-size: var(--font-size-1);
     text-align: right;
     transform: translateY(50%);
     font-variant-numeric: tabular-nums;
@@ -235,7 +235,7 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
     min-width: 0;
     height: 100%;
     padding: 0 1px;
-    border-radius: 6px;
+    border-radius: var(--radius-2);
     text-decoration: none;
   }
 
@@ -260,7 +260,7 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
     display: block;
     width: min(14px, 100%);
     height: calc(var(--share, 0) * var(--max-bar));
-    border-radius: 4px 4px 0 0;
+    border-radius: var(--radius-1) var(--radius-1) 0 0;
   }
 
   .columns.with-gap {
@@ -277,28 +277,28 @@ const percent = (value: number): string => `${(value / maximum) * 100}%`;
     bottom: calc(var(--top, 0) * var(--max-bar) + 3px);
     left: 50%;
     color: var(--ink-secondary);
-    font-size: 11px;
+    font-size: var(--font-size-1);
     transform: translateX(-50%);
   }
 
   .x-labels {
     display: flex;
-    margin-left: 36px;
-    margin-top: 6px;
+    margin-left: var(--space-7);
+    margin-top: var(--space-2);
   }
 
   .x-labels > span {
     flex: 1 1 0;
     min-width: 0;
     color: var(--ink-secondary);
-    font-size: 11px;
+    font-size: var(--font-size-1);
     text-align: center;
     white-space: nowrap;
   }
 
   .table-view {
-    margin-top: 10px;
-    font-size: 12px;
+    margin-top: var(--space-3);
+    font-size: var(--font-size-2);
   }
 
   .table-view summary {

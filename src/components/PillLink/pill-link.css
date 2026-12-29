@@ -1,9 +1,15 @@
 .pill-link {
-  display: inline-block;
-  padding: 4px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--space-6);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius-full);
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--font-size-3);
   text-decoration: none;
+}
+
+.pill-link:hover {
+  border-color: var(--ink-secondary);
 }
