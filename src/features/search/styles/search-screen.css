@@ -1,0 +1,14 @@
+.page:has(.search-screen) {
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  padding-bottom: var(--space-5);
+}
+
+.search-screen {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.search-screen > * + * {
+  margin-top: var(--space-4);
+}

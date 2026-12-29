@@ -7,9 +7,10 @@ import { readApplications } from '@/server/db/applications';
 import { loadDayHeads } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 import { SearchBoard } from './SearchBoard';
-import { filtersFromParams } from '@/features/search/utils/filterParams';
+import { filtersFromParams, pageFromParams } from '@/features/search/utils/filterParams';
 import { boardNamesOf } from '@/features/search/utils/roleFilters';
 import { toListedRoleRows } from '@/features/search/utils/searchRows';
+import '@/features/search/styles/search-screen.css';
 
 const db = appDatabase();
 const userId = currentUserId();
@@ -20,6 +21,7 @@ const [{ days }, { applications, problem }] = await Promise.all([
 const roles = collectRoles(days);
 const rows = toListedRoleRows(roles);
 const initialFilters = filtersFromParams(Astro.url.searchParams, boardNamesOf(rows));
+const initialPage = pageFromParams(Astro.url.searchParams);
 ---
 
 <BaseLayout title="Search" section="search">
@@ -31,20 +33,23 @@ const initialFilters = filtersFromParams(Astro.url.searchParams, boardNamesOf(ro
     </p>
   </div>
 
-  {problem !== null && (
-    <ErrorNotice
-      text={`${problem} Those roles show no status here and are left out of a status filter.`}
-    />
-  )}
+  <div class="search-screen">
+    {problem !== null && (
+      <ErrorNotice
+        text={`${problem} Those roles show no status here and are left out of a status filter.`}
+      />
+    )}
 
-  {roles.length > 0 ? (
-    <SearchBoard
-      client:load
-      roles={rows}
-      initialFilters={initialFilters}
-      initialApplications={listedApplications(roles, applications)}
-    />
-  ) : (
-    <p class="section-note">No role has been listed yet.</p>
-  )}
+    {roles.length > 0 ? (
+      <SearchBoard
+        client:load
+        roles={rows}
+        initialFilters={initialFilters}
+        initialPage={initialPage}
+        initialApplications={listedApplications(roles, applications)}
+      />
+    ) : (
+      <p class="section-note">No role has been listed yet.</p>
+    )}
+  </div>
 </BaseLayout>

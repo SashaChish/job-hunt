@@ -16,6 +16,40 @@
   min-width: 200px;
 }
 
+.search-board {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+}
+
+.search-board-list {
+  flex: 0 1 auto;
+  min-height: var(--space-8);
+  overflow: auto;
+}
+
+.search-board-list .data {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.search-board-list .data thead,
+.search-board-list .data th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.search-board-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-4);
+}
+
 .search-board-message {
   display: block;
   color: var(--critical);

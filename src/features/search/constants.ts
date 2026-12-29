@@ -18,3 +18,6 @@ export const SORTABLE_COLUMNS = SORT_COLUMNS.map((column) => ({
 }));
 export const INITIAL_FILTERS: RowFilters = { query: '', board: ALL, mode: ALL, status: ALL };
 export const INITIAL_SORT: Sort = { column: 'foundOn', direction: 'descending' };
+export const ROWS_PER_PAGE = 10;
+export const INITIAL_PAGE = 1;
+export const DROPPED_SECTION_ID = 'filtered-out';
