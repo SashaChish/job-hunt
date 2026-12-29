@@ -21,7 +21,7 @@ export const boardSummary = (
   isOn: boolean,
 ): string => {
   const state = isOn ? '' : 'Off. ';
-  return board.kind === 'search'
-    ? state + board.search.summary
-    : state + companiesSummary(board.key, companies);
+  return board.kind === 'career'
+    ? state + companiesSummary(board.key, companies)
+    : state + board.search.summary;
 };

@@ -4,6 +4,7 @@ import {
   BOARDS,
   BOARD_SWITCH_SECTION,
   CAREER_BOARDS,
+  COMPANY_BOARDS,
   EDITABLE_SECTIONS,
   SEARCH_BOARDS,
   boardOf,
@@ -23,10 +24,10 @@ const BOARD_KEYS = [
   'bulldogjob',
   'pracuj',
   'theprotocol',
-  'luxoft',
   'greenhouse',
   'lever',
   'ashby',
+  'luxoft',
 ];
 
 const problemIn = (section: RuleSection | undefined, values: Record<string, unknown>): string => {
@@ -47,10 +48,13 @@ describe('boards', () => {
     ]);
   });
 
-  it('splits the boards into those that search and the career pages that read companies', () => {
+  it('splits the boards into search boards, career pages and the company pages of one company', () => {
     expect(CAREER_BOARDS.map(({ key }) => key)).toEqual([...CAREER_BOARD_KEYS]);
-    expect([...SEARCH_BOARDS, ...CAREER_BOARDS].map(({ key }) => key)).toEqual(BOARD_KEYS);
-    for (const board of SEARCH_BOARDS) {
+    expect(COMPANY_BOARDS.map(({ key }) => key)).toEqual(['luxoft']);
+    expect([...SEARCH_BOARDS, ...CAREER_BOARDS, ...COMPANY_BOARDS].map(({ key }) => key)).toEqual(
+      BOARD_KEYS,
+    );
+    for (const board of [...SEARCH_BOARDS, ...COMPANY_BOARDS]) {
       expect(board.search.text !== '' && board.search.summary !== '', board.key).toBe(true);
     }
   });
@@ -82,7 +86,7 @@ describe('boards', () => {
     expect(picksOf('justjoin')).toEqual(['role.titles_any', 'role.skills_core']);
     expect(picksOf('pracuj')).toEqual(['role.titles_any']);
     expect(picksOf('solidjobs')).toEqual([]);
-    for (const board of SEARCH_BOARDS) {
+    for (const board of [...SEARCH_BOARDS, ...COMPANY_BOARDS]) {
       for (const id of board.picks) expect(generalFieldOf(id)?.id, `${board.key}: ${id}`).toBe(id);
     }
     expect(generalFieldOf('nowhere')).toBeUndefined();

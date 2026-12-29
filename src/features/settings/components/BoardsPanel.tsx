@@ -5,6 +5,7 @@ import {
   BOARDS,
   BOARD_SWITCH_SECTION,
   CAREER_BOARDS,
+  COMPANY_BOARDS,
   SEARCH_BOARDS,
   boardOf,
   isBoardOn,
@@ -16,10 +17,10 @@ import { useCareerCompanies } from '@/features/settings/hooks/useCareerCompanies
 import type { BoardGroup, BoardRow } from '@/features/settings/types';
 import { boardSummary } from '@/features/settings/utils/boardSummary';
 import '@/features/settings/styles/settings-split.css';
+import { AskedBoardCard } from './AskedBoardCard';
 import { BoardPlaceholder } from './BoardPlaceholder';
 import { BoardsList } from './BoardsList';
 import { CareerCompaniesCard } from './CareerCompaniesCard';
-import { SearchBoardCard } from './SearchBoardCard';
 
 interface BoardsPanelProps {
   boardKey: string | null;
@@ -70,9 +71,16 @@ export const BoardsPanel = ({
       note: 'Read company by company: every role of each company followed.',
       boards: CAREER_BOARDS.map(rowOf),
     },
+    {
+      id: 'company',
+      title: 'Company pages',
+      note: 'The career page of one company on a site of its own: asked for the words of the Role section, like a search board.',
+      boards: COMPANY_BOARDS.map(rowOf),
+    },
   ];
   const openBoard = boardOf(boardKey ?? BOARDS[0].key);
   const isOpenBoardOn = openBoard !== undefined && isBoardOn(openBoard.name, switchedOff);
+  const isAskedBoard = openBoard?.kind === 'search' || openBoard?.kind === 'company';
   const areSwitchesDisabled = switchesProblem !== null || isSaving;
 
   const handleSwitch = (name: BoardName, isOn: boolean): void => {
@@ -101,13 +109,13 @@ export const BoardsPanel = ({
         <a className="settings-back" href={ROUTES.settingsBoards}>
           <span aria-hidden="true">←</span> All boards
         </a>
-        {openBoard?.kind === 'search' && !isOpenBoardOn && (
+        {isAskedBoard && !isOpenBoardOn && (
           <BoardPlaceholder
             title={`${openBoard.name} is switched off`}
             text="It is not read at the next run. What it is asked for is set on the General tab."
           />
         )}
-        {openBoard?.kind === 'search' && isOpenBoardOn && <SearchBoardCard board={openBoard} />}
+        {isAskedBoard && isOpenBoardOn && <AskedBoardCard board={openBoard} />}
         {openBoard?.kind === 'career' && (
           <CareerCompaniesCard
             board={openBoard}

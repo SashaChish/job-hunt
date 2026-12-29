@@ -6,10 +6,10 @@ export const BOARD_NAMES = [
   'Bulldogjob',
   'Pracuj.pl',
   'theprotocol.it',
-  'Luxoft',
   'Greenhouse',
   'Lever',
   'Ashby',
+  'Luxoft',
 ] as const;
 
 export type BoardName = (typeof BOARD_NAMES)[number];

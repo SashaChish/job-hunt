@@ -10,7 +10,7 @@ const board = (key: string) => {
 };
 
 describe('boardSummary', () => {
-  it('says what a run takes from the General tab for a search board', () => {
+  it('says what a run takes from the General tab for a board that is asked for the words of the role', () => {
     const summaryOf = (key: string): string => boardSummary(board(key), [], true);
     expect(summaryOf('nofluffjobs')).toBe('Role words and levels');
     expect(summaryOf('justjoin')).toBe('Role words');

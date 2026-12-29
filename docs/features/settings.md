@@ -7,7 +7,7 @@ The page that runs the daily shortlist, decides when the dashboard runs it, and 
 - Boards and General show the list on the left and the chosen item's form on the right: a dropdown hides which boards are on, and a list unfolding under its rows gives a board no address.
 - A board's switch saves at once and shows no notice, as its position is the confirmation: a toggle waiting for Save leaves a reader unsure whether it took effect. A form keeps its own Save button (.claude/rules/ui.md).
 - Every search board's card states what a run takes from the Role section (.claude/rules/script.md). A fixed set, as the languages, is chips, not free text.
-- Search boards and career pages are two groups: a career page reads every role of each company followed, not the Role words.
+- Three groups: search boards and company pages take the Role words; a career page reads every role of each company followed.
 - Follow, Hide and Add save at once. Proposals come from the runs, not a public list: such a list is mostly other markets and goes stale.
 - A section with nothing stored that cannot be read without it starts as a blank form with Save on: an empty settings table is set up from the page, never with a rule's defaults.
 - A save sends the section as the page last read or saved it and gets 409 when the stored one is no longer that, so a second tab never overwrites the first.

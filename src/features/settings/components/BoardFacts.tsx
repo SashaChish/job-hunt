@@ -1,8 +1,8 @@
-import { generalFieldOf, type SearchBoard } from '@/core/schemas/boards';
+import { generalFieldOf, type AskedBoard } from '@/core/schemas/boards';
 import '@/features/settings/styles/settings-board.css';
 
 interface BoardFactsProps {
-  board: SearchBoard;
+  board: AskedBoard;
 }
 
 export const BoardFacts = ({ board }: BoardFactsProps) => {

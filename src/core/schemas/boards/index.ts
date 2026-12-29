@@ -17,12 +17,21 @@ interface BoardSearch {
 
 export type GeneralFieldId = (typeof RULE_SECTIONS)[number]['fields'][number]['id'];
 
-interface SearchBoardSettings {
+interface AskedBoardSettings {
+  readonly search: BoardSearch;
+  readonly picks: readonly GeneralFieldId[];
+}
+
+interface SearchBoardSettings extends AskedBoardSettings {
   readonly kind: 'search';
   readonly key: string;
   readonly note: string;
-  readonly search: BoardSearch;
-  readonly picks: readonly GeneralFieldId[];
+}
+
+interface CompanyBoardSettings extends AskedBoardSettings {
+  readonly kind: 'company';
+  readonly key: string;
+  readonly note: string;
 }
 
 interface CareerBoardSettings {
@@ -32,13 +41,17 @@ interface CareerBoardSettings {
   readonly pageAddress: string;
 }
 
-type BoardSettings = SearchBoardSettings | CareerBoardSettings;
+type BoardSettings = SearchBoardSettings | CompanyBoardSettings | CareerBoardSettings;
 
 export type SearchBoard = SearchBoardSettings & { readonly name: BoardName };
 
+export type CompanyBoard = CompanyBoardSettings & { readonly name: BoardName };
+
+export type AskedBoard = SearchBoard | CompanyBoard;
+
 export type CareerBoard = CareerBoardSettings & { readonly name: BoardName };
 
-export type Board = SearchBoard | CareerBoard;
+export type Board = AskedBoard | CareerBoard;
 
 const SETTINGS = {
   'No Fluff Jobs': {
@@ -99,13 +112,6 @@ const SETTINGS = {
     search: { text: SEARCH_OF_WORDS, summary: SUMMARY_OF_ROLE_WORDS },
     picks: ['role.titles_any'],
   },
-  Luxoft: {
-    kind: 'search',
-    key: 'luxoft',
-    note: 'The career page of one company.',
-    search: { text: SEARCH_OF_WORDS, summary: SUMMARY_OF_ROLE_WORDS },
-    picks: ['role.titles_any'],
-  },
   Greenhouse: {
     kind: 'career',
     key: 'greenhouse',
@@ -124,12 +130,23 @@ const SETTINGS = {
     note: 'The job boards that companies run on Ashby.',
     pageAddress: 'https://jobs.ashbyhq.com/',
   },
+  Luxoft: {
+    kind: 'company',
+    key: 'luxoft',
+    note: 'The career page of one company.',
+    search: { text: SEARCH_OF_WORDS, summary: SUMMARY_OF_ROLE_WORDS },
+    picks: ['role.titles_any'],
+  },
 } satisfies Record<BoardName, BoardSettings>;
 
 export const BOARDS: readonly Board[] = BOARD_NAMES.map((name) => ({ name, ...SETTINGS[name] }));
 
 export const SEARCH_BOARDS: readonly SearchBoard[] = BOARDS.filter(
   (board): board is SearchBoard => board.kind === 'search',
+);
+
+export const COMPANY_BOARDS: readonly CompanyBoard[] = BOARDS.filter(
+  (board): board is CompanyBoard => board.kind === 'company',
 );
 
 export const CAREER_BOARDS: readonly CareerBoard[] = BOARDS.filter(

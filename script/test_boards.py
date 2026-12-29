@@ -323,8 +323,8 @@ class Registry(unittest.TestCase):
     def test_the_boards_keep_the_order_of_board_names_on_the_dashboard(self):
         self.assertEqual(
             list(sources.SOURCES),
-            ["No Fluff Jobs", "JustJoin.it", "OnlyFrontendJobs", "SolidJobs", "Bulldogjob", "Pracuj.pl", "theprotocol.it", "Luxoft",
-             "Greenhouse", "Lever", "Ashby"],
+            ["No Fluff Jobs", "JustJoin.it", "OnlyFrontendJobs", "SolidJobs", "Bulldogjob", "Pracuj.pl", "theprotocol.it",
+             "Greenhouse", "Lever", "Ashby", "Luxoft"],
         )
 
     def test_every_board_has_a_reader_and_its_constants(self):
