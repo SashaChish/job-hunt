@@ -8,6 +8,7 @@ import urllib.parse
 from unittest import mock
 
 import sources
+import run_clock
 from boards import bulldogjob, career, common, greenhouse, justjoin, luxoft, nofluffjobs, onlyfrontendjobs, pracuj, solidjobs, theprotocol
 from test_matching import make_config
 
@@ -90,6 +91,13 @@ class Requests(unittest.TestCase):
                 mock.patch("sys.stderr", io.StringIO()):
             self.assertEqual(common.fetch_text("https://example.com"), "ok")
         self.assertEqual(pauses, [2])
+
+    def test_a_request_cut_by_sleep_ends_the_run_instead_of_being_asked_again(self):
+        pauses = []
+        with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("reset")), mock.patch("time.sleep", pauses.append), \
+                mock.patch.object(run_clock, "slept_seconds", return_value=3600), self.assertRaises(run_clock.WentToSleep):
+            common.fetch_text("https://example.com")
+        self.assertEqual(pauses, [])
 
 
 class WorkModes(unittest.TestCase):

@@ -1,6 +1,14 @@
 import type { Pool } from 'pg';
-import { dueMoment, isCrawlDue } from '@/core/domain/scheduleRule';
+import {
+  awakeWindowAt,
+  dueMoment,
+  isAwakeLongEnough,
+  isCrawlDue,
+  localParts,
+  type AwakeWindow,
+} from '@/core/domain/scheduleRule';
 import { claimScheduledDay, readSchedule } from '@/server/db/schedules';
+import { readSleepCutAt } from '@/server/db/runs';
 import { describeProblem } from '@/core/utils/errors';
 import {
   defaultStartRunContext,
@@ -40,6 +48,7 @@ export interface TickContext {
   readonly pool: Pool;
   readonly userId: string;
   readonly now: () => Date;
+  readonly awakeSince: Date;
   readonly access: CrawlAccess;
   readonly start: (access: CrawlAccess) => Promise<StartRunResult>;
 }
@@ -48,18 +57,22 @@ export const startDueCrawl = async ({
   pool,
   userId,
   now,
+  awakeSince,
   access,
   start,
 }: TickContext): Promise<TickOutcome> => {
-  const schedule = await readSchedule(pool, userId);
   const moment = now();
-  if (!isCrawlDue(schedule, moment)) return { kind: 'not due' };
+  if (!isAwakeLongEnough(awakeSince, moment)) return { kind: 'not due' };
+  const schedule = await readSchedule(pool, userId);
+  const sleepCutAt = await readSleepCutAt(pool, userId, localParts(moment, schedule.timeZone).date);
+  if (!isCrawlDue({ ...schedule, sleepCutAt }, moment)) return { kind: 'not due' };
   if (
     !(await claimScheduledDay(
       pool,
       userId,
       dueMoment(moment, schedule.time, schedule.timeZone),
       moment,
+      sleepCutAt,
     ))
   )
     return { kind: 'claimed by another instance' };
@@ -78,12 +91,16 @@ export const ensureScheduler = (
   access: () => CrawlAccess,
 ): void => {
   if (globalThis.jobhuntScheduler !== undefined) return;
+  let awake: AwakeWindow | null = null;
   const tick = async (): Promise<void> => {
     try {
+      const moment = new Date();
+      awake = awakeWindowAt(awake, moment);
       const outcome = await startDueCrawl({
         pool: pool(),
         userId: userId(),
-        now: () => new Date(),
+        now: () => moment,
+        awakeSince: awake.wokeAt,
         access: access(),
         start: (crawl) => startRun(defaultStartRunContext(pool(), userId(), crawl)),
       });

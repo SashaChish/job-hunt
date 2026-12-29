@@ -4,7 +4,7 @@ The map of the dashboard: its folders, its data, its endpoints and its build. CL
 
 ## The folders
 
-- `script/`: find_jobs.py with its modules: boards/ (a reader per board, one module each, with what they share in common.py and career.py), sources.py (the list of the boards), career_pool.py (the refresh of the companies of the career pages), matching.py (the rules), pay.py (the rules of pay) and vocab.py (the words of a board, a title and an ad); and crawl_api.py, its two calls to the dashboard.
+- `script/`: find_jobs.py with its modules: boards/ (a reader per board, with what they share in common.py and career.py), sources.py (the list of the boards), career_pool.py (the refresh of the companies of the career pages), matching.py (the rules), pay.py (the rules of pay), vocab.py (the words of a board, a title and an ad) and run_clock.py (the time of a run, and the sleep of the Mac); and crawl_api.py, its two calls to the dashboard.
 - `db/migrations/`: the schema, one SQL file per change, applied by dbmate. `compose.yml`: PostgreSQL in Podman. `.env`: the secrets and the address of the database; `.env.example` says what each line is. Neither `.env` nor the database is under version control.
 - `logs/run.log`: everything find_jobs.py prints, appended by the dashboard.
 - `src/core/`: shared code with no UI of its own that may run in the browser, in constants, domain, hooks, schemas, requests, state and utils. `requests/` holds the calls to the endpoints, `schemas/` the Zod schemas the types are derived from, and `state/` the zustand store.
@@ -29,7 +29,7 @@ A screen is an .astro file that wraps itself in BaseLayout, reads what it needs 
 | `settings` | the search rules, one row per section; the role presets, which no run reads; the last exchange rates; and when the rules last changed |
 | `career_companies`, `career_probes` | the companies of each career page, proposed, followed or hidden, with what the last check found; and the names a run tried on the platforms |
 | `schedules` | whether the daily crawl is on, its time and time zone, when it was last switched on or moved, and when a scheduled crawl last started |
-| `runs` | one crawl: its day, start, end, pid, lease, when it read the rules, outcome and counts |
+| `runs` | one crawl: its day, start, end, pid, lease, when it read the rules, outcome, counts and whether the Mac slept |
 | `run_boards`, `run_unread` | what each board gave in one run, and which boards could not be read |
 | `matches`, `rejections` | the roles a run listed and filtered out, each one JSON entry; a filtered-out role names the rule that dropped it. `matches.role_key` is a column PostgreSQL computes from the entry |
 | `postings` | the postings already judged, with the verdict, the reason and `judged_at`, the time it was last judged |
@@ -57,7 +57,7 @@ find_jobs.py is a client of the dashboard and keeps nothing itself.
 1. The Run tab, or the scheduler, calls startRun in src/server/crawl/runStart/. The dashboard opens the record of the run with a lease of its own, then starts the process, and refuses while another run is going on.
 2. The script calls `POST /api/crawl/start` with its run id and lease. The dashboard claims the record, notes when the run read the rules, and answers the rules, the memory of the last 90 days (`CRAWL_MEMORY_DAYS` in src/core/constants/crawl.ts), the exchange rates, whether this is a first run, and careerPool: the companies to try on the career pages and the pages to check again.
 3. The script searches the boards and calls `POST /api/crawl/result` with how it ended and what it found. The dashboard stores the run, its boards, its roles, its new postings and the career pages it found or checked in one transaction.
-4. The scheduler in src/server/crawl/scheduler/ starts with the first request of the process and checks every 30 seconds whether the daily crawl is due (.claude/rules/data.md). A dashboard that was not running at the time starts the crawl once a request reaches it again.
+4. The scheduler in src/server/crawl/scheduler/ checks every 30 seconds whether the daily crawl is due (.claude/rules/data.md), and starts one only once the Mac has been awake for three minutes (docs/features/settings.md).
 
 ## Endpoints
 

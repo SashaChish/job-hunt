@@ -190,7 +190,7 @@ export const finishCrawl = async (
 
     const report = result.outcome === 'ok' ? result.report : undefined;
     await client.query(
-      'update runs set outcome = $3, detail = $4, ended_at = $5, checked = $6, other_titles = $7 where id = $1 and user_id = $2',
+      'update runs set outcome = $3, detail = $4, ended_at = $5, checked = $6, other_titles = $7, slept = $8 where id = $1 and user_id = $2',
       [
         runId,
         userId,
@@ -199,6 +199,7 @@ export const finishCrawl = async (
         now,
         report?.checked ?? 0,
         report?.otherTitles ?? 0,
+        result.outcome === 'interrupted' && result.slept === true,
       ],
     );
 

@@ -11,6 +11,7 @@ from unittest import mock
 
 import crawl_api
 import find_jobs
+import run_clock
 from boards.common import build_role
 from test_matching import make_config
 
@@ -71,6 +72,11 @@ class BoardBoundary(unittest.TestCase):
     def test_a_stop_from_the_keyboard_still_ends_the_run(self):
         boards = {"Test board": make_board(KeyboardInterrupt())}
         with self.assertRaises(KeyboardInterrupt):
+            find_jobs.read_boards(boards, dict(make_config(), exchange_rates={}), empty_memory(), False, TODAY, time.monotonic() + 3600)
+
+    def test_sleep_during_a_board_ends_the_run(self):
+        boards = {"Test board": make_board([make_listing("1")])}
+        with mock.patch.object(run_clock, "slept_seconds", return_value=3600), self.assertRaises(run_clock.WentToSleep):
             find_jobs.read_boards(boards, dict(make_config(), exchange_rates={}), empty_memory(), False, TODAY, time.monotonic() + 3600)
 
     def test_a_long_reason_is_cut_short(self):
@@ -182,8 +188,8 @@ class RecordedRun(unittest.TestCase):
     def run_recorded(self, finish_errors, run=None):
         calls = []
 
-        def finish(*arguments):
-            calls.append(arguments)
+        def finish(*arguments, slept=False):
+            calls.append((*arguments, slept) if slept else arguments)
             if finish_errors:
                 raise finish_errors.pop(0)
 
@@ -226,6 +232,14 @@ class RecordedRun(unittest.TestCase):
         code, calls = self.run_recorded([], run=mock.Mock(side_effect=KeyboardInterrupt()))
         self.assertEqual(code, 130)
         self.assertEqual(calls, [("interrupted", "stopped from the keyboard")])
+
+    def test_sleep_during_the_run_ends_it_as_interrupted_and_says_how_long_the_mac_slept(self):
+        with mock.patch.object(crawl_api, "start", return_value={"runId": 7}), mock.patch.object(crawl_api, "finish") as finish, \
+                mock.patch.object(find_jobs, "run", side_effect=run_clock.WentToSleep(6 * 3600 + 58 * 60)), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = find_jobs.run_recorded()
+        self.assertEqual(code, 1)
+        finish.assert_called_once_with("interrupted", "the Mac slept for 6 h 58 min during the run", slept=True)
 
     def test_a_report_refused_as_a_conflict_or_unreachable_is_not_sent_again(self):
         for error in (crawl_api.CrawlRejected("closed", 409), crawl_api.CrawlRejected("unreachable", is_temporary=True)):

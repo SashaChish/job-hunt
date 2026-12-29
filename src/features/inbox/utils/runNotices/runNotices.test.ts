@@ -21,12 +21,6 @@ describe('runNotices', () => {
     ]);
   });
 
-  it('names the day of the last run when it was not today', () => {
-    expect(runNotices({ ...inOrder, latest: makeDay({ date: '2026-12-14', unread: [] }) })).toEqual(
-      ['The last run was on Mon, 14 Dec 2026 at 13:56, not today.'],
-    );
-  });
-
   it('lists the boards that could not be read', () => {
     expect(
       runNotices({

@@ -88,7 +88,7 @@ const resultBase = {
 export const crawlResultRequestSchema = z.discriminatedUnion('outcome', [
   z.object({ ...resultBase, outcome: z.literal('ok'), report: reportSchema }),
   z.object({ ...resultBase, outcome: z.literal('failed') }),
-  z.object({ ...resultBase, outcome: z.literal('interrupted') }),
+  z.object({ ...resultBase, outcome: z.literal('interrupted'), slept: z.boolean().optional() }),
 ]);
 export type CrawlResultRequest = z.infer<typeof crawlResultRequestSchema>;
 export type CrawlReport = z.infer<typeof reportSchema>;

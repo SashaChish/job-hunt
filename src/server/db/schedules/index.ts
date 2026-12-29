@@ -85,10 +85,11 @@ export const claimScheduledDay = async (
   userId: string,
   due: Date,
   now: Date,
+  sleepCutAt: Date | null,
 ): Promise<boolean> => {
   const { rowCount } = await pool.query(
-    'update schedules set last_started_at = $3 where user_id = $1 and is_enabled and (last_started_at is null or last_started_at < $2)',
-    [userId, due, now],
+    'update schedules set last_started_at = $3 where user_id = $1 and is_enabled and (last_started_at is null or last_started_at < $2 or last_started_at < $4::timestamptz)',
+    [userId, due, now, sleepCutAt],
   );
   return rowCount === 1;
 };

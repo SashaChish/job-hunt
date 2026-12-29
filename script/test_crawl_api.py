@@ -69,6 +69,14 @@ class Calls(unittest.TestCase):
             {"runId": 12, "lease": "lease-1", "outcome": "ok", "detail": "1 new match", "report": {"checked": 1}, "exchangeRates": {"USD": 4.02}},
         )
 
+    def test_the_end_of_a_run_cut_by_sleep_says_so(self):
+        self.answer_with({"stored": True})
+        crawl_api.finish("interrupted", "the Mac slept for 6 h 58 min during the run", slept=True)
+        self.assertEqual(
+            self.sent(),
+            {"runId": 12, "lease": "lease-1", "outcome": "interrupted", "detail": "the Mac slept for 6 h 58 min during the run", "slept": True},
+        )
+
     def test_a_report_is_sent_again_after_a_5xx_or_a_connection_error(self):
         self.answer_with(refusal(503), urllib.error.URLError(ConnectionRefusedError(61, "Connection refused")), {"stored": True})
         with contextlib.redirect_stderr(io.StringIO()):
@@ -124,6 +132,7 @@ class Bodies(unittest.TestCase):
             {"runId": 12, "lease": "lease-1", "outcome": "failed", "detail": "every board is switched off"},
         )
         self.assertNotIn("exchangeRates", crawl_api.result_body(12, "lease-1", "ok", "No new matches.", {"checked": 0}, {}))
+        self.assertNotIn("slept", crawl_api.result_body(12, "lease-1", "interrupted", "stopped by SIGTERM"))
 
 
 if __name__ == "__main__":

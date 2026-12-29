@@ -1,23 +1,17 @@
-import { formatDayDate } from '@/core/utils/formatDate';
 import type { DayHead } from '@/core/schemas/daySchema';
 
 export const runNotices = (data: {
   latest: DayHead | undefined;
   dayProblems: readonly { date: string; problem: string }[];
   applicationsProblem: string | null;
-  today: string;
 }): string[] => {
-  const { latest, dayProblems, applicationsProblem, today } = data;
+  const { latest, dayProblems, applicationsProblem } = data;
   const notices: string[] = [];
   if (!latest) {
     notices.push(
       'No run has been recorded yet. The first run of the shortlist records the first day.',
     );
   } else {
-    if (latest.date !== today)
-      notices.push(
-        `The last run was on ${formatDayDate(latest.date)} at ${latest.updated}, not today.`,
-      );
     if (latest.unread.length > 0)
       notices.push(
         `Could not read in the last run: ${latest.unread.map(({ board, reason }) => `${board}: ${reason}`).join('; ')}.`,

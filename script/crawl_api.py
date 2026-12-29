@@ -34,8 +34,8 @@ def start(pid, day):
     return _call(START_PATH, start_body(_run_id, _lease, pid, day), START_TIMEOUT_SECONDS)
 
 
-def finish(outcome, detail, report=None, exchange_rates=None):
-    body = result_body(_run_id, _lease, outcome, detail, report, exchange_rates)
+def finish(outcome, detail, report=None, exchange_rates=None, slept=False):
+    body = result_body(_run_id, _lease, outcome, detail, report, exchange_rates, slept)
     for retry in range(len(RESULT_RETRY_PAUSES_SECONDS) + 1):
         try:
             _call(RESULT_PATH, body, RESULT_TIMEOUT_SECONDS)
@@ -55,12 +55,14 @@ def start_body(run_id, lease, pid, day):
     return {"runId": run_id, "lease": lease, "pid": pid, "day": day}
 
 
-def result_body(run_id, lease, outcome, detail, report=None, exchange_rates=None):
+def result_body(run_id, lease, outcome, detail, report=None, exchange_rates=None, slept=False):
     body = {"runId": run_id, "lease": lease, "outcome": outcome, "detail": detail}
     if report is not None:
         body["report"] = report
     if exchange_rates:
         body["exchangeRates"] = exchange_rates
+    if slept:
+        body["slept"] = True
     return body
 
 

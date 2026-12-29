@@ -92,6 +92,30 @@ describe('what the script sends', () => {
     });
   });
 
+  it('ends a run the Mac put to sleep with that said beside how it ended, and says it at no other end', () => {
+    const parsed = crawlResultRequestSchema.parse(
+      bodyFromScript(
+        'print(json.dumps(crawl_api.result_body(12, "lease", "interrupted", "the Mac slept for 6 h 58 min during the run", slept=True)))',
+      ),
+    );
+
+    expect(parsed).toEqual({
+      runId: 12,
+      lease: 'lease',
+      outcome: 'interrupted',
+      detail: 'the Mac slept for 6 h 58 min during the run',
+      slept: true,
+    });
+    expect(
+      crawlResultRequestSchema.parse({
+        runId: 12,
+        lease: 'lease',
+        outcome: 'interrupted',
+        detail: '',
+      }),
+    ).not.toHaveProperty('slept');
+  });
+
   it('reads no report beside an outcome that is not ok, and refuses an ok without one', () => {
     expect(
       crawlResultRequestSchema.parse({

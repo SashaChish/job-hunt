@@ -85,7 +85,8 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
       </form>
       <p className="section-note">{describeSchedule(schedule)}</p>
       <p className="section-note">
-        The dashboard must be running at that time. If it was not, the run starts when it is back.
+        The dashboard must be running at that time, and the Mac awake. If not, the run starts once
+        the dashboard is back and the Mac has been awake for three minutes.
       </p>
       <SaveMessage text={errorMessage} />
     </section>

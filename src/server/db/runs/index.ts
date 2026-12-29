@@ -23,6 +23,11 @@ const openRowSchema = z.object({
   pid: z.number().int().positive().nullable(),
   started_at: z.date(),
 });
+const dayRunRowSchema = z.object({
+  outcome: z.enum(STORED_OUTCOMES),
+  slept: z.boolean(),
+  ended_at: z.date().nullable(),
+});
 
 export interface Runs {
   runs: RunRecord[];
@@ -54,6 +59,21 @@ export const readLatestRuns = async (
       problem: `The run records are not in the expected shape (${describeProblem(error)})`,
     };
   }
+};
+
+export const readSleepCutAt = async (
+  db: Queryable,
+  userId: string,
+  day: string,
+): Promise<Date | null> => {
+  const { rows } = await db.query(
+    "select outcome, slept, ended_at from runs where user_id = $1 and day = $2::date and kind = 'crawl' order by started_at desc, id desc limit 1",
+    [userId, day],
+  );
+  const latest = z.array(dayRunRowSchema).parse(rows)[0];
+  return latest !== undefined && latest.outcome === 'interrupted' && latest.slept
+    ? latest.ended_at
+    : null;
 };
 
 export type RunOpening =

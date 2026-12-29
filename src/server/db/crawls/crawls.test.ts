@@ -580,6 +580,52 @@ describe('finishCrawl', () => {
     expect(await count('postings')).toBe(0);
   });
 
+  it('keeps that the Mac slept during a run the script had to leave, and that it did not in one stopped otherwise', async () => {
+    await emptyTables(database.pool);
+    const cut = await start();
+    if (cut.kind !== 'started') throw new Error('The crawl did not start.');
+
+    expect(
+      await finishCrawl(
+        database.pool,
+        OWNER_ID,
+        {
+          runId: cut.crawl.runId,
+          lease: LEASE,
+          outcome: 'interrupted',
+          detail: 'the Mac slept for 6 h 58 min during the run',
+          slept: true,
+        },
+        ENDED_AT,
+      ),
+    ).toBe('stored');
+    const stopped = await start();
+    if (stopped.kind !== 'started') throw new Error('The crawl did not start.');
+    await finishCrawl(
+      database.pool,
+      OWNER_ID,
+      {
+        runId: stopped.crawl.runId,
+        lease: LEASE,
+        outcome: 'interrupted',
+        detail: 'stopped by SIGTERM',
+      },
+      ENDED_AT,
+    );
+
+    const { rows } = await database.pool.query(
+      'select outcome, detail, slept from runs order by id',
+    );
+    expect(rows).toEqual([
+      {
+        outcome: 'interrupted',
+        detail: 'the Mac slept for 6 h 58 min during the run',
+        slept: true,
+      },
+      { outcome: 'interrupted', detail: 'stopped by SIGTERM', slept: false },
+    ]);
+  });
+
   it('leaves an unknown run and a run that was closed already as they are', async () => {
     await emptyTables(database.pool);
     const started = await start();

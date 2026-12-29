@@ -2,6 +2,7 @@ import time
 import urllib.error
 
 import matching
+import run_clock
 import sources
 from boards import career
 from boards.common import CONNECTION_ERRORS, ROW_ERRORS, board_settings
@@ -46,7 +47,7 @@ def probe_candidate(candidate, config, deadline, found):
     is_complete = True
     for kind in CAREER_KINDS:
         for token in candidate_tokens(candidate["company"]):
-            if time.monotonic() >= deadline:
+            if run_clock.out_of_time(deadline):
                 return False
             try:
                 counts = paused_check(kind, token, config)
@@ -81,12 +82,12 @@ def recheck_page(item, config):
 def refresh_pool(pool, config, deadline):
     probed, found, checked = [], [], []
     for candidate in pool.get("candidates") or []:
-        if time.monotonic() >= deadline:
+        if run_clock.out_of_time(deadline):
             break
         if probe_candidate(candidate, config, deadline, found):
             probed.append(candidate["company"])
     for item in pool.get("recheck") or []:
-        if time.monotonic() >= deadline:
+        if run_clock.out_of_time(deadline):
             break
         if item["board"] not in CAREER_KINDS:
             continue

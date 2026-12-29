@@ -4,6 +4,7 @@ import urllib.error
 from unittest import mock
 
 import career_pool
+import run_clock
 from boards import career
 from test_matching import make_config
 
@@ -170,9 +171,15 @@ class RefreshingThePool(unittest.TestCase):
     def test_the_deadline_passing_inside_a_candidate_leaves_it_out_of_probed(self):
         answers = {"https://gh.test/boards/acme/jobs": http_error(404)}
         with answering(answers), mock.patch.object(career_pool, "POOL_PAUSE_SECONDS", 0), \
-                mock.patch("time.monotonic", side_effect=[0, 0, 10, 10, 10]):
+                mock.patch.object(run_clock, "STARTED_ON", (0, time.time())), mock.patch("time.monotonic", side_effect=[0, 0, 10, 10, 10]):
             result = career_pool.refresh_pool({"candidates": [{"company": "Acme", "seenOn": "x"}]}, make_pool_config(), 5)
         self.assertEqual(result["probed"], [])
+
+    def test_the_mac_sleeping_inside_a_candidate_ends_the_run(self):
+        answers = {"https://gh.test/boards/acme/jobs": http_error(404)}
+        with answering(answers), mock.patch.object(career_pool, "POOL_PAUSE_SECONDS", 0), \
+                mock.patch.object(run_clock, "slept_seconds", side_effect=[0, 3600]), self.assertRaises(run_clock.WentToSleep):
+            career_pool.refresh_pool({"candidates": [{"company": "Acme", "seenOn": "x"}]}, make_pool_config(), time.monotonic() + 3600)
 
 
 if __name__ == "__main__":

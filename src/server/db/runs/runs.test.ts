@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { RECENT_RUNS_SHOWN } from '@/core/constants/limits';
 import { makeRunRecord } from '@/test/dayFixture';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
-import { failUnclaimedRun, notePid, openRun, readLatestRuns, readOutcome } from './index';
+import {
+  failUnclaimedRun,
+  notePid,
+  openRun,
+  readLatestRuns,
+  readOutcome,
+  readSleepCutAt,
+} from './index';
 import { OWNER_ID } from '@/server/db/users';
 
 const database = ownTestDatabase();
@@ -14,6 +21,7 @@ interface RunToStore {
   pid?: number;
   outcome?: string;
   kind?: string;
+  slept?: boolean;
 }
 
 const insertRun = async ({
@@ -23,10 +31,11 @@ const insertRun = async ({
   pid = 4242,
   outcome = 'ok',
   kind = 'crawl',
+  slept = false,
 }: RunToStore = {}): Promise<void> => {
   await database.pool.query(
-    'insert into runs (user_id, day, started_at, ended_at, pid, outcome, detail, kind) values ($1, $2::date, $3, $4, $5, $6, $7, $8)',
-    [OWNER_ID, day, startedAt, endedAt, pid, outcome, '', kind],
+    'insert into runs (user_id, day, started_at, ended_at, pid, outcome, detail, kind, slept) values ($1, $2::date, $3, $4, $5, $6, $7, $8, $9)',
+    [OWNER_ID, day, startedAt, endedAt, pid, outcome, '', kind, slept],
   );
 };
 
@@ -210,5 +219,33 @@ describe('failUnclaimedRun', () => {
     await failUnclaimedRun(database.pool, OWNER_ID, rows[0].id, { detail: 'late', now: NOW });
     expect(await readOutcome(database.pool, OWNER_ID, rows[0].id)).toBe('running');
     expect(await readOutcome(database.pool, OWNER_ID, rows[0].id + 1000)).toBeUndefined();
+  });
+});
+
+describe('readSleepCutAt', () => {
+  it('is null for a day without a run, or with one that did not end by sleep', async () => {
+    await emptyTables(database.pool);
+
+    expect(await readSleepCutAt(database.pool, OWNER_ID, '2026-12-15')).toBeNull();
+    await insertRun({ outcome: 'interrupted' });
+    expect(await readSleepCutAt(database.pool, OWNER_ID, '2026-12-15')).toBeNull();
+  });
+
+  it("is when the day's latest run was cut by sleep", async () => {
+    await emptyTables(database.pool);
+    await insertRun({ outcome: 'interrupted', slept: true });
+
+    expect(await readSleepCutAt(database.pool, OWNER_ID, '2026-12-15')).toEqual(
+      new Date('2026-12-15T13:56:02+01:00'),
+    );
+  });
+
+  it('is not met by a run cut by sleep that a later run of the day followed, nor on another day', async () => {
+    await emptyTables(database.pool);
+    await insertRun({ outcome: 'interrupted', slept: true });
+    expect(await readSleepCutAt(database.pool, OWNER_ID, '2026-12-14')).toBeNull();
+
+    await insertRun({ startedAt: '2026-12-15T13:58:10+01:00', pid: 5151 });
+    expect(await readSleepCutAt(database.pool, OWNER_ID, '2026-12-15')).toBeNull();
   });
 });

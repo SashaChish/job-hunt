@@ -1,3 +1,5 @@
+import { MIN_AWAKE_BEFORE_CRAWL_MS, SLEEP_GAP_MS } from '@/core/constants/limits';
+
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
 const formatterIn = (timeZone: string): Intl.DateTimeFormat => {
@@ -54,14 +56,30 @@ export interface DueCheck {
   readonly lastStartedAt: Date | null;
   readonly changedAt: Date | null;
   readonly timeZone: string;
+  readonly sleepCutAt: Date | null;
 }
 
 export const isCrawlDue = (
-  { isEnabled, time, lastStartedAt, changedAt, timeZone }: DueCheck,
+  { isEnabled, time, lastStartedAt, changedAt, timeZone, sleepCutAt }: DueCheck,
   now: Date,
 ): boolean => {
   const due = dueMoment(now, time, timeZone);
   if (!isEnabled || now < due) return false;
   if (changedAt !== null && changedAt >= due) return false;
-  return lastStartedAt === null || lastStartedAt < due;
+  if (lastStartedAt === null || lastStartedAt < due) return true;
+  return sleepCutAt !== null && sleepCutAt > lastStartedAt;
 };
+
+export interface AwakeWindow {
+  readonly lastTickAt: Date;
+  readonly wokeAt: Date;
+}
+
+export const awakeWindowAt = (previous: AwakeWindow | null, now: Date): AwakeWindow => {
+  if (previous === null || now.getTime() - previous.lastTickAt.getTime() > SLEEP_GAP_MS)
+    return { lastTickAt: now, wokeAt: now };
+  return { lastTickAt: now, wokeAt: previous.wokeAt };
+};
+
+export const isAwakeLongEnough = (wokeAt: Date, now: Date): boolean =>
+  now.getTime() - wokeAt.getTime() >= MIN_AWAKE_BEFORE_CRAWL_MS;

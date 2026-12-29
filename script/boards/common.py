@@ -12,6 +12,7 @@ import zlib
 from email.utils import parsedate_to_datetime
 
 import matching
+import run_clock
 import vocab
 
 REQUEST_TIMEOUT_SECONDS = 120
@@ -73,6 +74,7 @@ def fetch_text(url):
         try:
             return fetch_text_once(url)
         except CONNECTION_ERRORS as error:
+            run_clock.end_if_slept()
             is_final_answer = isinstance(error, urllib.error.HTTPError) and error.code < 500 and error.code != TOO_MANY_REQUESTS
             if retry == REQUEST_RETRIES or is_final_answer:
                 raise

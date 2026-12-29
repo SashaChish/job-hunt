@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 import { describe, expect, it } from 'vitest';
+import { MIN_AWAKE_BEFORE_CRAWL_MS } from '@/core/constants/limits';
 import { localParts, momentOf } from '@/core/domain/scheduleRule';
 import { saveSchedule } from '@/server/db/schedules';
 import { emptyTables, ownTestDatabase } from '@/test/testDatabase';
@@ -16,16 +17,40 @@ const clockAt = (time: string): (() => Date) => {
   return () => momentOf(localParts(now, ZONE).date, time, ZONE);
 };
 
-const tickWith = async (time: string, start: TickContext['start']): Promise<string> =>
-  (
+const tickWith = async (
+  time: string,
+  start: TickContext['start'],
+  awakeFor = 60 * 60_000,
+): Promise<string> => {
+  const moment = clockAt(time)();
+  return (
     await startDueCrawl({
       pool: database.pool,
       userId: OWNER_ID,
-      now: clockAt(time),
+      now: () => moment,
+      awakeSince: new Date(moment.getTime() - awakeFor),
       access: ACCESS,
       start,
     })
   ).kind;
+};
+
+const storeRun = async ({
+  startedAt,
+  endedAt,
+  outcome,
+  slept = false,
+}: {
+  startedAt: Date;
+  endedAt: Date;
+  outcome: string;
+  slept?: boolean;
+}): Promise<void> => {
+  await database.pool.query(
+    'insert into runs (user_id, day, started_at, ended_at, pid, outcome, detail, slept) values ($1, $2::date, $3, $4, 4242, $5, $6, $7)',
+    [OWNER_ID, localParts(startedAt, ZONE).date, startedAt, endedAt, outcome, '', slept],
+  );
+};
 
 const startedStarts = (): { start: TickContext['start']; count: () => number } => {
   let count = 0;
@@ -89,6 +114,87 @@ describe('startDueCrawl', () => {
 
     expect(await tickWith('10:00', start)).toBe('not due');
     expect(count()).toBe(0);
+  });
+
+  it('waits until the Mac has been awake for a few minutes, as it never is in a background wake', async () => {
+    await emptyTables(database.pool);
+    await saveSchedule(
+      database.pool,
+      OWNER_ID,
+      { isEnabled: true, time: '09:00' },
+      clockAt('08:00')(),
+    );
+    const { start, count } = startedStarts();
+
+    expect(await tickWith('09:18', start, 0)).toBe('not due');
+    expect(await tickWith('09:19', start, MIN_AWAKE_BEFORE_CRAWL_MS - 1000)).toBe('not due');
+    expect(count()).toBe(0);
+    expect(await tickWith('09:20', start)).toBe('started');
+    expect(count()).toBe(1);
+  });
+
+  it('gives the day its crawl again once the run it started was cut by sleep, and once only', async () => {
+    await emptyTables(database.pool);
+    await saveSchedule(
+      database.pool,
+      OWNER_ID,
+      { isEnabled: true, time: '09:00' },
+      clockAt('08:00')(),
+    );
+    const { start, count } = startedStarts();
+    expect(await tickWith('09:00', start)).toBe('started');
+    await storeRun({
+      startedAt: clockAt('09:00')(),
+      endedAt: clockAt('14:00')(),
+      outcome: 'interrupted',
+      slept: true,
+    });
+
+    expect(await tickWith('14:10', start)).toBe('started');
+    expect(await tickWith('14:40', start)).toBe('not due');
+    expect(count()).toBe(2);
+  });
+
+  it('gives the day no second crawl when a run came after the one cut by sleep', async () => {
+    await emptyTables(database.pool);
+    await saveSchedule(
+      database.pool,
+      OWNER_ID,
+      { isEnabled: true, time: '09:00' },
+      clockAt('08:00')(),
+    );
+    const { start, count } = startedStarts();
+    expect(await tickWith('09:00', start)).toBe('started');
+    await storeRun({
+      startedAt: clockAt('09:00')(),
+      endedAt: clockAt('14:00')(),
+      outcome: 'interrupted',
+      slept: true,
+    });
+    await storeRun({ startedAt: clockAt('14:02')(), endedAt: clockAt('14:07')(), outcome: 'ok' });
+
+    expect(await tickWith('14:10', start)).toBe('not due');
+    expect(count()).toBe(1);
+  });
+
+  it('gives the day no second crawl when its run did not finish for another reason', async () => {
+    await emptyTables(database.pool);
+    await saveSchedule(
+      database.pool,
+      OWNER_ID,
+      { isEnabled: true, time: '09:00' },
+      clockAt('08:00')(),
+    );
+    const { start, count } = startedStarts();
+    expect(await tickWith('09:00', start)).toBe('started');
+    await storeRun({
+      startedAt: clockAt('09:00')(),
+      endedAt: clockAt('09:02')(),
+      outcome: 'interrupted',
+    });
+
+    expect(await tickWith('09:10', start)).toBe('not due');
+    expect(count()).toBe(1);
   });
 
   it('lets one crawl start when several ticks race for the same day', async () => {

@@ -11,6 +11,7 @@ import urllib.error
 import career_pool
 import crawl_api
 import matching
+import run_clock
 import sources
 
 RUN_DEADLINE_SECONDS = 50 * 60
@@ -63,10 +64,6 @@ def representative_copy(copies, config):
         return (role["work_mode"] != "remote", not has_accepted_city, role["id"])
 
     return min(copies, key=distance_from_preferred)
-
-
-def past_deadline(deadline):
-    return time.monotonic() >= deadline
 
 
 def assess_role(source, role, config, today, unreadable_pages):
@@ -182,7 +179,7 @@ def assess_source(source_name, source, config, memory, is_first_run, today, dead
         if failure:
             board.drop_from_listing(role, failure, role["ids"], dropped_before)
             continue
-        if past_deadline(deadline):
+        if run_clock.out_of_time(deadline):
             left_for_next_run += 1
             continue
         if source.get("opens_job_page", True):
@@ -226,7 +223,7 @@ def match_ratio(role):
 def read_boards(boards_to_read, config, memory, is_first_run, today, deadline):
     boards, unread = [], []
     for source_name, source in boards_to_read.items():
-        if past_deadline(deadline):
+        if run_clock.out_of_time(deadline):
             unread.append(f"{source_name}: not started, the run deadline had passed")
             continue
         try:
@@ -431,16 +428,16 @@ def run(start):
         "postings": {"listed": listed, "dismissed": dismissed},
         "reportedRoles": [matching.identity_to_json(role["identity"]) for role in roles],
     }
-    if start.get("careerPool") and not past_deadline(deadline):
+    if start.get("careerPool") and not run_clock.out_of_time(deadline):
         career_pages = refresh_career_pages(start["careerPool"], settings, deadline)
         if career_pages is not None:
             report["careerPages"] = career_pages
     return headline, report, rates if has_todays_rates else None
 
 
-def report_end(outcome, detail):
+def report_end(outcome, detail, slept=False):
     try:
-        crawl_api.finish(outcome, detail)
+        crawl_api.finish(outcome, detail, slept=slept)
     except crawl_api.CrawlRejected as error:
         print(f"The dashboard did not take the end of the run: {error}", file=sys.stderr)
 
@@ -454,6 +451,9 @@ def run_recorded():
     except Terminated:
         report_end("interrupted", "stopped by SIGTERM")
         return TERMINATED_EXIT_CODE
+    except run_clock.WentToSleep as slept:
+        report_end("interrupted", f"the Mac slept for {run_clock.format_duration(slept.seconds)} during the run", slept=True)
+        return 1
 
 
 def run_and_report():
