@@ -1,5 +1,6 @@
 ---
 import { Button } from '@/components/Button/Button';
+import { Card } from '@/components/Card/Card';
 import { ROUTES } from '@/core/constants/routes';
 import { appDatabase } from '@/server/appDatabase';
 import { readRoleStatuses } from '@/server/db/roleStatuses';
@@ -8,7 +9,7 @@ import { currentUserId } from '@/server/db/users';
 import { formatDayDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
-import { WarningIcon } from '@/components/WarningIcon/WarningIcon';
+import { WarningIcon } from '@/components/Icons/WarningIcon';
 import BoardsTable from './BoardsTable.astro';
 import { daySummary } from '@/features/day/utils/daySummary';
 import DayMatches from './DayMatches.astro';
@@ -74,22 +75,18 @@ const [{ older, newer }, { roleStatuses, problem: roleStatusesProblem }] = await
       <DayMatches day={day} roleStatuses={roleStatuses} />
 
       {day.rejected.length > 0 && (
-        <section class="card">
-          <h2>
-            Filtered out<span class="count">{day.rejected.length}</span>
-          </h2>
-          <p class="section-note">
-            Grouped by reason, the most common first; roles whose title named no looked-for role
-            come last. Open a group to see its roles.
-          </p>
+        <Card
+          title="Filtered out"
+          count={day.rejected.length}
+          note="Grouped by reason, the most common first; roles whose title named no looked-for role come last. Open a group to see its roles."
+        >
           <FilteredOutGroups roles={day.rejected} />
-        </section>
+        </Card>
       )}
 
-      <section class="card">
-        <h2>Boards</h2>
+      <Card title="Boards">
         <BoardsTable boards={day.boards} unread={day.unread} />
-      </section>
+      </Card>
     </Fragment>
   )}
 </BaseLayout>

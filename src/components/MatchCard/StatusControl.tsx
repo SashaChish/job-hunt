@@ -1,4 +1,4 @@
-import type { Status } from '@/core/constants/statuses';
+import { noteFieldLabel, statusFieldLabel, type Status } from '@/core/constants/statuses';
 import type { RoleStatus } from '@/core/schemas/roleStatus';
 import { NoteEditor } from '@/components/NoteEditor/NoteEditor';
 import { StatusSelect } from '@/components/StatusSelect/StatusSelect';
@@ -27,7 +27,7 @@ export const StatusControl = ({
         Status
       </span>
       <StatusSelect
-        label={`Status of ${roleTitle}`}
+        label={statusFieldLabel(roleTitle)}
         status={roleStatus?.status ?? null}
         isSaving={isSaving}
         onStatusChange={onStatusChange}
@@ -35,7 +35,7 @@ export const StatusControl = ({
     </span>
     <div className="status-control-note">
       <NoteEditor
-        label={`Note on ${roleTitle}`}
+        label={noteFieldLabel(roleTitle)}
         value={roleStatus?.note ?? ''}
         isSaving={isSaving}
         errorMessage={errorMessage}

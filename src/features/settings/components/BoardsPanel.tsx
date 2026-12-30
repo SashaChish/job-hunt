@@ -1,3 +1,4 @@
+import { Card } from '@/components/Card/Card';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import type { BoardName } from '@/core/constants/boards';
 import { ROUTES } from '@/core/constants/routes';
@@ -6,9 +7,9 @@ import type { CareerCompany } from '@/core/schemas/careerCompanies';
 import { useBoardSwitches } from '@/features/settings/hooks/useBoardSwitches';
 import { useCareerCompanies } from '@/features/settings/hooks/useCareerCompanies';
 import { boardGroups } from '@/features/settings/utils/boardGroups';
+import '@/features/settings/styles/settings-board.css';
 import '@/features/settings/styles/settings-split.css';
 import { AskedBoardCard } from './AskedBoardCard';
-import { BoardPlaceholder } from './BoardPlaceholder';
 import { BoardsList } from './BoardsList';
 import { CareerCompaniesCard } from './CareerCompaniesCard';
 
@@ -72,9 +73,10 @@ export const BoardsPanel = ({
           <span aria-hidden="true">←</span> All boards
         </a>
         {isAskedBoard && !isOpenBoardOn && (
-          <BoardPlaceholder
+          <Card
             title={`${openBoard.name} is switched off`}
-            text="It is not read at the next run. What it is asked for is set on the General tab."
+            note="It is not read at the next run. What it is asked for is set on the General tab."
+            className="settings-board"
           />
         )}
         {isAskedBoard && isOpenBoardOn && <AskedBoardCard board={openBoard} />}

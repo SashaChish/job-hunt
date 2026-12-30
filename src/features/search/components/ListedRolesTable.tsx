@@ -2,36 +2,84 @@ import { JobLinkList } from '@/components/JobLinks/JobLinkList';
 import { NoteEditor } from '@/components/NoteEditor/NoteEditor';
 import { SortHeader } from '@/components/SortHeader/SortHeader';
 import { StatusSelect } from '@/components/StatusSelect/StatusSelect';
-import type { Status } from '@/core/constants/statuses';
+import { noteFieldLabel, statusFieldLabel } from '@/core/constants/statuses';
 import { ROUTES } from '@/core/constants/routes';
-import type { RoleStatuses } from '@/core/schemas/roleStatus';
+import { roleEditorView } from '@/core/domain/roleStatusEntry';
+import type { RoleStatusesEditor } from '@/core/hooks/useRoleStatuses';
 import { formatDayDate } from '@/core/utils/formatDate';
 import { SORTABLE_COLUMNS } from '@/features/search/constants';
 import type { ListedRoleRow, Sort } from '@/features/search/types';
 import { nextSort } from '@/features/search/utils/roleFilters';
 import { StatusSinceCell } from './StatusSinceCell';
 
+interface ListedRoleLineProps {
+  row: ListedRoleRow;
+  editor: RoleStatusesEditor;
+}
+
+const ListedRoleLine = ({ row, editor }: ListedRoleLineProps) => {
+  const { roleStatus, isSaving, errorMessage } = roleEditorView(editor, row.key);
+  return (
+    <tr data-role-key={row.key}>
+      <td className="wrap">
+        <span className="cell-title">{row.title}</span>
+        <br />
+        <span className="cell-secondary">{row.company}</span>
+      </td>
+      <td>
+        <span className="search-board-cut" title={row.salary}>
+          {row.salary}
+        </span>
+      </td>
+      <td>{row.modeText}</td>
+      <td>
+        <span className="search-board-cut" title={row.match}>
+          {row.match}
+        </span>
+      </td>
+      <td className="nowrap">
+        <a href={ROUTES.day(row.foundOn)}>{formatDayDate(row.foundOn)}</a>
+      </td>
+      <td className="nowrap">
+        <StatusSinceCell roleStatus={roleStatus} />
+      </td>
+      <td>
+        <StatusSelect
+          label={statusFieldLabel(row.title)}
+          status={roleStatus?.status ?? null}
+          isSaving={isSaving}
+          onStatusChange={(status) => void editor.changeStatus(row.key, status)}
+        />
+        <span className="search-board-message" role="status">
+          {errorMessage}
+        </span>
+      </td>
+      <td>
+        <div className="search-board-note">
+          <NoteEditor
+            label={noteFieldLabel(row.title)}
+            value={roleStatus?.note ?? ''}
+            isSaving={isSaving}
+            errorMessage={errorMessage}
+            onSave={(note) => editor.changeNote(row.key, note)}
+          />
+        </div>
+      </td>
+      <td>
+        <JobLinkList links={row.links} />
+      </td>
+    </tr>
+  );
+};
+
 interface ListedRolesTableProps {
   rows: readonly ListedRoleRow[];
   sort: Sort;
-  roleStatuses: RoleStatuses;
-  savingKeys: ReadonlySet<string>;
-  errors: Readonly<Record<string, string>>;
+  editor: RoleStatusesEditor;
   onSort: (sort: Sort) => void;
-  onStatusChange: (key: string, status: Status | null) => void;
-  onNoteSave: (key: string, note: string) => Promise<boolean>;
 }
 
-export const ListedRolesTable = ({
-  rows,
-  sort,
-  roleStatuses,
-  savingKeys,
-  errors,
-  onSort,
-  onStatusChange,
-  onNoteSave,
-}: ListedRolesTableProps) => {
+export const ListedRolesTable = ({ rows, sort, editor, onSort }: ListedRolesTableProps) => {
   const sortDirectionOf = (column: Sort['column']) =>
     sort.column === column ? sort.direction : null;
 
@@ -54,55 +102,7 @@ export const ListedRolesTable = ({
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.key} data-role-key={row.key}>
-            <td className="wrap">
-              <span className="cell-title">{row.title}</span>
-              <br />
-              <span className="cell-secondary">{row.company}</span>
-            </td>
-            <td>
-              <span className="search-board-cut" title={row.salary}>
-                {row.salary}
-              </span>
-            </td>
-            <td>{row.modeText}</td>
-            <td>
-              <span className="search-board-cut" title={row.match}>
-                {row.match}
-              </span>
-            </td>
-            <td className="nowrap">
-              <a href={ROUTES.day(row.foundOn)}>{formatDayDate(row.foundOn)}</a>
-            </td>
-            <td className="nowrap">
-              <StatusSinceCell roleStatus={roleStatuses[row.key]} />
-            </td>
-            <td>
-              <StatusSelect
-                label={`Status of ${row.title}`}
-                status={roleStatuses[row.key]?.status ?? null}
-                isSaving={savingKeys.has(row.key)}
-                onStatusChange={(status) => onStatusChange(row.key, status)}
-              />
-              <span className="search-board-message" role="status">
-                {errors[row.key] ?? ''}
-              </span>
-            </td>
-            <td>
-              <div className="search-board-note">
-                <NoteEditor
-                  label={`Note on ${row.title}`}
-                  value={roleStatuses[row.key]?.note ?? ''}
-                  isSaving={savingKeys.has(row.key)}
-                  errorMessage={errors[row.key] ?? ''}
-                  onSave={(note) => onNoteSave(row.key, note)}
-                />
-              </div>
-            </td>
-            <td>
-              <JobLinkList links={row.links} />
-            </td>
-          </tr>
+          <ListedRoleLine key={row.key} row={row} editor={editor} />
         ))}
       </tbody>
     </table>

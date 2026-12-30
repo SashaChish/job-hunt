@@ -1,8 +1,8 @@
+import { ExternalLink } from '@/components/ExternalLink/ExternalLink';
 import { REJECTED_SEARCH_LIMIT } from '@/core/constants/limits';
 import { ROUTES } from '@/core/constants/routes';
 import { formatDayDate } from '@/core/utils/formatDate';
 import type { DroppedRoleRow } from '@/core/schemas/droppedSearchSchema';
-import { isHttpUrl } from '@/core/utils/httpUrl';
 
 interface DroppedRolesTableProps {
   rows: readonly DroppedRoleRow[];
@@ -28,13 +28,7 @@ export const DroppedRolesTable = ({ rows, totalCount }: DroppedRolesTableProps) 
             {rows.map((row) => (
               <tr key={row.id}>
                 <td className="wrap">
-                  {isHttpUrl(row.url) ? (
-                    <a href={row.url} target="_blank" rel="noopener noreferrer">
-                      {row.title}
-                    </a>
-                  ) : (
-                    row.title
-                  )}
+                  <ExternalLink href={row.url}>{row.title}</ExternalLink>
                 </td>
                 <td>{row.company}</td>
                 <td>{row.reason}</td>

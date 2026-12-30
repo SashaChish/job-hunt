@@ -1,5 +1,5 @@
 ---
-import { isHttpUrl } from '@/core/utils/httpUrl';
+import { ExternalLink } from '@/components/ExternalLink/ExternalLink';
 import { formatSalary } from '@/core/utils/formatRole';
 import { groupRejections } from '@/core/domain/rejectionGroups';
 import type { Rejected } from '@/core/schemas/daySchema';
@@ -34,16 +34,7 @@ const groups = groupRejections(roles);
               <tr>
                 <td>{role.source}</td>
                 <td class="wrap">
-                  {isHttpUrl(role.url) ? (
-                    <a href={role.url} target="_blank" rel="noopener noreferrer">
-                      {role.title}{' '}
-                      <span class="new-tab" aria-hidden="true">
-                        ↗
-                      </span>
-                    </a>
-                  ) : (
-                    role.title
-                  )}
+                  <ExternalLink href={role.url}>{role.title}</ExternalLink>
                 </td>
                 <td>{role.company}</td>
                 <td>{formatSalary(role.contracts)}</td>

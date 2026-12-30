@@ -1,6 +1,6 @@
 import { Button } from '@/components/Button/Button';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
-import { WarningIcon } from '@/components/WarningIcon/WarningIcon';
+import { WarningIcon } from '@/components/Icons/WarningIcon';
 import { ROUTES } from '@/core/constants/routes';
 import type { DayHead } from '@/core/schemas/daySchema';
 import type { RunStatus, ScheduleState } from '@/core/schemas/runSchema';

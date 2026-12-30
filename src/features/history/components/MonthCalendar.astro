@@ -20,11 +20,6 @@ const MONTHS_IN_YEAR = 12;
 /* The week starts on a Monday, as weeksOfMonth lays it out. */
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-const DOUBLE_LEFT = ['M7.5 3.5 4 7l3.5 3.5', 'M11.5 3.5 8 7l3.5 3.5'];
-const SINGLE_LEFT = ['M8.5 3.5 5 7l3.5 3.5'];
-const SINGLE_RIGHT = ['M5.5 3.5 9 7l-3.5 3.5'];
-const DOUBLE_RIGHT = ['M6.5 3.5 10 7l-3.5 3.5', 'M2.5 3.5 6 7l-3.5 3.5'];
-
 const UPPER_BOUNDS: [number, string][] = [
   [2, '1'],
   [5, '2'],
@@ -45,13 +40,13 @@ const stepsBack = [
   {
     name: 'Previous year',
     target: shiftMonth(month, -MONTHS_IN_YEAR),
-    paths: DOUBLE_LEFT,
+    direction: 'double-left' as const,
     reason: nothingBefore,
   },
   {
     name: 'Previous month',
     target: shiftMonth(month, -1),
-    paths: SINGLE_LEFT,
+    direction: 'left' as const,
     reason: nothingBefore,
   },
 ];
@@ -59,13 +54,13 @@ const stepsOn = [
   {
     name: 'Next month',
     target: shiftMonth(month, 1),
-    paths: SINGLE_RIGHT,
+    direction: 'right' as const,
     reason: nothingAfter,
   },
   {
     name: 'Next year',
     target: shiftMonth(month, MONTHS_IN_YEAR),
-    paths: DOUBLE_RIGHT,
+    direction: 'double-right' as const,
     reason: nothingAfter,
   },
 ];

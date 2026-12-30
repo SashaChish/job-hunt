@@ -1,9 +1,14 @@
 import { useState, type ReactNode } from 'react';
+import { CloseIcon } from '@/components/Icons/CloseIcon';
+import { StrokeIcon } from '@/components/Icons/StrokeIcon';
 import type { SnackbarAction, SnackbarKind } from '@/core/schemas/snackbarSchema';
 import type { SnackbarNotice } from '@/core/state/snackbarSlice';
 import { SNACKBAR_DURATION_MS } from '@/core/constants/limits';
 import { useAppStore } from '@/core/state';
 import './snackbar.css';
+
+const SIGN_STROKE_WIDTH = 1.8;
+const CLOSE_ICON_SIZE = 16;
 
 const SIGNS: Record<SnackbarKind, ReactNode> = {
   info: (
@@ -27,19 +32,7 @@ interface SnackbarSignProps {
 }
 
 const SnackbarSign = ({ kind }: SnackbarSignProps) => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 14 14"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    {SIGNS[kind]}
-  </svg>
+  <StrokeIcon strokeWidth={SIGN_STROKE_WIDTH}>{SIGNS[kind]}</StrokeIcon>
 );
 
 interface SnackbarActionLinkProps {
@@ -104,18 +97,7 @@ const SnackbarCard = ({ notice, barOffsetMs }: SnackbarCardProps) => {
       </span>
       <p className="snackbar-title">{message.title}</p>
       <button type="button" className="snackbar-close" aria-label="Dismiss" onClick={dismissNotice}>
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
-        </svg>
+        <CloseIcon size={CLOSE_ICON_SIZE} />
       </button>
       <p className="snackbar-text">{message.text}</p>
       {action !== undefined && (

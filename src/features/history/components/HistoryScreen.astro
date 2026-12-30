@@ -1,4 +1,5 @@
 ---
+import { Card } from '@/components/Card/Card';
 import { MONTH_PARAMETER } from '@/core/constants/routes';
 import { buildHistory } from '@/core/domain/history';
 import { collectRoles } from '@/core/domain/roles';
@@ -13,6 +14,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import BoardYieldTable from './BoardYieldTable.astro';
 import HistoryCharts from './HistoryCharts.astro';
 import MonthCalendar from './MonthCalendar.astro';
+import '@/features/history/styles/history-screen.css';
 
 const db = appDatabase();
 const userId = currentUserId();
@@ -56,19 +58,12 @@ const headline = historyHeadline({
   {hasReports && <HistoryCharts history={history} />}
 
   {days.length > 0 && (
-    <section class="card">
-      <h2>Boards</h2>
-      <p class="section-note">
-        New, filtered out and matches add up over every day. Listings is how many the board returned
-        in the latest run. A board with many listings and no matches costs time in every run.
-      </p>
+    <Card
+      title="Boards"
+      note="New, filtered out and matches add up over every day. Listings is how many the board returned in the latest run. A board with many listings and no matches costs time in every run."
+      className="history-boards"
+    >
       <BoardYieldTable boards={summarizeBoardYield(days, rejectedCounts)} />
-    </section>
+    </Card>
   )}
 </BaseLayout>
-
-<style>
-  .card h2 + .section-note {
-    margin-bottom: var(--space-4);
-  }
-</style>

@@ -1,3 +1,4 @@
+import { Card } from '@/components/Card/Card';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import type { CareerBoard } from '@/core/schemas/boards';
 import type {
@@ -10,6 +11,9 @@ import { CareerCompanyAdd } from './CareerCompanyAdd';
 import { CareerCompanyRow, type CompanyAction } from './CareerCompanyRow';
 import '@/features/settings/styles/settings-board.css';
 import '@/features/settings/styles/settings-companies.css';
+
+const CAREER_PAGE_NOTE =
+  'A run reads every role on the page of each company followed: the Role words do not narrow what it reads, and the rules judge each role as they judge the roles of the other boards.';
 
 const FOLLOWED_ACTIONS: readonly CompanyAction[] = [{ label: 'Unfollow', state: 'proposed' }];
 const PROPOSED_ACTIONS: readonly CompanyAction[] = [
@@ -39,13 +43,7 @@ export const CareerCompaniesCard = ({
 }: CareerCompaniesCardProps) => {
   const { followed, proposed, hidden } = careerCompanyGroups(companies, board.key);
   return (
-    <section className="card settings-board">
-      <h2>{board.name}</h2>
-      <p className="section-note">
-        {board.note} A run reads every role on the page of each company followed: the Role words do
-        not narrow what it reads, and the rules judge each role as they judge the roles of the other
-        boards.
-      </p>
+    <Card title={board.name} note={`${board.note} ${CAREER_PAGE_NOTE}`} className="settings-board">
       {!isOn && (
         <p className="section-note settings-hint">
           Switched off: a run reads none of these pages. Switch it on in the list to read the
@@ -113,6 +111,6 @@ export const CareerCompaniesCard = ({
           </ul>
         </details>
       )}
-    </section>
+    </Card>
   );
 };

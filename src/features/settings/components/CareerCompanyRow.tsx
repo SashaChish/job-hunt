@@ -1,5 +1,6 @@
 import { Button } from '@/components/Button/Button';
-import { WarningIcon } from '@/components/WarningIcon/WarningIcon';
+import { ExternalLink } from '@/components/ExternalLink/ExternalLink';
+import { WarningIcon } from '@/components/Icons/WarningIcon';
 import { careerPageUrl, type CareerBoard } from '@/core/schemas/boards';
 import type { CareerCompany, CareerCompanyState } from '@/core/schemas/careerCompanies';
 import { checkedWhen, foundWhere, roleCounts } from '@/features/settings/utils/careerCompanyFacts';
@@ -32,14 +33,12 @@ export const CareerCompanyRow = ({
     <li className="settings-companies-row">
       <div className="settings-companies-company">
         <span className="settings-companies-name">{company.name}</span>
-        <a
+        <ExternalLink
           className="settings-companies-link"
           href={careerPageUrl(board, company.token)}
-          target="_blank"
-          rel="noopener noreferrer"
         >
           {company.token}
-        </a>
+        </ExternalLink>
         <span className="settings-companies-facts">{facts.join(' · ')}</span>
         {company.goneAt !== null && (
           <span className="settings-companies-gone">

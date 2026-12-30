@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
+import { Card } from '@/components/Card/Card';
 import { Checkbox } from '@/components/Checkbox/Checkbox';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
 import { TimeField } from '@/components/TimeField/TimeField';
@@ -62,8 +63,7 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
   };
 
   return (
-    <section className="card settings-board">
-      <h2>Daily schedule</h2>
+    <Card title="Daily schedule" className="settings-board">
       <form className="settings-form" onSubmit={(event) => void handleSubmit(event)}>
         <div className="settings-run">
           <Checkbox
@@ -89,6 +89,6 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
         the dashboard is back and the Mac has been awake for three minutes.
       </p>
       <SaveMessage text={errorMessage} />
-    </section>
+    </Card>
   );
 };

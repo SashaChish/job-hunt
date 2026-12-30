@@ -1,25 +1,9 @@
 import { useId, useState } from 'react';
+import { ChevronIcon } from '@/components/Icons/ChevronIcon';
 import { ROUTES } from '@/core/constants/routes';
 import { RUN_OUTCOME_LABELS } from '@/features/dashboard/constants';
 import type { RunHistoryRow } from '@/features/dashboard/utils/runText';
 import { RunStateIcon } from './RunStateIcon';
-
-const ChevronIcon = () => (
-  <svg
-    className="last-runs-chevron"
-    width="14"
-    height="14"
-    viewBox="0 0 14 14"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.5}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M3.5 5.5 7 9l3.5-3.5" />
-  </svg>
-);
 
 interface LastRunsRowProps {
   row: RunHistoryRow;
@@ -46,7 +30,7 @@ const LastRunsRow = ({ row }: LastRunsRowProps) => {
             onClick={() => setIsOpen((wasOpen) => !wasOpen)}
           >
             Details
-            <ChevronIcon />
+            <ChevronIcon direction="down" className="last-runs-chevron" />
           </button>
           <p className="last-runs-detail" id={detailId} hidden={!isOpen}>
             {detail}

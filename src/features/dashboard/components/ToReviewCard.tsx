@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Card } from '@/components/Card/Card';
 import { MatchCards } from '@/components/MatchCard/MatchCards';
 import { ROUTES } from '@/core/constants/routes';
 import type { Status } from '@/core/constants/statuses';
@@ -50,13 +51,13 @@ export const ToReviewCard = ({ cards, roleStatuses }: ToReviewCardProps) => {
   };
 
   return (
-    <section className="card to-review-card">
-      <h2 ref={headingRef} tabIndex={-1}>
-        To review<span className="count">{awaiting.length}</span>
-      </h2>
-      <p className="section-note">
-        {hasJudgedAll ? 'Nothing left to review.' : reviewNote(cards, editor.roleStatuses)}
-      </p>
+    <Card
+      title="To review"
+      count={awaiting.length}
+      note={hasJudgedAll ? 'Nothing left to review.' : reviewNote(cards, editor.roleStatuses)}
+      className="to-review-card"
+      headingRef={headingRef}
+    >
       <div ref={listRef}>
         <MatchCards cards={shown} editor={{ ...editor, changeStatus }} />
       </div>
@@ -65,6 +66,6 @@ export const ToReviewCard = ({ cards, roleStatuses }: ToReviewCardProps) => {
           <a href={ROUTES.review}>See all {awaiting.length} on Review</a>
         </p>
       )}
-    </section>
+    </Card>
   );
 };

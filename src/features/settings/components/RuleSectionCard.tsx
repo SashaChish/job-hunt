@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode, type SubmitEvent } from 'react';
 import { Button } from '@/components/Button/Button';
+import { Card } from '@/components/Card/Card';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
 import { saveRuleSection } from '@/core/requests/saveRuleSection';
@@ -161,9 +162,7 @@ export const RuleSectionCard = ({
   };
 
   return (
-    <section className="card settings-board">
-      <h2>{section.title}</h2>
-      <p className="section-note">{section.note}</p>
+    <Card title={section.title} note={section.note} className="settings-board">
       {hasForm && !isStored && (
         <p className="section-note settings-hint">
           Nothing of this section is stored yet. Fill it in and save it.
@@ -235,6 +234,6 @@ export const RuleSectionCard = ({
           </form>
         ))}
       {footer}
-    </section>
+    </Card>
   );
 };

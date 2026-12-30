@@ -2,6 +2,27 @@ import type { Status } from '@/core/constants/statuses';
 import { statusSince } from '@/core/domain/followUp';
 import type { RoleStatus, RoleStatuses } from '@/core/schemas/roleStatus';
 
+export interface RoleStatusesView {
+  roleStatuses: RoleStatuses;
+  savingKeys: ReadonlySet<string>;
+  errors: Readonly<Record<string, string>>;
+}
+
+export interface RoleEditorView {
+  roleStatus: RoleStatus | undefined;
+  isSaving: boolean;
+  errorMessage: string;
+}
+
+export const roleEditorView = (
+  { roleStatuses, savingKeys, errors }: RoleStatusesView,
+  key: string,
+): RoleEditorView => ({
+  roleStatus: roleStatuses[key],
+  isSaving: savingKeys.has(key),
+  errorMessage: errors[key] ?? '',
+});
+
 export const withoutKey = <T>(
   record: Readonly<Record<string, T>>,
   key: string,

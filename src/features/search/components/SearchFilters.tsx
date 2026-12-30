@@ -1,4 +1,5 @@
 import { SelectField } from '@/components/SelectField/SelectField';
+import { TextField } from '@/components/TextField/TextField';
 import { getStatusLabel, NO_STATUS_LABEL, STATUSES } from '@/core/constants/statuses';
 import { WORK_MODE_KINDS, type WorkModeKind } from '@/core/utils/formatRole';
 import { ALL, NO_STATUS } from '@/features/search/constants';
@@ -36,16 +37,14 @@ export const SearchFilters = ({ filters, rows, onChange }: SearchFiltersProps) =
 
   return (
     <div className="search-filters">
-      <label>
-        Search
-        <input
-          className="text-input"
-          type="search"
-          placeholder="Title or company"
-          value={filters.query}
-          onChange={(event) => onChange({ query: event.target.value })}
-        />
-      </label>
+      <TextField
+        label="Search"
+        type="search"
+        placeholder="Title or company"
+        value={filters.query}
+        isDisabled={false}
+        onChange={(query) => onChange({ query })}
+      />
       <SelectField
         label="Board"
         options={boardOptions}

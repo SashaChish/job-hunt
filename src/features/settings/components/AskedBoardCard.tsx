@@ -1,3 +1,4 @@
+import { Card } from '@/components/Card/Card';
 import type { AskedBoard } from '@/core/schemas/boards';
 import { BoardFacts } from './BoardFacts';
 import '@/features/settings/styles/settings-board.css';
@@ -7,9 +8,7 @@ interface AskedBoardCardProps {
 }
 
 export const AskedBoardCard = ({ board }: AskedBoardCardProps) => (
-  <section className="card settings-board">
-    <h2>{board.name}</h2>
-    <p className="section-note">{board.note}</p>
+  <Card title={board.name} note={board.note} className="settings-board">
     <BoardFacts board={board} />
-  </section>
+  </Card>
 );

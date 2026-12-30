@@ -1,4 +1,5 @@
 ---
+import { ChevronIcon, type ChevronDirection } from '@/components/Icons/ChevronIcon';
 import { ROUTES } from '@/core/constants/routes';
 import { formatMonth } from '@/core/utils/formatDate';
 import '@/features/history/styles/month-step.css';
@@ -6,12 +7,12 @@ import '@/features/history/styles/month-step.css';
 interface Props {
   name: string;
   target: string;
-  paths: string[];
+  direction: ChevronDirection;
   isEnabled: boolean;
   reason: string;
 }
 
-const { name, target, paths, isEnabled, reason } = Astro.props;
+const { name, target, direction, isEnabled, reason } = Astro.props;
 const label = isEnabled ? formatMonth(target) : reason;
 ---
 
@@ -24,19 +25,5 @@ const label = isEnabled ? formatMonth(target) : reason;
   aria-label={`${name}: ${label}`}
   data-tooltip={isEnabled ? undefined : `${name}|${reason}`}
 >
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 14 14"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="1.5"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    {paths.map((line) => (
-      <path d={line} />
-    ))}
-  </svg>
+  <ChevronIcon direction={direction} />
 </a>

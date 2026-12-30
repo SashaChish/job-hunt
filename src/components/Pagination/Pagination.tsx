@@ -1,32 +1,13 @@
+import { ChevronIcon, type ChevronDirection } from '@/components/Icons/ChevronIcon';
 import { pageItems } from './pageNumbers';
 import './pagination.css';
 
 type StepDirection = 'previous' | 'next';
 
-const CHEVRON_PATHS: Record<StepDirection, string> = {
-  previous: 'M8.5 3.5 5 7l3.5 3.5',
-  next: 'M5.5 3.5 9 7l-3.5 3.5',
+const STEP_CHEVRONS: Record<StepDirection, ChevronDirection> = {
+  previous: 'left',
+  next: 'right',
 };
-
-interface ChevronIconProps {
-  direction: StepDirection;
-}
-
-const ChevronIcon = ({ direction }: ChevronIconProps) => (
-  <svg
-    width="14"
-    height="14"
-    viewBox="0 0 14 14"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.5}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d={CHEVRON_PATHS[direction]} />
-  </svg>
-);
 
 interface PaginationStepProps {
   direction: StepDirection;
@@ -43,7 +24,7 @@ const PaginationStep = ({ direction, label, isDisabled, onClick }: PaginationSte
     aria-label={label}
     onClick={onClick}
   >
-    <ChevronIcon direction={direction} />
+    <ChevronIcon direction={STEP_CHEVRONS[direction]} />
   </button>
 );
 

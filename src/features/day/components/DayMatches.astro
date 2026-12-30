@@ -1,4 +1,5 @@
 ---
+import { Card } from '@/components/Card/Card';
 import { MatchList } from '@/components/MatchCard/MatchList';
 import type { Day } from '@/core/schemas/daySchema';
 import type { RoleStatuses } from '@/core/schemas/roleStatus';
@@ -13,11 +14,11 @@ const { day, roleStatuses } = Astro.props;
 const { stated, unstated, roleStatuses: shownRoleStatuses } = dayMatchCards(day, roleStatuses);
 ---
 
-<section class="card">
-  <h2>
-    Matches<span class="count">{day.matches.length}</span>
-  </h2>
-  {day.matches.length === 0 && <p class="section-note">No new vacancy matched on this day.</p>}
+<Card
+  title="Matches"
+  count={day.matches.length}
+  note={day.matches.length === 0 ? 'No new vacancy matched on this day.' : undefined}
+>
   {stated.length > 0 && <MatchList client:load cards={stated} roleStatuses={shownRoleStatuses} />}
   {unstated.length > 0 && (
     <>
@@ -25,7 +26,7 @@ const { stated, unstated, roleStatuses: shownRoleStatuses } = dayMatchCards(day,
       <MatchList client:load cards={unstated} roleStatuses={shownRoleStatuses} />
     </>
   )}
-</section>
+</Card>
 
 <style>
   .subsection {

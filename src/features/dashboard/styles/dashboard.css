@@ -46,17 +46,8 @@
 }
 
 .in-progress-card-overdue {
-  display: inline-flex;
   grid-column: 2;
-  align-items: center;
   justify-self: end;
-  gap: var(--space-1);
-  font-weight: var(--font-weight-medium);
-}
-
-.in-progress-card-overdue svg {
-  flex: none;
-  color: var(--warning);
 }
 
 .in-progress-card-more {

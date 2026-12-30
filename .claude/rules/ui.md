@@ -18,11 +18,12 @@ The rule of the interface of this project, beyond the global React and TypeScrip
 - State that several pages share is one zustand store with slices, in src/core/state: a slice holds its state and the actions that change it, and a consumer reads it with a selector and changes it through an action. There is no reducer, no event type and no helper around set. The state of one component stays in useState.
 - The store takes its storage as a parameter and validates with Zod what it reads back, so a test hands it a fake storage.
 - A page never renders a Snackbar: it shows a notice through the store, and BaseLayout renders the one of the dashboard.
+- A card with a title is Card (src/components/Card), with its count and its note, in .tsx and .astro alike. An icon is a component of src/components/Icons drawn in StrokeIcon.
 
 ## Links, forms and views
 
 - Internal links come from ROUTES in src/core/constants/routes.ts.
-- A link to a job ad opens in a new tab with rel noopener noreferrer, and only when isHttpUrl (src/core/utils/httpUrl) accepts the address: the addresses come from the boards, and Astro does not block javascript: in href. Navigation inside the dashboard stays in the tab.
+- A link to a job ad or a career page is ExternalLink (src/components/ExternalLink): it opens in a new tab with rel noopener noreferrer and the ↗ mark, and only when isHttpUrl (src/core/utils/httpUrl) accepts the address, because the addresses come from the boards and Astro does not block javascript: in href. Navigation inside the dashboard stays in the tab.
 - A form has one Save button and saves only when it is pressed. A control outside a form, such as a status or the switch of a board, saves on change, in its own pane and never beside a Save button.
 - A view has an address of its own and is left through a link, never through a tab that switches in place.
 

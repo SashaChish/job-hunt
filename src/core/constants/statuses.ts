@@ -31,5 +31,9 @@ export const NO_STATUS_LABEL = 'Not set';
 
 export const getStatusLabel = (status: Status): string => STATUS_LABELS[status];
 
+export const statusFieldLabel = (roleTitle: string): string => `Status of ${roleTitle}`;
+
+export const noteFieldLabel = (roleTitle: string): string => `Note on ${roleTitle}`;
+
 export const isStatus = (value: unknown): value is Status =>
   STATUSES.some((status) => status === value);

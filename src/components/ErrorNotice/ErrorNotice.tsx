@@ -1,4 +1,4 @@
-import { WarningIcon } from '@/components/WarningIcon/WarningIcon';
+import { WarningIcon } from '@/components/Icons/WarningIcon';
 import './error-notice.css';
 
 interface ErrorNoticeProps {

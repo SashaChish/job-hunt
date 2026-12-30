@@ -1,4 +1,5 @@
 import { useRef, useState, type FocusEvent, type KeyboardEvent, type Ref } from 'react';
+import { CloseIcon } from '@/components/Icons/CloseIcon';
 
 export interface PillEditResult {
   readonly text: string | null;
@@ -98,15 +99,7 @@ export const Pill = ({
         aria-label={`Remove ${text}`}
         onClick={onRemove}
       >
-        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-          <path
-            d="M3.8 3.8l6.4 6.4M10.2 3.8l-6.4 6.4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-        </svg>
+        <CloseIcon />
       </button>
     </>
   );

@@ -9,7 +9,7 @@ The map of the dashboard: its folders, its data, its endpoints and its build. CL
 - `logs/run.log`: everything find_jobs.py prints, appended by the dashboard.
 - `src/core/`: shared code with no UI of its own that may run in the browser, in constants, domain, hooks, schemas, requests, state and utils. `requests/` holds the calls to the endpoints, `schemas/` the Zod schemas the types are derived from, and `state/` the zustand store.
 - `src/server/`: code only the server runs. `db/` holds every SQL statement, in days, roleStatuses and settings for the pages, and in runs, crawls and schedules for a crawl. `crawl/` starts find_jobs.py, schedules the daily crawl and guards the crawl token; everything there takes its dependencies as parameters, so the tests use a fake spawner. `appDatabase.ts` is the one pool of the process, and `http.ts` holds the JSON helpers of the endpoints.
-- `src/components/`: one folder per component: the general controls, the UI that more than one page uses, such as MatchCard and JobLinks, and SideNav, the navigation of every page.
+- `src/components/`: one folder per component: the general controls, the UI that more than one page uses, such as Card, MatchCard and Icons, and SideNav, the navigation of every page.
 - `src/features/<page>/`: one folder per page, split by kind (.claude/rules/placement.md).
 - `src/layouts/`: BaseLayout.astro, the head and the page frame, which places the navigation and the snackbar on every page, and tooltip.ts, the one page script.
 - `src/pages/`: the routes. A page file renders the screen of its feature, `day/[date].astro` is the day page, `settings/` holds the three tabs of Settings, and `api/` holds the endpoints.

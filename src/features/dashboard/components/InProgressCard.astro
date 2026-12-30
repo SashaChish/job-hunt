@@ -1,5 +1,6 @@
 ---
-import { WarningIcon } from '@/components/WarningIcon/WarningIcon';
+import { Card } from '@/components/Card/Card';
+import { FollowUpBadge } from '@/components/FollowUpBadge/FollowUpBadge';
 import { ROUTES } from '@/core/constants/routes';
 import { getStatusLabel } from '@/core/constants/statuses';
 import { formatTimeInStatus } from '@/core/domain/followUp';
@@ -16,11 +17,12 @@ const now = new Date();
 const hidden = inProgress.length - IN_PROGRESS_SHOWN;
 ---
 
-<section class="card in-progress-card">
-  <h2>
-    In progress<span class="count">{inProgress.length}</span>
-  </h2>
-  <p class="section-note">{inProgressNote(inProgress)}</p>
+<Card
+  title="In progress"
+  count={inProgress.length}
+  note={inProgressNote(inProgress)}
+  className="in-progress-card"
+>
   {inProgress.length > 0 && (
     <ul class="in-progress-card-list">
       {inProgress.slice(0, IN_PROGRESS_SHOWN).map(({ role, roleStatus, isOverdue }) => (
@@ -37,8 +39,7 @@ const hidden = inProgress.length - IN_PROGRESS_SHOWN;
           <span class="in-progress-card-company">{role.match.company}</span>
           {isOverdue && (
             <span class="in-progress-card-overdue">
-              <WarningIcon />
-              Follow up
+              <FollowUpBadge />
             </span>
           )}
         </li>
@@ -48,4 +49,4 @@ const hidden = inProgress.length - IN_PROGRESS_SHOWN;
   <a class="in-progress-card-more" href={ROUTES.search}>
     {hidden > 0 ? `${hidden} more, and every role, on Search` : 'Every role on Search'}
   </a>
-</section>
+</Card>

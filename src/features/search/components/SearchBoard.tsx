@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { Pagination } from '@/components/Pagination/Pagination';
-import type { Status } from '@/core/constants/statuses';
 import { useRoleStatuses } from '@/core/hooks/useRoleStatuses';
 import type { RoleStatuses } from '@/core/schemas/roleStatus';
 import { DroppedRolesTable } from './DroppedRolesTable';
@@ -38,7 +37,7 @@ export const SearchBoard = ({
   const listRef = useRef<HTMLDivElement>(null);
   const savingEditor = useRoleStatuses(initialRoleStatuses);
   const { boardRef, followingEditor: editor } = useFollowedFocus(savingEditor);
-  const { roleStatuses, savingKeys, errors, changeStatus, changeNote } = editor;
+  const { roleStatuses } = editor;
   const visibleRoles = sortRoles(filterRoles(roles, filters, roleStatuses), sort, roleStatuses);
   const pageCount = pageCountOf(visibleRoles.length);
   const currentPage = clampPage(page, visibleRoles.length);
@@ -73,9 +72,6 @@ export const SearchBoard = ({
     rewindList();
     listRef.current?.focus({ preventScroll: true });
   };
-  const handleStatusChange = (key: string, status: Status | null): void =>
-    void changeStatus(key, status);
-  const handleNoteSave = (key: string, note: string): Promise<boolean> => changeNote(key, note);
 
   return (
     <>
@@ -86,12 +82,8 @@ export const SearchBoard = ({
           <ListedRolesTable
             rows={pageRows(visibleRoles, currentPage)}
             sort={sort}
-            roleStatuses={roleStatuses}
-            savingKeys={savingKeys}
-            errors={errors}
+            editor={editor}
             onSort={handleSort}
-            onStatusChange={handleStatusChange}
-            onNoteSave={handleNoteSave}
           />
         </div>
         <div className="search-board-footer">

@@ -1,3 +1,4 @@
+import { ExternalLink } from '@/components/ExternalLink/ExternalLink';
 import { isHttpUrl } from '@/core/utils/httpUrl';
 import './job-link-list.css';
 
@@ -11,12 +12,7 @@ export const JobLinkList = ({ links }: JobLinkListProps) => (
       .filter(([, url]) => isHttpUrl(url))
       .map(([board, url]) => (
         <li key={`${board}:${url}`}>
-          <a href={url} target="_blank" rel="noopener noreferrer">
-            {links.length > 1 ? board : 'Open'}
-            <span className="new-tab" aria-hidden="true">
-              ↗
-            </span>
-          </a>
+          <ExternalLink href={url}>{links.length > 1 ? board : 'Open'}</ExternalLink>
         </li>
       ))}
   </ul>

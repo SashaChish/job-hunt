@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeRoleStatus } from '@/test/dayFixture';
-import { takeBack, withNote, withStatus } from './index';
+import { roleEditorView, takeBack, withNote, withStatus } from './index';
 
 const KEY = 'netguru|frontend react|senior';
 const NOW = '2026-12-20T10:00:00.000Z';
@@ -75,5 +75,30 @@ describe('takeBack', () => {
 
     expect(takeBack({ [KEY]: newer }, KEY, null, previous)).toEqual({ [KEY]: newer });
     expect(takeBack({ [KEY]: newer }, KEY, makeRoleStatus(), previous)).toEqual({ [KEY]: newer });
+  });
+});
+
+describe('roleEditorView', () => {
+  it('reads the status, the save and the error of one role', () => {
+    const roleStatus = makeRoleStatus();
+    const view = {
+      roleStatuses: { [KEY]: roleStatus },
+      savingKeys: new Set([KEY]),
+      errors: { [KEY]: 'Not saved.' },
+    };
+
+    expect(roleEditorView(view, KEY)).toEqual({
+      roleStatus,
+      isSaving: true,
+      errorMessage: 'Not saved.',
+    });
+  });
+
+  it('reads a role that is neither saved nor saving', () => {
+    expect(roleEditorView({ roleStatuses: {}, savingKeys: new Set(), errors: {} }, KEY)).toEqual({
+      roleStatus: undefined,
+      isSaving: false,
+      errorMessage: '',
+    });
   });
 });

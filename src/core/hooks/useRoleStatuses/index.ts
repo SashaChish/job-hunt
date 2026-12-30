@@ -7,6 +7,7 @@ import {
   withNote,
   withoutKey,
   withStatus,
+  type RoleStatusesView,
 } from '@/core/domain/roleStatusEntry';
 import type { RoleStatus, RoleStatuses, RoleStatusChange } from '@/core/schemas/roleStatus';
 
@@ -19,10 +20,7 @@ interface PendingChange {
   optimistic: RoleStatus | null;
 }
 
-export interface RoleStatusesEditor {
-  roleStatuses: RoleStatuses;
-  savingKeys: ReadonlySet<string>;
-  errors: Readonly<Record<string, string>>;
+export interface RoleStatusesEditor extends RoleStatusesView {
   changeStatus: (key: string, status: Status | null) => Promise<boolean>;
   changeNote: (key: string, note: string) => Promise<boolean>;
 }
