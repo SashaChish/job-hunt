@@ -1,14 +1,9 @@
 import type { RoleStatusesEditor } from '@/core/hooks/useRoleStatuses';
-import type { Match } from '@/core/schemas/daySchema';
+import type { RoleCard } from '@/core/domain/roles';
 import { MatchCard } from './MatchCard';
 
-export interface MatchCardItem {
-  readonly roleKey: string;
-  readonly match: Match;
-}
-
 interface MatchCardsProps {
-  cards: readonly MatchCardItem[];
+  cards: readonly RoleCard[];
   editor: RoleStatusesEditor;
 }
 

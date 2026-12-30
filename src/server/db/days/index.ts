@@ -12,6 +12,7 @@ import {
 } from '@/core/schemas/daySchema';
 import { droppedSearchSchema, type DroppedSearch } from '@/core/schemas/droppedSearchSchema';
 import { describeProblem } from '@/core/utils/errors';
+import { countOf, pluralOf } from '@/core/utils/plural';
 import type { Queryable } from '@/server/db/database';
 
 /** The problem is read as "The report of <date> is <problem>." */
@@ -104,9 +105,6 @@ const readEach = <Entry>(schema: z.ZodType<Entry>, entries: readonly unknown[]) 
   };
 };
 
-const countOf = (count: number, noun: string): string =>
-  `${count} ${noun}${count === 1 ? '' : 's'}`;
-
 const readRuns = (
   runs: readonly RunRow[],
   readParts: (run: RunRow) => {
@@ -119,15 +117,16 @@ const readRuns = (
   const rejectedErrors = read.flatMap(({ errors }) => errors.rejected);
   const first = matchErrors[0] ?? rejectedErrors[0];
   const leftOut = [
-    matchErrors.length > 0 && countOf(matchErrors.length, 'listed role'),
-    rejectedErrors.length > 0 && countOf(rejectedErrors.length, 'filtered-out role'),
+    matchErrors.length > 0 && countOf(matchErrors.length, 'listed role', 'listed roles'),
+    rejectedErrors.length > 0 &&
+      countOf(rejectedErrors.length, 'filtered-out role', 'filtered-out roles'),
   ].filter((part) => part !== false);
   return {
     report: read.map(({ run, parts }) => toRunOfADay(run, parts)),
     leftOut:
       first === undefined
         ? null
-        : `partly in the expected shape: ${leftOut.join(' and ')} ${matchErrors.length + rejectedErrors.length === 1 ? 'is' : 'are'} left out (${describeProblem(first)})`,
+        : `partly in the expected shape: ${leftOut.join(' and ')} ${pluralOf(matchErrors.length + rejectedErrors.length, 'is', 'are')} left out (${describeProblem(first)})`,
   };
 };
 

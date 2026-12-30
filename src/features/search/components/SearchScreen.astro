@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
-import { collectRoles, listedRoleStatuses } from '@/core/domain/roles';
+import { collectRoles, pickRoleStatuses } from '@/core/domain/roles';
 import { appDatabase } from '@/server/appDatabase';
 import { readRoleStatuses } from '@/server/db/roleStatuses';
 import { loadDayHeads } from '@/server/db/days';
@@ -46,7 +46,10 @@ const initialPage = pageFromParams(Astro.url.searchParams);
         roles={rows}
         initialFilters={initialFilters}
         initialPage={initialPage}
-        initialRoleStatuses={listedRoleStatuses(roles, roleStatuses)}
+        initialRoleStatuses={pickRoleStatuses(
+          roleStatuses,
+          roles.map(({ key }) => key),
+        )}
       />
     ) : (
       <p class="section-note">No role has been listed yet.</p>

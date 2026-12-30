@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatLongDate, formatMonth } from '@/core/utils/formatDate';
 
 const DAYS_PER_WEEK = 7;
 
@@ -57,4 +58,24 @@ export const monthToShow = (
   if (asked.data < firstMonth) return firstMonth;
   if (asked.data > currentMonth) return currentMonth;
   return asked.data;
+};
+
+export interface MonthBounds {
+  readonly firstMonth: string;
+  readonly currentMonth: string;
+  readonly nothingBefore: string;
+  readonly nothingAfter: string;
+  isTracked: (month: string) => boolean;
+}
+
+export const monthBounds = (firstReport: string, today: string): MonthBounds => {
+  const firstMonth = monthOf(firstReport);
+  const currentMonth = monthOf(today);
+  return {
+    firstMonth,
+    currentMonth,
+    nothingBefore: `No reports before ${formatMonth(firstMonth)}.`,
+    nothingAfter: `No reports after ${formatLongDate(today)}.`,
+    isTracked: (month) => month >= firstMonth && month <= currentMonth,
+  };
 };

@@ -6,8 +6,9 @@ import { summarizeBoardYield } from '@/core/domain/summaries';
 import { appDatabase } from '@/server/appDatabase';
 import { countRejectedByDayAndBoard, loadDayHeads } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
-import { formatDayDate, todayLocalDate } from '@/core/utils/formatDate';
+import { todayLocalDate } from '@/core/utils/formatDate';
 import { monthToShow } from '@/features/history/utils/calendarMonth';
+import { historyHeadline } from '@/features/history/utils/historyHeadline';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BoardYieldTable from './BoardYieldTable.astro';
 import HistoryCharts from './HistoryCharts.astro';
@@ -30,9 +31,11 @@ const month = monthToShow(
   hasReports ? firstDate : today,
   today,
 );
-const headline = `${days.length} ${days.length === 1 ? 'day' : 'days'} tracked, ${roles.length} ${roles.length === 1 ? 'role' : 'roles'} found${
-  firstDate ? `, since ${formatDayDate(firstDate)}` : ''
-}.`;
+const headline = historyHeadline({
+  dayCount: days.length,
+  roleCount: roles.length,
+  firstDate,
+});
 ---
 
 <BaseLayout title="History" section="history">

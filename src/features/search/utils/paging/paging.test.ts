@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROWS_PER_PAGE } from '@/features/search/constants';
-import { clampPage, listedRolesNote, pageCountOf } from './index';
+import { clampPage, listedRolesNote, pageCountOf, pageRows } from './index';
 
 const TOTAL = 28;
 
@@ -42,5 +42,18 @@ describe('listedRolesNote', () => {
     expect(listedRolesNote(0, 1, TOTAL)).toBe('0 of 28 listed roles');
     expect(listedRolesNote(ROWS_PER_PAGE, 1, TOTAL)).toBe('10 of 28 listed roles');
     expect(listedRolesNote(ROWS_PER_PAGE, 1, ROWS_PER_PAGE)).toBe('10 of 10 listed roles');
+  });
+});
+
+describe('pageRows', () => {
+  const rows = Array.from({ length: ROWS_PER_PAGE + 3 }, (_, index) => index);
+
+  it('takes the rows of one page', () => {
+    expect(pageRows(rows, 1)).toEqual(rows.slice(0, ROWS_PER_PAGE));
+    expect(pageRows(rows, 2)).toEqual(rows.slice(ROWS_PER_PAGE));
+  });
+
+  it('gives nothing for a page past the last', () => {
+    expect(pageRows(rows, 3)).toEqual([]);
   });
 });

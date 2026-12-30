@@ -1,11 +1,11 @@
 ---
 import { WarningIcon } from '@/components/WarningIcon/WarningIcon';
-import { FOLLOW_UP_AFTER_DAYS } from '@/core/constants/followUp';
 import { ROUTES } from '@/core/constants/routes';
 import { getStatusLabel } from '@/core/constants/statuses';
 import { formatTimeInStatus } from '@/core/domain/followUp';
 import type { InProgressRole } from '@/core/domain/roleSummary';
 import { IN_PROGRESS_SHOWN } from '@/features/dashboard/constants';
+import { inProgressNote } from '@/features/dashboard/utils/inProgressNote';
 
 interface Props {
   inProgress: readonly InProgressRole[];
@@ -13,22 +13,14 @@ interface Props {
 
 const { inProgress } = Astro.props;
 const now = new Date();
-const overdue = inProgress.filter(({ isOverdue }) => isOverdue).length;
 const hidden = inProgress.length - IN_PROGRESS_SHOWN;
-
-const note = (): string => {
-  if (inProgress.length === 0)
-    return 'Nothing in progress yet. A role you save or apply to is followed here.';
-  if (overdue === 0) return `None has waited ${FOLLOW_UP_AFTER_DAYS} days or more in its status.`;
-  return `${overdue} ${overdue === 1 ? 'has' : 'have'} waited ${FOLLOW_UP_AFTER_DAYS} days or more: time to follow up.`;
-};
 ---
 
 <section class="card in-progress-card">
   <h2>
     In progress<span class="count">{inProgress.length}</span>
   </h2>
-  <p class="section-note">{note()}</p>
+  <p class="section-note">{inProgressNote(inProgress)}</p>
   {inProgress.length > 0 && (
     <ul class="in-progress-card-list">
       {inProgress.slice(0, IN_PROGRESS_SHOWN).map(({ role, roleStatus, isOverdue }) => (

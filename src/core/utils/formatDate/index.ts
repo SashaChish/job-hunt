@@ -23,6 +23,9 @@ export const shortMonth = (date: string): string =>
 export const formatMonth = (month: string): string =>
   parseDate(`${month}-01`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 
+export const formatClockTime = (moment: Date): string =>
+  `${String(moment.getHours()).padStart(2, '0')}:${String(moment.getMinutes()).padStart(2, '0')}`;
+
 export const dayOfMonth = (date: string): number => parseDate(date).getDate();
 
 export const todayLocalDate = (now = new Date()): string =>

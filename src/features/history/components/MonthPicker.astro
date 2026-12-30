@@ -1,7 +1,7 @@
 ---
 import { ROUTES } from '@/core/constants/routes';
-import { formatLongDate, formatMonth } from '@/core/utils/formatDate';
-import { monthOf, yearsBetween } from '@/features/history/utils/calendarMonth';
+import { formatMonth } from '@/core/utils/formatDate';
+import { monthBounds, yearsBetween } from '@/features/history/utils/calendarMonth';
 import '@/features/history/styles/month-step.css';
 
 interface Props {
@@ -30,13 +30,10 @@ const MONTHS = [
 ];
 
 const year = month.slice(0, 4);
-const firstMonth = monthOf(firstReport);
-const currentMonth = monthOf(today);
-const isTracked = (candidate: string): boolean =>
-  candidate >= firstMonth && candidate <= currentMonth;
-
-const NOTHING_BEFORE = `No reports before ${formatMonth(firstMonth)}.`;
-const NOTHING_AFTER = `No reports after ${formatLongDate(today)}.`;
+const { firstMonth, currentMonth, isTracked, nothingBefore, nothingAfter } = monthBounds(
+  firstReport,
+  today,
+);
 const years = yearsBetween(firstMonth, currentMonth);
 ---
 
@@ -64,8 +61,8 @@ const years = yearsBetween(firstMonth, currentMonth);
             class="month-step"
             data-year-step="-1"
             aria-disabled={isFirstYear ? 'true' : undefined}
-            aria-label={`Earlier year: ${isFirstYear ? NOTHING_BEFORE : option - 1}`}
-            data-tooltip={isFirstYear ? `Earlier year|${NOTHING_BEFORE}` : undefined}
+            aria-label={`Earlier year: ${isFirstYear ? nothingBefore : option - 1}`}
+            data-tooltip={isFirstYear ? `Earlier year|${nothingBefore}` : undefined}
           >
             <svg
               width="14"
@@ -87,8 +84,8 @@ const years = yearsBetween(firstMonth, currentMonth);
             class="month-step"
             data-year-step="1"
             aria-disabled={isLastYear ? 'true' : undefined}
-            aria-label={`Later year: ${isLastYear ? NOTHING_AFTER : option + 1}`}
-            data-tooltip={isLastYear ? `Later year|${NOTHING_AFTER}` : undefined}
+            aria-label={`Later year: ${isLastYear ? nothingAfter : option + 1}`}
+            data-tooltip={isLastYear ? `Later year|${nothingAfter}` : undefined}
           >
             <svg
               width="14"
@@ -110,7 +107,7 @@ const years = yearsBetween(firstMonth, currentMonth);
           {MONTHS.map(({ name, number }) => {
             const target = `${option}-${number}`;
             const label = `${name} ${option}`;
-            const reason = target < firstMonth ? NOTHING_BEFORE : NOTHING_AFTER;
+            const reason = target < firstMonth ? nothingBefore : nothingAfter;
 
             return (
               <li>

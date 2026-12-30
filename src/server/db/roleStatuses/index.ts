@@ -10,6 +10,7 @@ import {
   type RoleStatusChange,
 } from '@/core/schemas/roleStatus';
 import { describeProblem } from '@/core/utils/errors';
+import { countOf } from '@/core/utils/plural';
 import { inTransaction, type Queryable } from '@/server/db/database';
 
 /**
@@ -63,7 +64,7 @@ export const readRoleStatuses = async (
     problem:
       firstError === undefined
         ? null
-        : `${unreadable.length} ${unreadable.length === 1 ? 'status is' : 'statuses are'} not in the expected shape (${describeProblem(firstError)}).`,
+        : `${countOf(unreadable.length, 'status is', 'statuses are')} not in the expected shape (${describeProblem(firstError)}).`,
   };
 };
 

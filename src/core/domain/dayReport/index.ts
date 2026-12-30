@@ -1,5 +1,6 @@
 import { BOARD_NAMES } from '@/core/constants/boards';
 import type { Board, Day, Identity, Match, Rejected } from '@/core/schemas/daySchema';
+import { formatClockTime } from '@/core/utils/formatDate';
 
 export interface UnreadBoard {
   readonly board: string;
@@ -48,9 +49,6 @@ const inBoardOrder = (boards: readonly Board[]): Board[] => {
   };
   return boards.toSorted((first, second) => position(first.name) - position(second.name));
 };
-
-const formatClockTime = (moment: Date): string =>
-  `${String(moment.getHours()).padStart(2, '0')}:${String(moment.getMinutes()).padStart(2, '0')}`;
 
 const latestEnd = (runs: readonly RunOfADay[]): Date | undefined =>
   runs.reduce<Date | undefined>((latest, run) => {

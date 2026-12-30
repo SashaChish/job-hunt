@@ -10,6 +10,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { WarningIcon } from '@/components/WarningIcon/WarningIcon';
 import BoardsTable from './BoardsTable.astro';
+import { daySummary } from '@/features/day/utils/daySummary';
 import DayMatches from './DayMatches.astro';
 import FilteredOutGroups from './FilteredOutGroups.astro';
 import '@/features/day/styles/print.css';
@@ -26,17 +27,6 @@ const [{ older, newer }, { roleStatuses, problem: roleStatusesProblem }] = await
   adjacentDates(db, userId, date),
   readRoleStatuses(db, userId),
 ]);
-const summary =
-  day === null
-    ? []
-    : [
-        day.first_run && 'First run: all currently open matches.',
-        `${day.checked} new postings checked.`,
-        // A day that lists the roles dropped by the title rule below does not need their count here.
-        day.other_titles > 0 &&
-          !day.rejected.some(({ stage }) => stage !== undefined) &&
-          `Another ${day.other_titles} roles with other titles were ignored.`,
-      ].filter(Boolean);
 ---
 
 <BaseLayout title={`Shortlist of ${formatDayDate(date)}`} section="history">
@@ -44,7 +34,7 @@ const summary =
     <h1>{formatDayDate(date)}</h1>
     {day !== null && (
       <p>
-        {summary.join(' ')} Updated at {day.updated}.
+        {daySummary(day).join(' ')} Updated at {day.updated}.
       </p>
     )}
     <ul class="page-nav">

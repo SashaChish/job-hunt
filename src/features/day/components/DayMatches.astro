@@ -1,9 +1,8 @@
 ---
 import { MatchList } from '@/components/MatchCard/MatchList';
-import { byReportOrder } from '@/core/domain/reportOrder';
-import { roleKey } from '@/core/domain/roleKey';
-import type { Day, Match } from '@/core/schemas/daySchema';
+import type { Day } from '@/core/schemas/daySchema';
 import type { RoleStatuses } from '@/core/schemas/roleStatus';
+import { dayMatchCards } from '@/features/day/utils/dayMatchCards';
 
 interface Props {
   day: Day;
@@ -11,23 +10,14 @@ interface Props {
 }
 
 const { day, roleStatuses } = Astro.props;
-const matches = day.matches.toSorted(byReportOrder);
-const toCard = (match: Match) => ({ roleKey: roleKey(match.identity), match });
-const stated = matches.filter((match) => match.salary_from !== null).map(toCard);
-const unstated = matches.filter((match) => match.salary_from === null).map(toCard);
-const shownRoleStatuses = Object.fromEntries(
-  [...stated, ...unstated].flatMap(({ roleKey: key }) => {
-    const roleStatus = roleStatuses[key];
-    return roleStatus === undefined ? [] : [[key, roleStatus]];
-  }),
-);
+const { stated, unstated, roleStatuses: shownRoleStatuses } = dayMatchCards(day, roleStatuses);
 ---
 
 <section class="card">
   <h2>
-    Matches<span class="count">{matches.length}</span>
+    Matches<span class="count">{day.matches.length}</span>
   </h2>
-  {matches.length === 0 && <p class="section-note">No new vacancy matched on this day.</p>}
+  {day.matches.length === 0 && <p class="section-note">No new vacancy matched on this day.</p>}
   {stated.length > 0 && <MatchList client:load cards={stated} roleStatuses={shownRoleStatuses} />}
   {unstated.length > 0 && (
     <>

@@ -1,3 +1,4 @@
+import { pluralOf } from '@/core/utils/plural';
 import { wordKey } from '@/core/utils/wordKey';
 
 export interface SpellingDuplicate {
@@ -83,7 +84,7 @@ export const refusedEntriesNote = (
     ...(duplicates.length > 0 ? [duplicateNote(duplicates)] : []),
     ...(tooLong.length > 0
       ? [
-          `${joinEntries(tooLong.map(shortened))} ${tooLong.length === 1 ? 'has' : 'have'} more than ${maxLength} characters, so ${tooLong.length === 1 ? 'it was' : 'they were'} not added.`,
+          `${joinEntries(tooLong.map(shortened))} ${pluralOf(tooLong.length, 'has', 'have')} more than ${maxLength} characters, so ${pluralOf(tooLong.length, 'it was', 'they were')} not added.`,
         ]
       : []),
   ].join(' ');
@@ -95,7 +96,7 @@ export const duplicateNote = (duplicates: readonly SpellingDuplicate[]): string 
   const otherwise = duplicates.filter(({ typed, existing }) => typed !== existing);
   return [
     ...(alike.length > 0
-      ? [`${joinEntries(alike)} ${alike.length === 1 ? 'is' : 'are'} already in the list.`]
+      ? [`${joinEntries(alike)} ${pluralOf(alike.length, 'is', 'are')} already in the list.`]
       : []),
     ...otherwise.map(
       ({ typed, existing }) =>

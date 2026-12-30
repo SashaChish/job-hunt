@@ -1,21 +1,11 @@
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import type { BoardName } from '@/core/constants/boards';
 import { ROUTES } from '@/core/constants/routes';
-import {
-  BOARDS,
-  BOARD_SWITCH_SECTION,
-  CAREER_BOARDS,
-  COMPANY_BOARDS,
-  SEARCH_BOARDS,
-  boardOf,
-  isBoardOn,
-  type Board,
-} from '@/core/schemas/boards';
+import { BOARDS, BOARD_SWITCH_SECTION, boardOf, isBoardOn } from '@/core/schemas/boards';
 import type { CareerCompany } from '@/core/schemas/careerCompanies';
 import { useBoardSwitches } from '@/features/settings/hooks/useBoardSwitches';
 import { useCareerCompanies } from '@/features/settings/hooks/useCareerCompanies';
-import type { BoardGroup, BoardRow } from '@/features/settings/types';
-import { boardSummary } from '@/features/settings/utils/boardSummary';
+import { boardGroups } from '@/features/settings/utils/boardGroups';
 import '@/features/settings/styles/settings-split.css';
 import { AskedBoardCard } from './AskedBoardCard';
 import { BoardPlaceholder } from './BoardPlaceholder';
@@ -49,35 +39,7 @@ export const BoardsPanel = ({
     add,
   } = useCareerCompanies(careerCompanies);
 
-  const rowOf = (board: Board): BoardRow => {
-    const isOn = isBoardOn(board.name, switchedOff);
-    return {
-      key: board.key,
-      name: board.name,
-      isOn,
-      summary: boardSummary(board, companies, isOn),
-    };
-  };
-  const groups: BoardGroup[] = [
-    {
-      id: 'search',
-      title: 'Search boards',
-      note: 'Asked for the words of the Role section.',
-      boards: SEARCH_BOARDS.map(rowOf),
-    },
-    {
-      id: 'career',
-      title: 'Career pages',
-      note: 'Read company by company: every role of each company followed.',
-      boards: CAREER_BOARDS.map(rowOf),
-    },
-    {
-      id: 'company',
-      title: 'Company pages',
-      note: 'The career page of one company on a site of its own: asked for the words of the Role section, like a search board.',
-      boards: COMPANY_BOARDS.map(rowOf),
-    },
-  ];
+  const groups = boardGroups(switchedOff, companies);
   const openBoard = boardOf(boardKey ?? BOARDS[0].key);
   const isOpenBoardOn = openBoard !== undefined && isBoardOn(openBoard.name, switchedOff);
   const isAskedBoard = openBoard?.kind === 'search' || openBoard?.kind === 'company';

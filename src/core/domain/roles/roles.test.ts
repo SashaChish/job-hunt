@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeRoleStatus, makeDay, makeMatch } from '@/test/dayFixture';
-import { collectRoles, listedRoleStatuses } from './index';
+import { collectRoles, pickRoleStatuses } from './index';
 
 describe('collectRoles', () => {
   it('lists each role once, on the earliest day it was reported', () => {
@@ -55,16 +55,25 @@ describe('collectRoles', () => {
   });
 });
 
-describe('listedRoleStatuses', () => {
-  it('keeps only the statuses of roles that are still listed', () => {
+describe('pickRoleStatuses', () => {
+  it('keeps only the statuses of the roles asked for', () => {
     const roles = collectRoles([makeDay()]);
     const roleStatuses = {
       'netguru|frontend react|senior': makeRoleStatus(),
       'gone|role|senior': makeRoleStatus(),
     };
 
-    expect(Object.keys(listedRoleStatuses(roles, roleStatuses))).toEqual([
-      'netguru|frontend react|senior',
-    ]);
+    expect(
+      Object.keys(
+        pickRoleStatuses(
+          roleStatuses,
+          roles.map(({ key }) => key),
+        ),
+      ),
+    ).toEqual(['netguru|frontend react|senior']);
+  });
+
+  it('leaves out a role asked for that has no status', () => {
+    expect(pickRoleStatuses({}, ['netguru|frontend react|senior'])).toEqual({});
   });
 });

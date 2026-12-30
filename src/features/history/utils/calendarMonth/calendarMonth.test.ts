@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthOf, monthToShow, shiftMonth, weeksOfMonth, yearsBetween } from './index';
+import { monthBounds, monthOf, monthToShow, shiftMonth, weeksOfMonth, yearsBetween } from './index';
 
 describe('monthOf', () => {
   it('takes the year and the month of a date', () => {
@@ -103,5 +103,23 @@ describe('monthToShow', () => {
   it('keeps the month between the first report and today', () => {
     expect(monthToShow('2026-10', FIRST_REPORT, TODAY)).toBe('2026-11');
     expect(monthToShow('2027-05', FIRST_REPORT, TODAY)).toBe('2026-12');
+  });
+});
+
+describe('monthBounds', () => {
+  const bounds = monthBounds('2026-10-14', '2026-12-30');
+
+  it('spans the months from the first report to today', () => {
+    expect(bounds.firstMonth).toBe('2026-10');
+    expect(bounds.currentMonth).toBe('2026-12');
+    expect(bounds.isTracked('2026-09')).toBe(false);
+    expect(bounds.isTracked('2026-10')).toBe(true);
+    expect(bounds.isTracked('2026-12')).toBe(true);
+    expect(bounds.isTracked('2027-01')).toBe(false);
+  });
+
+  it('says why a month outside them cannot be opened', () => {
+    expect(bounds.nothingBefore).toBe('No reports before October 2026.');
+    expect(bounds.nothingAfter).toBe('No reports after 30 Dec 2026.');
   });
 });

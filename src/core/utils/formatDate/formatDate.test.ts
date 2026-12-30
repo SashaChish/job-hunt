@@ -3,6 +3,7 @@ import {
   dayOfMonth,
   calendarDaysSince,
   daysSince,
+  formatClockTime,
   formatDayDate,
   formatLongDate,
   formatMonth,
@@ -19,6 +20,12 @@ describe('date formats', () => {
     expect(formatLongDate('2026-12-15')).toBe('15 Dec 2026');
     expect(shortMonth('2026-12-15')).toBe('Dec');
     expect(dayOfMonth('2026-12-15')).toBe(15);
+  });
+
+  it('writes the local time of a moment as hours and minutes', () => {
+    expect(formatClockTime(new Date(2026, 11, 15, 9, 5))).toBe('09:05');
+    expect(formatClockTime(new Date(2026, 11, 15, 0, 0))).toBe('00:00');
+    expect(formatClockTime(new Date(2026, 11, 15, 23, 59))).toBe('23:59');
   });
 
   it('names a month with its year', () => {

@@ -1,7 +1,8 @@
 ---
 import { ROUTES } from '@/core/constants/routes';
-import { dayOfMonth, formatLongDate, formatMonth, formatShortDate } from '@/core/utils/formatDate';
-import { monthOf, shiftMonth, weeksOfMonth } from '@/features/history/utils/calendarMonth';
+import { dayOfMonth, formatShortDate } from '@/core/utils/formatDate';
+import { countOf, pluralOf } from '@/core/utils/plural';
+import { monthBounds, shiftMonth, weeksOfMonth } from '@/features/history/utils/calendarMonth';
 import MonthPicker from './MonthPicker.astro';
 import MonthStep from './MonthStep.astro';
 
@@ -34,31 +35,24 @@ const UPPER_BOUNDS: [number, string][] = [
 const levelFor = (count: number): string =>
   UPPER_BOUNDS.find(([upperBound]) => count <= upperBound)?.[1] ?? '';
 
-const unit = (count: number): string => (count === 1 ? 'match' : 'matches');
-const matchesText = (count: number): string => `${count} ${unit(count)}`;
+const unit = (count: number): string => pluralOf(count, 'match', 'matches');
 const dayName = (date: string): string =>
   `${formatShortDate(date)}${date === today ? ', today' : ''}`;
 
-const firstMonth = monthOf(firstReport);
-const currentMonth = monthOf(today);
-const isTracked = (candidate: string): boolean =>
-  candidate >= firstMonth && candidate <= currentMonth;
-
-const NOTHING_BEFORE = `No reports before ${formatMonth(firstMonth)}.`;
-const NOTHING_AFTER = `No reports after ${formatLongDate(today)}.`;
+const { isTracked, nothingBefore, nothingAfter } = monthBounds(firstReport, today);
 
 const stepsBack = [
   {
     name: 'Previous year',
     target: shiftMonth(month, -MONTHS_IN_YEAR),
     paths: DOUBLE_LEFT,
-    reason: NOTHING_BEFORE,
+    reason: nothingBefore,
   },
   {
     name: 'Previous month',
     target: shiftMonth(month, -1),
     paths: SINGLE_LEFT,
-    reason: NOTHING_BEFORE,
+    reason: nothingBefore,
   },
 ];
 const stepsOn = [
@@ -66,13 +60,13 @@ const stepsOn = [
     name: 'Next month',
     target: shiftMonth(month, 1),
     paths: SINGLE_RIGHT,
-    reason: NOTHING_AFTER,
+    reason: nothingAfter,
   },
   {
     name: 'Next year',
     target: shiftMonth(month, MONTHS_IN_YEAR),
     paths: DOUBLE_RIGHT,
-    reason: NOTHING_AFTER,
+    reason: nothingAfter,
   },
 ];
 ---
@@ -136,8 +130,8 @@ const stepsOn = [
                   class="month-calendar-day"
                   data-level={levelFor(matches)}
                   href={ROUTES.day(date)}
-                  data-tooltip={`${dayName(date)}|${matchesText(matches)}`}
-                  aria-label={`${dayName(date)}: ${matchesText(matches)}`}
+                  data-tooltip={`${dayName(date)}|${countOf(matches, 'match', 'matches')}`}
+                  aria-label={`${dayName(date)}: ${countOf(matches, 'match', 'matches')}`}
                 >
                   <span class="month-calendar-date" data-today={isToday}>
                     {dayOfMonth(date)}

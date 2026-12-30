@@ -27,6 +27,8 @@ const STATUS_LABELS: Record<Status, string> = {
   'not-interested': 'Not interested',
 };
 
+export const NO_STATUS_LABEL = 'Not set';
+
 export const getStatusLabel = (status: Status): string => STATUS_LABELS[status];
 
 export const isStatus = (value: unknown): value is Status =>

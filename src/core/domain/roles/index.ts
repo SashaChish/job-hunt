@@ -8,6 +8,11 @@ export interface TrackedRole {
   foundOn: string;
 }
 
+export interface RoleCard {
+  readonly roleKey: string;
+  readonly match: Match;
+}
+
 export const collectRoles = (days: readonly DayHead[]): TrackedRole[] => {
   const roles = new Map<string, TrackedRole>();
   for (const day of days) {
@@ -28,10 +33,13 @@ export const collectRoles = (days: readonly DayHead[]): TrackedRole[] => {
   return [...roles.values()];
 };
 
-export const listedRoleStatuses = (
-  roles: readonly TrackedRole[],
+export const pickRoleStatuses = (
   roleStatuses: RoleStatuses,
+  keys: readonly string[],
 ): RoleStatuses =>
   Object.fromEntries(
-    roles.flatMap(({ key }) => (roleStatuses[key] ? [[key, roleStatuses[key]]] : [])),
+    keys.flatMap((key) => {
+      const roleStatus = roleStatuses[key];
+      return roleStatus === undefined ? [] : [[key, roleStatus]];
+    }),
   );

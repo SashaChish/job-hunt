@@ -8,6 +8,7 @@ import type {
 } from '@/core/schemas/careerCompanies';
 import { useAppStore } from '@/core/state';
 import { describeError } from '@/core/utils/errors';
+import { withCompany } from '@/features/settings/utils/careerCompanyList';
 
 export interface CareerCompanies {
   companies: readonly CareerCompany[];
@@ -16,17 +17,6 @@ export interface CareerCompanies {
   changeState: (company: CareerCompany, state: CareerCompanyState) => Promise<void>;
   add: (addition: CareerCompanyAddition) => Promise<boolean>;
 }
-
-const isSameCompany = (first: CareerCompany, second: CareerCompany): boolean =>
-  first.board === second.board && first.token === second.token;
-
-const withCompany = (
-  companies: readonly CareerCompany[],
-  stored: CareerCompany,
-): CareerCompany[] =>
-  companies.some((company) => isSameCompany(company, stored))
-    ? companies.map((company) => (isSameCompany(company, stored) ? stored : company))
-    : [...companies, stored];
 
 export const useCareerCompanies = (initialCompanies: readonly CareerCompany[]): CareerCompanies => {
   const [companies, setCompanies] = useState<readonly CareerCompany[]>(initialCompanies);

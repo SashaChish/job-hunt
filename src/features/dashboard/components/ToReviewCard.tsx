@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { MatchCards } from '@/components/MatchCard/MatchCards';
 import { ROUTES } from '@/core/constants/routes';
-import { getStatusLabel, type Status } from '@/core/constants/statuses';
+import type { Status } from '@/core/constants/statuses';
 import { awaitingReview, reviewNote, type ReviewCard } from '@/core/domain/reviewQueue';
 import { useRoleStatuses } from '@/core/hooks/useRoleStatuses';
 import type { RoleStatuses } from '@/core/schemas/roleStatus';
 import { useAppStore } from '@/core/state';
 import { ROLES_SHOWN_TO_REVIEW } from '@/features/dashboard/constants';
+import { statusSavedNotice } from '@/features/dashboard/utils/statusSavedNotice';
 
 interface ToReviewCardProps {
   cards: readonly ReviewCard[];
@@ -44,12 +45,7 @@ export const ToReviewCard = ({ cards, roleStatuses }: ToReviewCardProps) => {
     const isSaved = await editor.changeStatus(key, status);
     const title = cards.find(({ roleKey }) => roleKey === key)?.match.title;
     if (isSaved && status !== null && title !== undefined)
-      showNotice({
-        kind: 'success',
-        title: 'Status saved',
-        text: `${title}: ${getStatusLabel(status)}.`,
-        action: { label: 'Undo', onSelect: () => undo(key) },
-      });
+      showNotice(statusSavedNotice(title, status, () => undo(key)));
     return isSaved;
   };
 

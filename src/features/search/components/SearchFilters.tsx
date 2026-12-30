@@ -1,5 +1,5 @@
 import { SelectField } from '@/components/SelectField/SelectField';
-import { getStatusLabel, STATUSES } from '@/core/constants/statuses';
+import { getStatusLabel, NO_STATUS_LABEL, STATUSES } from '@/core/constants/statuses';
 import { WORK_MODE_KINDS, type WorkModeKind } from '@/core/utils/formatRole';
 import { ALL, NO_STATUS } from '@/features/search/constants';
 import type { ListedRoleRow, RowFilters } from '@/features/search/types';
@@ -18,7 +18,7 @@ const MODE_OPTIONS = [
 
 const STATUS_OPTIONS = [
   { value: ALL, label: 'Any' },
-  { value: NO_STATUS, label: 'Not set' },
+  { value: NO_STATUS, label: NO_STATUS_LABEL },
   ...STATUSES.map((status) => ({ value: status, label: getStatusLabel(status) })),
 ];
 

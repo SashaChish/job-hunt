@@ -1,7 +1,7 @@
 import type { SnackbarMessage } from '@/core/schemas/snackbarSchema';
 import { ROUTES } from '@/core/constants/routes';
 import type { RunOutcome, RunRecord, RunState, RunStatus } from '@/core/schemas/runSchema';
-import { calendarDaysSince, formatTimeAgo } from '@/core/utils/formatDate';
+import { calendarDaysSince, formatClockTime, formatTimeAgo } from '@/core/utils/formatDate';
 
 export interface RunHistoryRow {
   readonly key: string;
@@ -10,15 +10,12 @@ export interface RunHistoryRow {
   readonly detail: string;
 }
 
-const clock = (moment: string): string =>
-  new Date(moment).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-
 const isMoment = (moment: string): boolean => !Number.isNaN(Date.parse(moment));
 
 /** A record may lack the time, which the database allows. */
 export const formatRunMoment = (moment: string, now: Date): string =>
   isMoment(moment)
-    ? `${formatTimeAgo(calendarDaysSince(moment, now))} at ${clock(moment)}`
+    ? `${formatTimeAgo(calendarDaysSince(moment, now))} at ${formatClockTime(new Date(moment))}`
     : 'at a time that was not recorded';
 
 export const formatDuration = (milliseconds: number): string => {
@@ -70,7 +67,7 @@ export const runEndedNotice = (
 };
 
 export const describeRunning = (run: RunRecord, now: Date): string =>
-  `Running since ${clock(run.started_at)}, ${formatDuration(now.getTime() - Date.parse(run.started_at))} so far.`;
+  `Running since ${formatClockTime(new Date(run.started_at))}, ${formatDuration(now.getTime() - Date.parse(run.started_at))} so far.`;
 
 const shownOutcome = (run: RunRecord, state: RunState, isNewest: boolean): RunOutcome => {
   if (!isNewest || state === 'none') return run.outcome;

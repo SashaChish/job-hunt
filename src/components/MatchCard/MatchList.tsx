@@ -1,9 +1,10 @@
 import { useRoleStatuses } from '@/core/hooks/useRoleStatuses';
 import type { RoleStatuses } from '@/core/schemas/roleStatus';
-import { MatchCards, type MatchCardItem } from './MatchCards';
+import type { RoleCard } from '@/core/domain/roles';
+import { MatchCards } from './MatchCards';
 
 interface MatchListProps {
-  cards: readonly MatchCardItem[];
+  cards: readonly RoleCard[];
   roleStatuses: RoleStatuses;
 }
 

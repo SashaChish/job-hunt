@@ -1,4 +1,10 @@
-import { getStatusLabel, isStatus, STATUSES, type Status } from '@/core/constants/statuses';
+import {
+  getStatusLabel,
+  isStatus,
+  NO_STATUS_LABEL,
+  STATUSES,
+  type Status,
+} from '@/core/constants/statuses';
 
 const NO_STATUS = '';
 
@@ -24,7 +30,7 @@ export const StatusSelect = ({ label, status, isSaving, onStatusChange }: Status
       value={status ?? NO_STATUS}
       onChange={handleChange}
     >
-      <option value={NO_STATUS}>Not set</option>
+      <option value={NO_STATUS}>{NO_STATUS_LABEL}</option>
       {STATUSES.map((option) => (
         <option key={option} value={option}>
           {getStatusLabel(option)}

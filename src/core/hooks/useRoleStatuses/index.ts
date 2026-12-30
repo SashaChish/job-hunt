@@ -1,7 +1,13 @@
 import { useRef, useState } from 'react';
 import type { Status } from '@/core/constants/statuses';
 import { saveStatus } from '@/core/requests/saveStatus';
-import { statusSince } from '@/core/domain/followUp';
+import {
+  takeBack,
+  withEntry,
+  withNote,
+  withoutKey,
+  withStatus,
+} from '@/core/domain/roleStatusEntry';
 import type { RoleStatus, RoleStatuses, RoleStatusChange } from '@/core/schemas/roleStatus';
 
 const NOT_SAVED_MESSAGE = 'The change was not saved. Try again.';
@@ -20,53 +26,6 @@ export interface RoleStatusesEditor {
   changeStatus: (key: string, status: Status | null) => Promise<boolean>;
   changeNote: (key: string, note: string) => Promise<boolean>;
 }
-
-const withoutKey = <T>(record: Readonly<Record<string, T>>, key: string): Record<string, T> =>
-  Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
-
-const withEntry = (
-  roleStatuses: RoleStatuses,
-  key: string,
-  roleStatus: RoleStatus | null,
-): RoleStatuses =>
-  roleStatus === null ? withoutKey(roleStatuses, key) : { ...roleStatuses, [key]: roleStatus };
-
-const entryOf = (
-  status: Status | null,
-  note: string,
-  since: string | undefined,
-  updated: string,
-): RoleStatus | null => {
-  if (status === null && note === '') return null;
-  return { status, note, ...(status === null || since === undefined ? {} : { since }), updated };
-};
-
-export const withStatus = (
-  previous: RoleStatus | undefined,
-  status: Status | null,
-  now: string,
-): RoleStatus | null =>
-  entryOf(
-    status,
-    previous?.note ?? '',
-    previous !== undefined && previous.status === status ? statusSince(previous) : now,
-    now,
-  );
-
-export const withNote = (
-  previous: RoleStatus | undefined,
-  note: string,
-  now: string,
-): RoleStatus | null =>
-  entryOf(previous?.status ?? null, note, previous === undefined ? undefined : previous.since, now);
-
-export const takeBack = (
-  current: RoleStatuses,
-  key: string,
-  optimistic: RoleStatus | null,
-  previous: RoleStatus | undefined,
-): RoleStatuses =>
-  (current[key] ?? null) === optimistic ? withEntry(current, key, previous ?? null) : current;
 
 /**
  * The changes of one role are sent one after another, so the server stores them in the order they

@@ -7,18 +7,13 @@ import type { RoleStatuses } from '@/core/schemas/roleStatus';
 import { DroppedRolesTable } from './DroppedRolesTable';
 import { ListedRolesTable } from './ListedRolesTable';
 import { SearchSummary } from './SearchSummary';
-import {
-  DROPPED_SECTION_ID,
-  INITIAL_PAGE,
-  INITIAL_SORT,
-  ROWS_PER_PAGE,
-} from '@/features/search/constants';
+import { DROPPED_SECTION_ID, INITIAL_PAGE, INITIAL_SORT } from '@/features/search/constants';
 import { SearchFilters } from './SearchFilters';
 import { useDroppedSearch } from '@/features/search/hooks/useDroppedSearch';
 import { useFollowedFocus } from '@/features/search/hooks/useFollowedFocus';
 import type { ListedRoleRow, RowFilters, Sort } from '@/features/search/types';
 import { filtersToParams } from '@/features/search/utils/filterParams';
-import { clampPage, pageCountOf } from '@/features/search/utils/paging';
+import { clampPage, pageCountOf, pageRows } from '@/features/search/utils/paging';
 import { filterRoles, sortRoles } from '@/features/search/utils/roleFilters';
 import '@/features/search/styles/search-board.css';
 
@@ -47,10 +42,6 @@ export const SearchBoard = ({
   const visibleRoles = sortRoles(filterRoles(roles, filters, roleStatuses), sort, roleStatuses);
   const pageCount = pageCountOf(visibleRoles.length);
   const currentPage = clampPage(page, visibleRoles.length);
-  const pageRows = visibleRoles.slice(
-    (currentPage - 1) * ROWS_PER_PAGE,
-    currentPage * ROWS_PER_PAGE,
-  );
   const {
     state: droppedState,
     found: dropped,
@@ -93,7 +84,7 @@ export const SearchBoard = ({
         {searchErrorMessage !== '' && <ErrorNotice text={searchErrorMessage} />}
         <div className="search-board-list" ref={listRef} tabIndex={-1}>
           <ListedRolesTable
-            rows={pageRows}
+            rows={pageRows(visibleRoles, currentPage)}
             sort={sort}
             roleStatuses={roleStatuses}
             savingKeys={savingKeys}

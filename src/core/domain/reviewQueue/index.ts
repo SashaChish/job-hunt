@@ -1,10 +1,7 @@
-import type { TrackedRole } from '@/core/domain/roles';
-import type { Match } from '@/core/schemas/daySchema';
+import { pickRoleStatuses, type RoleCard, type TrackedRole } from '@/core/domain/roles';
 import type { RoleStatuses } from '@/core/schemas/roleStatus';
 
-export interface ReviewCard {
-  readonly roleKey: string;
-  readonly match: Match;
+export interface ReviewCard extends RoleCard {
   readonly isFromLatestRun: boolean;
 }
 
@@ -31,11 +28,9 @@ export const toReviewQueue = ({
   }));
   return {
     cards,
-    roleStatuses: Object.fromEntries(
-      cards.flatMap(({ roleKey }) => {
-        const roleStatus = roleStatuses[roleKey];
-        return roleStatus === undefined ? [] : [[roleKey, roleStatus]];
-      }),
+    roleStatuses: pickRoleStatuses(
+      roleStatuses,
+      cards.map(({ roleKey }) => roleKey),
     ),
   };
 };
