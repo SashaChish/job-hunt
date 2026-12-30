@@ -1,6 +1,6 @@
 # Settings
 
-The page that runs the daily shortlist, decides when the dashboard runs it, and changes what it looks for. Only it starts find_jobs.py and saves the search rules.
+The page that decides when the dashboard runs the daily shortlist, and changes what it looks for. Only it saves the search rules.
 
 ## Decisions
 
@@ -15,7 +15,6 @@ The page that runs the daily shortlist, decides when the dashboard runs it, and 
 - The scheduler is the dashboard's own, not a launchd job: one job for the whole Mac could be replaced from any copy of the project, and did not survive a deploy.
 - The schedule takes effect at the next time of the day: switched on, or moved, to a time already past, it waits for tomorrow. A save that changes nothing keeps that moment, so a crawl missed while the dashboard was off starts once it is back.
 - A scheduled crawl starts three minutes after the Mac woke, as macOS wakes it for seconds in the background; a run put to sleep ends as interrupted and runs again that day.
-- useRunStatus looks once at the run status before it calls a failed start a failure: a reload of the dev server can cut the request while the run goes on.
 
 ## Traps
 

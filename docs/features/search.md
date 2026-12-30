@@ -12,7 +12,7 @@ The listed roles with filters and sorting, each with the time in its status and 
 - A page turned rewinds the list to its first row and moves the focus to it, so Tab continues into the new rows: the focus left on the pager would skip them.
 - The page count, the states of the filtered-out search and the pager are one row under the table, and none of them is repeated above the list.
 - Status since sorts by how long a role has had its status, the longest waiting first and a role without a status last, whichever way; with the Status filter it gives one status in waiting order.
-- A role is flagged for follow-up after seven days in one waiting status: the Inbox says how many there are, and this list says which they are.
+- A role is flagged for follow-up after seven days in one waiting status: the Dashboard names the ones waiting longest, and this list says which they all are.
 - The Note cell shows two lines of a note and opens a dialog with the whole note and its Save button, the only way a note is saved.
 - A status change that moves a row, out of the list or onto another page, leaves the focus on its select or on the select of its neighbour: a row moved in the DOM loses the focus.
 - The page is 1360px wide at most, where the others stop at 1160px, and Mode, CV match, Found, Status since and Status take the width of their content and no more, so the Role column keeps a title on two lines.

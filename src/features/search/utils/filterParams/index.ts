@@ -1,11 +1,10 @@
+import { SEARCH_QUERY_PARAMETER, SEARCH_STATUS_PARAMETER } from '@/core/constants/routes';
 import { ALL, INITIAL_FILTERS, INITIAL_PAGE } from '@/features/search/constants';
 import type { RowFilters } from '@/features/search/types';
 import { toModeFilter, toStatusFilter } from '@/features/search/utils/roleFilters';
 
-const QUERY_PARAM = 'q';
 const BOARD_PARAM = 'board';
 const MODE_PARAM = 'mode';
-const STATUS_PARAM = 'status';
 const PAGE_PARAM = 'page';
 
 /** A value the page does not know falls back to its default, so an old link still opens. */
@@ -15,10 +14,10 @@ export const filtersFromParams = (
 ): RowFilters => {
   const board = params.get(BOARD_PARAM) ?? ALL;
   return {
-    query: params.get(QUERY_PARAM) ?? INITIAL_FILTERS.query,
+    query: params.get(SEARCH_QUERY_PARAMETER) ?? INITIAL_FILTERS.query,
     board: boardNames.includes(board) ? board : ALL,
     mode: toModeFilter(params.get(MODE_PARAM) ?? ALL),
-    status: toStatusFilter(params.get(STATUS_PARAM) ?? ALL),
+    status: toStatusFilter(params.get(SEARCH_STATUS_PARAMETER) ?? ALL),
   };
 };
 
@@ -32,10 +31,10 @@ export const filtersToParams = (
   page: number,
 ): URLSearchParams => {
   const params = new URLSearchParams();
-  if (query !== INITIAL_FILTERS.query) params.set(QUERY_PARAM, query);
+  if (query !== INITIAL_FILTERS.query) params.set(SEARCH_QUERY_PARAMETER, query);
   if (board !== ALL) params.set(BOARD_PARAM, board);
   if (mode !== ALL) params.set(MODE_PARAM, mode);
-  if (status !== ALL) params.set(STATUS_PARAM, status);
+  if (status !== ALL) params.set(SEARCH_STATUS_PARAMETER, status);
   if (page !== INITIAL_PAGE) params.set(PAGE_PARAM, String(page));
   return params;
 };

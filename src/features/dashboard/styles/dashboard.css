@@ -1,0 +1,70 @@
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.to-review-card {
+  grid-column: 1 / -1;
+}
+
+.to-review-card h2:focus-visible {
+  outline-offset: var(--space-1);
+}
+
+.to-review-card-more {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-3);
+}
+
+.in-progress-card-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  font-size: var(--font-size-3);
+  list-style: none;
+}
+
+.in-progress-card-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 0 var(--space-3);
+}
+
+.in-progress-card-title {
+  font-weight: var(--font-weight-medium);
+}
+
+.in-progress-card-status,
+.in-progress-card-company {
+  color: var(--ink-secondary);
+}
+
+.in-progress-card-status {
+  white-space: nowrap;
+}
+
+.in-progress-card-overdue {
+  display: inline-flex;
+  grid-column: 2;
+  align-items: center;
+  justify-self: end;
+  gap: var(--space-1);
+  font-weight: var(--font-weight-medium);
+}
+
+.in-progress-card-overdue svg {
+  flex: none;
+  color: var(--warning);
+}
+
+.in-progress-card-more {
+  font-size: var(--font-size-3);
+}
+
+@media (max-width: 900px) {
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -3,7 +3,7 @@ import { fetchRunStatus, requestRun } from '@/core/requests/runJob';
 import { RUN_POLL_INTERVAL_MS } from '@/core/constants/limits';
 import type { RunStatus } from '@/core/schemas/runSchema';
 import { useAppStore } from '@/core/state';
-import { runEndedNotice } from '@/features/settings/utils/runText';
+import { runEndedNotice } from '@/features/dashboard/utils/runText';
 
 const MAX_FAILED_POLLS = 3;
 const START_ERROR_MESSAGE = 'The run could not be started. Try again.';
@@ -25,30 +25,36 @@ export const useRunStatus = (initialStatus: RunStatus): RunEditor => {
   const dismissNotice = useAppStore((state) => state.dismissNotice);
 
   // It is the same function on every render, so the polling below does not start again each time and the snackbar can offer it.
-  const start = useCallback(async (): Promise<void> => {
-    setIsStarting(true);
-    setErrorMessage('');
-    dismissNotice();
-    try {
-      const result = await requestRun();
-      if (result.kind === 'started') setStatus(result.status);
-      else if (result.kind === 'conflict') {
-        setErrorMessage('A run is already in progress.');
-        // A run this page did not start, such as the scheduled one, is followed like its own.
-        setStatus(await fetchRunStatus());
-      } else setErrorMessage(result.message);
-    } catch {
+  const start = useCallback(
+    async function startRun(): Promise<void> {
+      setIsStarting(true);
+      setErrorMessage('');
+      dismissNotice();
       try {
-        const next = await fetchRunStatus();
-        setStatus(next);
-        if (next.state !== 'running') setErrorMessage(START_ERROR_MESSAGE);
+        const result = await requestRun();
+        if (result.kind === 'started') {
+          setStatus(result.status);
+          const ended = runEndedNotice(result.status, () => void startRun());
+          if (ended !== null) showNotice(ended);
+        } else if (result.kind === 'conflict') {
+          setErrorMessage('A run is already in progress.');
+          // A run this page did not start, such as the scheduled one, is followed like its own.
+          setStatus(await fetchRunStatus());
+        } else setErrorMessage(result.message);
       } catch {
-        setErrorMessage(START_ERROR_MESSAGE);
+        try {
+          const next = await fetchRunStatus();
+          setStatus(next);
+          if (next.state !== 'running') setErrorMessage(START_ERROR_MESSAGE);
+        } catch {
+          setErrorMessage(START_ERROR_MESSAGE);
+        }
+      } finally {
+        setIsStarting(false);
       }
-    } finally {
-      setIsStarting(false);
-    }
-  }, [dismissNotice]);
+    },
+    [dismissNotice, showNotice],
+  );
 
   useEffect(() => {
     if (status.state !== 'running') return undefined;

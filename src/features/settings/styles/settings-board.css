@@ -29,50 +29,11 @@
   gap: var(--space-2) var(--space-3);
 }
 
-.settings-state {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.settings-state svg {
-  flex: none;
-}
-
-.settings-state[data-state='running'] svg,
-.settings-state[data-state='interrupted'] svg {
-  color: var(--warning);
-}
-
-.settings-state[data-state='failed'] svg {
-  color: var(--critical);
-}
-
 .settings-subheading {
   margin: 0;
   color: var(--ink-secondary);
   font-size: var(--font-size-3);
   font-weight: var(--font-weight-bold);
-}
-
-.settings-history {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  font-size: var(--font-size-3);
-  list-style: none;
-}
-
-.settings-history li {
-  display: grid;
-  grid-template-columns: minmax(96px, 130px) 1fr;
-  gap: 1px var(--space-3);
-}
-
-.settings-history-detail {
-  color: var(--ink-secondary);
 }
 
 .board-facts {

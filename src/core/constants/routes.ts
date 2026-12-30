@@ -1,13 +1,19 @@
+import type { Status } from './statuses';
+
 export const SEARCH_QUERY_PARAMETER = 'q';
+export const SEARCH_STATUS_PARAMETER = 'status';
 
 export const MONTH_PARAMETER = 'month';
 
 export const ROUTES = {
-  inbox: '/',
+  dashboard: '/',
+  review: '/review',
   history: '/history',
   historyMonth: (month: string): string =>
     `/history?${new URLSearchParams({ [MONTH_PARAMETER]: month })}`,
   search: '/search',
+  searchFor: (query: string, status: Status): string =>
+    `/search?${new URLSearchParams({ [SEARCH_QUERY_PARAMETER]: query, [SEARCH_STATUS_PARAMETER]: status })}`,
   settings: '/settings',
   settingsBoards: '/settings/boards',
   settingsBoard: (key: string): string => `/settings/boards/${key}`,

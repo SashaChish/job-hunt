@@ -2,12 +2,14 @@ import type { SnackbarMessage } from '@/core/schemas/snackbarSchema';
 import { ROUTES } from '@/core/constants/routes';
 import type { RunOutcome, RunRecord, RunState, RunStatus } from '@/core/schemas/runSchema';
 import { calendarDaysSince, formatTimeAgo } from '@/core/utils/formatDate';
+import { RUN_OUTCOME_LABELS } from '@/features/dashboard/constants';
 
 export interface RunHistoryRow {
   readonly key: string;
   readonly when: string;
   readonly outcome: RunOutcome;
   readonly detail: string;
+  readonly tooltip: string;
 }
 
 const clock = (moment: string): string =>
@@ -47,7 +49,7 @@ export const runEndedNotice = (
         kind: 'success',
         title: 'Run finished',
         text: detail === '' ? 'It ended without a report.' : detail,
-        action: { label: 'See Inbox', href: ROUTES.inbox },
+        action: { label: 'Show new roles', href: ROUTES.dashboard },
       };
     case 'failed':
       return {
@@ -69,46 +71,31 @@ export const runEndedNotice = (
   }
 };
 
-export const describeRunState = (status: RunStatus): string => {
-  const run = status.runs[0];
-  if (run === undefined) return 'No run has been recorded yet.';
-  const now = new Date(status.now);
-  const startedAt = new Date(run.started_at).getTime();
-  switch (status.state) {
-    case 'none':
-      return 'No run has been recorded yet.';
-    case 'running':
-      return `Running since ${clock(run.started_at)}, ${formatDuration(now.getTime() - startedAt)} so far.`;
-    case 'ok': {
-      const duration = isMoment(run.ended_at)
-        ? `, after ${formatDuration(Date.parse(run.ended_at) - startedAt)}`
-        : '';
-      return `Finished ${formatRunMoment(run.ended_at, now)}${duration}: ${sentence(run.detail)}`;
-    }
-    case 'failed':
-      return `Failed ${formatRunMoment(run.ended_at, now)}: ${sentence(run.detail)} Nothing was changed.`;
-    case 'interrupted':
-      return `The run started ${formatRunMoment(run.started_at, now)} did not finish${run.detail === '' ? '.' : `: ${sentence(run.detail)}`}`;
-    default: {
-      const unhandled: never = status.state;
-      throw new Error(`Unknown run state: ${unhandled}`);
-    }
-  }
-};
+export const describeRunning = (run: RunRecord, now: Date): string =>
+  `Running since ${clock(run.started_at)}, ${formatDuration(now.getTime() - Date.parse(run.started_at))} so far.`;
 
 const shownOutcome = (run: RunRecord, state: RunState, isNewest: boolean): RunOutcome => {
   if (!isNewest || state === 'none') return run.outcome;
   return state;
 };
 
+const TOOLTIP_ROW_SEPARATOR = '|';
+
 export const toRunHistory = (status: RunStatus): readonly RunHistoryRow[] => {
   const now = new Date(status.now);
-  return status.runs.map((run, index) => ({
-    key: `${run.started_at} ${run.pid}`,
-    when: formatRunMoment(run.started_at, now),
-    outcome: shownOutcome(run, status.state, index === 0),
-    detail: run.detail,
-  }));
+  return status.runs.map((run, index) => {
+    const when = formatRunMoment(run.started_at, now);
+    const outcome = shownOutcome(run, status.state, index === 0);
+    const detail = sentence(run.detail);
+    const heading = `${RUN_OUTCOME_LABELS[outcome]} ${when}`;
+    return {
+      key: `${run.started_at} ${run.pid}`,
+      when,
+      outcome,
+      detail,
+      tooltip: detail === '' ? heading : `${heading}${TOOLTIP_ROW_SEPARATOR}${detail}`,
+    };
+  });
 };
 
 export const runButtonLabel = (state: RunState, isStarting: boolean): string => {

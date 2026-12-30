@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { makeRunRecord } from '@/test/dayFixture';
 import type { RunStatus } from '@/core/schemas/runSchema';
-import { RUN_OUTCOME_LABELS } from '@/features/settings/constants';
+import { RUN_OUTCOME_LABELS } from '@/features/dashboard/constants';
 import {
-  describeRunState,
+  describeRunning,
   formatDuration,
   formatRunMoment,
   runButtonLabel,
@@ -39,12 +39,6 @@ describe('run text', () => {
     expect(formatDuration(-5_000)).toBe('0 s');
   });
 
-  it('says when no run has been recorded', () => {
-    expect(describeRunState(statusOf({ runs: [], state: 'none' }))).toBe(
-      'No run has been recorded yet.',
-    );
-  });
-
   it('tells how long a run has been going on', () => {
     const running = makeRunRecord({
       started_at: '2026-12-16T13:58:40+01:00',
@@ -53,59 +47,11 @@ describe('run text', () => {
       outcome: 'running',
       detail: '',
     });
-    expect(describeRunState(statusOf({ runs: [running], state: 'running' }))).toBe(
-      'Running since 13:58, 1 min 20 s so far.',
-    );
-  });
-
-  it('tells when a run finished, how long it took and what it found', () => {
-    const finished = makeRunRecord({
-      started_at: '2026-12-16T13:54:10+01:00',
-      ended_at: '2026-12-16T13:56:02+01:00',
-      detail: 'No new matches. 668 new postings checked.',
-    });
-    expect(describeRunState(statusOf({ runs: [finished], state: 'ok' }))).toBe(
-      'Finished today at 13:56, after 1 min 52 s: No new matches. 668 new postings checked.',
-    );
-
-    const found = makeRunRecord({ detail: '3 new matches and 2 with no stated salary' });
-    expect(describeRunState(statusOf({ runs: [found], state: 'ok' }))).toBe(
-      'Finished yesterday at 13:56, after 1 min 52 s: 3 new matches and 2 with no stated salary.',
-    );
+    expect(describeRunning(running, now)).toBe('Running since 13:58, 1 min 20 s so far.');
   });
 
   it('says the time was not recorded for a run that ended without one', () => {
-    const finished = makeRunRecord({ ended_at: '', detail: '2 new matches' });
-    const failed = makeRunRecord({ outcome: 'failed', ended_at: '', detail: 'no boards' });
-
     expect(formatRunMoment('', now)).toBe('at a time that was not recorded');
-    expect(describeRunState(statusOf({ runs: [finished], state: 'ok' }))).toBe(
-      'Finished at a time that was not recorded: 2 new matches.',
-    );
-    expect(describeRunState(statusOf({ runs: [failed], state: 'failed' }))).toBe(
-      'Failed at a time that was not recorded: no boards. Nothing was changed.',
-    );
-  });
-
-  it('tells why a run failed, and that it changed nothing', () => {
-    const failed = makeRunRecord({
-      outcome: 'failed',
-      detail: 'every board is switched off in disabled_boards',
-    });
-    expect(describeRunState(statusOf({ runs: [failed], state: 'failed' }))).toBe(
-      'Failed yesterday at 13:56: every board is switched off in disabled_boards. Nothing was changed.',
-    );
-  });
-
-  it('tells that a run did not finish, and why when it is known', () => {
-    const closed = makeRunRecord({ outcome: 'interrupted', detail: 'stopped from the keyboard' });
-    expect(describeRunState(statusOf({ runs: [closed], state: 'interrupted' }))).toBe(
-      'The run started yesterday at 13:54 did not finish: stopped from the keyboard.',
-    );
-    const open = makeRunRecord({ ended_at: '', outcome: 'running', detail: '' });
-    expect(describeRunState(statusOf({ runs: [open], state: 'interrupted' }))).toBe(
-      'The run started yesterday at 13:54 did not finish.',
-    );
   });
 
   it('names the button after what is going on', () => {
@@ -132,12 +78,14 @@ describe('run text', () => {
         when: 'yesterday at 13:54',
         outcome: 'interrupted',
         detail: '',
+        tooltip: 'Did not finish yesterday at 13:54',
       },
       {
         key: '2026-12-14T09:00:00+01:00 7',
         when: '2 days ago at 09:00',
         outcome: 'failed',
-        detail: 'why',
+        detail: 'why.',
+        tooltip: 'Failed 2 days ago at 09:00|why.',
       },
     ]);
     expect(new Set(rows.map(({ key }) => key)).size).toBe(rows.length);
@@ -149,7 +97,7 @@ describe('run text', () => {
       kind: 'success',
       title: 'Run finished',
       text: 'No new matches. 668 new postings checked.',
-      action: { label: 'See Inbox', href: '/' },
+      action: { label: 'Show new roles', href: '/' },
     });
 
     const failed = makeRunRecord({ outcome: 'failed', detail: 'every board is switched off' });

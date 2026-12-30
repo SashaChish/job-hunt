@@ -1,17 +1,13 @@
 ---
 import type { Pool } from 'pg';
-import { RECENT_RUNS_SHOWN } from '@/core/constants/limits';
 import { ROUTES } from '@/core/constants/routes';
-import { toRunStatus } from '@/core/domain/scriptRun';
 import { BOARDS, BOARD_SWITCH_SECTION } from '@/core/schemas/boards';
 import { RULE_SECTIONS, type SectionId } from '@/core/schemas/ruleSections';
 import type { SettingsTab } from '@/features/settings/constants';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { toStringList } from '@/core/utils/fieldValues';
-import { processStartedAt } from '@/server/crawl/commands';
 import { appDatabase } from '@/server/appDatabase';
 import { readCareerCompanies } from '@/server/db/careerCompanies';
-import { readLatestRuns } from '@/server/db/runs';
 import { readSchedule, toScheduleState } from '@/server/db/schedules';
 import {
   readRolePresets,
@@ -22,7 +18,6 @@ import {
 import { currentUserId } from '@/server/db/users';
 import { BoardsPanel } from './BoardsPanel';
 import { RuleSectionCard } from './RuleSectionCard';
-import { RunControl } from './RunControl';
 import { ScheduleControl } from './ScheduleControl';
 import SettingsList from './SettingsList.astro';
 import SettingsTabs from './SettingsTabs.astro';
@@ -34,12 +29,8 @@ const snapshotOf = (sections: readonly SectionSnapshot[], id: string): SectionSn
   return snapshot;
 };
 
-const runTabOf = async (pool: Pool, userId: string) => ({
+const scriptTabOf = async (pool: Pool, userId: string) => ({
   title: 'Settings',
-  runStatus: toRunStatus(await readLatestRuns(pool, userId, RECENT_RUNS_SHOWN), {
-    now: new Date(),
-    processStartedAt,
-  }),
   schedule: toScheduleState(await readSchedule(pool, userId)),
 });
 
@@ -84,27 +75,22 @@ const { tab, boardKey, sectionId } = Astro.props;
 
 const db = appDatabase();
 const userId = currentUserId();
-const runTab = tab === 'run' ? await runTabOf(db, userId) : null;
+const scriptTab = tab === 'script' ? await scriptTabOf(db, userId) : null;
 const boardsTab = tab === 'boards' ? await boardsTabOf(db, userId, boardKey) : null;
 const generalTab = tab === 'general' ? await generalTabOf(db, userId, sectionId) : null;
-const openTab = runTab ?? boardsTab ?? generalTab;
+const openTab = scriptTab ?? boardsTab ?? generalTab;
 const title = openTab === null ? 'Settings' : openTab.title;
 ---
 
 <BaseLayout title={title} section="settings">
   <div class="page-head">
     <h1>Settings</h1>
-    <p>Run the daily shortlist, decide when it runs, and change what it looks for.</p>
+    <p>Decide when the script runs and change what it looks for.</p>
   </div>
 
   <SettingsTabs tab={tab} />
 
-  {runTab !== null && (
-    <div class="settings-panel">
-      <RunControl client:load initialStatus={runTab.runStatus} />
-      <ScheduleControl client:load initialSchedule={runTab.schedule} />
-    </div>
-  )}
+  {scriptTab !== null && <ScheduleControl client:load initialSchedule={scriptTab.schedule} />}
 
   {boardsTab !== null && (
     <BoardsPanel
@@ -141,10 +127,3 @@ const title = openTab === null ? 'Settings' : openTab.title;
     </div>
   )}
 </BaseLayout>
-
-<style>
-  .settings-panel {
-    display: grid;
-    gap: var(--space-4);
-  }
-</style>

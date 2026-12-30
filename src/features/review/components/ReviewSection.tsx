@@ -1,7 +1,7 @@
 import { MatchCards } from '@/components/MatchCard/MatchCards';
 import { useRoleStatuses } from '@/core/hooks/useRoleStatuses';
 import type { RoleStatuses } from '@/core/schemas/roleStatus';
-import { awaitingReview, reviewNote, type ReviewCard } from '@/features/inbox/utils/reviewProgress';
+import { awaitingReview, reviewNote, type ReviewCard } from '@/core/domain/reviewQueue';
 
 interface ReviewSectionProps {
   cards: readonly ReviewCard[];

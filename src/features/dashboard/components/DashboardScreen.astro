@@ -1,0 +1,60 @@
+---
+import NoticeList from '@/components/NoticeList/NoticeList.astro';
+import { RECENT_RUNS_SHOWN } from '@/core/constants/limits';
+import { dataNotices } from '@/core/domain/dataNotices';
+import { toReviewQueue } from '@/core/domain/reviewQueue';
+import { summarizeRoles } from '@/core/domain/roleSummary';
+import { collectRoles } from '@/core/domain/roles';
+import { toRunStatus } from '@/core/domain/scriptRun';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { appDatabase } from '@/server/appDatabase';
+import { processStartedAt } from '@/server/crawl/commands';
+import { loadDayHeads } from '@/server/db/days';
+import { readRoleStatuses } from '@/server/db/roleStatuses';
+import { readLatestRuns } from '@/server/db/runs';
+import { readSchedule, toScheduleState } from '@/server/db/schedules';
+import { currentUserId } from '@/server/db/users';
+import InProgressCard from './InProgressCard.astro';
+import { RunCard } from './RunCard';
+import { ToReviewCard } from './ToReviewCard';
+import '@/features/dashboard/styles/dashboard.css';
+
+const db = appDatabase();
+const userId = currentUserId();
+const [
+  { days, dayProblems },
+  { roleStatuses, unreadableKeys, problem: roleStatusesProblem },
+  latestRuns,
+  schedule,
+] = await Promise.all([
+  loadDayHeads(db, userId),
+  readRoleStatuses(db, userId),
+  readLatestRuns(db, userId, RECENT_RUNS_SHOWN),
+  readSchedule(db, userId),
+]);
+const roles = collectRoles(days).filter(({ key }) => !unreadableKeys.includes(key));
+const latest = days[0];
+const { toReview, inProgress } = summarizeRoles({ roles, roleStatuses });
+const reviewQueue = toReviewQueue({ toReview, latestDate: latest?.date, roleStatuses });
+const runStatus = toRunStatus(latestRuns, { now: new Date(), processStartedAt });
+---
+
+<BaseLayout title="Dashboard" section="dashboard">
+  <div class="page-head">
+    <h1>Dashboard</h1>
+  </div>
+
+  <NoticeList notices={dataNotices({ dayProblems, roleStatusesProblem })} />
+
+  <div class="dashboard-grid">
+    <RunCard
+      client:load
+      initialStatus={runStatus}
+      schedule={toScheduleState(schedule)}
+      unreadBoards={latest?.unread ?? []}
+      latestDate={latest?.date}
+    />
+    <InProgressCard inProgress={inProgress} />
+    <ToReviewCard client:load cards={reviewQueue.cards} roleStatuses={reviewQueue.roleStatuses} />
+  </div>
+</BaseLayout>

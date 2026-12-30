@@ -42,7 +42,7 @@ A day is not a table: it is folded from the runs of that day that ended well, by
 
 | Loader in src/server/db/days/ | Reads | Used by |
 |---|---|---|
-| `loadDayHeads(db, userId)` | every day without its filtered-out roles (`DayHead`), newest first | Inbox, Search, History |
+| `loadDayHeads(db, userId)` | every day without its filtered-out roles (`DayHead`), newest first | Dashboard, Review, Search, History |
 | `loadDay(db, userId, date)` | one date with everything | the Day page |
 | `adjacentDates(db, userId, date)` | the dates before and after with a run that ended well | the Day page |
 | `countRejectedByDayAndBoard(db, userId)` | how many roles each board filtered out on each day | History |
@@ -54,7 +54,7 @@ What a change to the data must keep is in .claude/rules/data.md.
 
 find_jobs.py is a client of the dashboard and keeps nothing itself.
 
-1. The Run tab, or the scheduler, calls startRun in src/server/crawl/runStart/. The dashboard opens the record of the run with a lease of its own, then starts the process, and refuses while another run is going on.
+1. Run now, or the scheduler, calls startRun in src/server/crawl/runStart/. The dashboard opens the run record with a lease of its own, then starts the process, and refuses while another run is going on.
 2. The script calls `POST /api/crawl/start` with its run id and lease. The dashboard claims the record, notes when the run read the rules, and answers the rules, the memory of the last 90 days (`CRAWL_MEMORY_DAYS` in src/core/constants/crawl.ts), the exchange rates, whether this is a first run, and careerPool: the companies to try on the career pages and the pages to check again.
 3. The script searches the boards and calls `POST /api/crawl/result` with how it ended and what it found. The dashboard stores the run, its boards, its roles, its new postings and the career pages it found or checked in one transaction.
 4. The scheduler in src/server/crawl/scheduler/ checks every 30 seconds whether the daily crawl is due (.claude/rules/data.md), and starts one only once the Mac has been awake for three minutes (docs/features/settings.md).

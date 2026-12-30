@@ -17,7 +17,7 @@ interface ScheduleControlProps {
 const describeSchedule = ({ isEnabled, time, timeZone }: ScheduleState): string =>
   isEnabled
     ? `On. The dashboard starts the shortlist every day at ${time}, ${timeZone} time.`
-    : 'Off. The shortlist runs only when it is started from here.';
+    : 'Off. The shortlist runs only when it is started from the Dashboard.';
 
 export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
   const [schedule, setSchedule] = useState<ScheduleState>(initialSchedule);
