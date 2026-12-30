@@ -11,7 +11,7 @@ from boards.common import (
 
 NAME = "Pracuj.pl"
 KEY = "pracuj"
-CONSTANTS = {"search_url": "https://www.pracuj.pl/praca", "page_size": 50, "max_pages": 3}
+CONSTANTS = {"search_url": "https://www.pracuj.pl/praca", "page_size": 200, "max_pages": 20}
 PRACUJ_CONTRACTS = {"kontrakt b2b": "B2B", "umowa o prace": "UoP", "umowa zlecenie": "Zlecenie", "umowa o dzielo": "Dzieło"}
 PRACUJ_WORK_MODES = {"praca zdalna": "remote", "praca hybrydowa": "hybrid", "praca stacjonarna": "onsite", "praca mobilna": "onsite"}
 
@@ -77,10 +77,11 @@ def pracuj_role(offer, config):
 
 def pracuj_listings(config, is_first_run):
     source_config = board_settings(config, KEY, CONSTANTS)
-    groups, notes = {}, []
+    groups, notes, cut = {}, [], []
     for keyword in title_words(config):
+        read = 0
         for page_number in range(1, source_config["max_pages"] + 1):
-            params = {"kw": keyword, "pn": page_number}
+            params = {"kw": keyword, "pn": page_number, "rop": source_config["page_size"]}
             props = next_page_props(fetch_text(f"{source_config['search_url']}?{urllib.parse.urlencode(params)}"), "Pracuj.pl")
             data = embedded_dict(props, "groupedOffers")
             if data is None:
@@ -88,11 +89,15 @@ def pracuj_listings(config, is_first_run):
             page = data["groupedOffers"]
             for offer in page:
                 groups.setdefault(offer.get("groupId") or len(groups), offer)
-            if len(page) < source_config["page_size"]:
+            read += len(page)
+            if not page or read >= data["groupedOffersTotalCount"]:
                 break
             time.sleep(REQUEST_PAUSE_SECONDS)
         else:
-            notes.append(f"“{keyword}” has more than {source_config['max_pages']} pages; some ads were missed")
+            cut.append(keyword)
+    if cut:
+        words = ", ".join(f"“{keyword}”" for keyword in cut)
+        notes.append(f"{words} {'has' if len(cut) == 1 else 'have'} more than {source_config['max_pages']} pages; some ads were missed")
     roles, malformed = rows_to_roles(list(groups.values()), lambda offer: pracuj_role(offer, config))
     return roles, notes + malformed
 

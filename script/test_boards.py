@@ -42,6 +42,22 @@ def bulldogjob_page(jobs, total, filters):
     return next_data_page({"jobs": jobs, "totalCount": total, "slugState": {"page": 1, "perPage": 50, "filters": filters}})
 
 
+def pracuj_offer(number):
+    return {
+        "groupId": f"p{number}", "jobTitle": "Frontend Developer", "companyName": "Zeta",
+        "offers": [{"displayWorkplace": "Kraków, małopolskie", "offerAbsoluteUri": f"https://example.com/p{number}"}],
+    }
+
+
+def pracuj_page(numbers, total):
+    return next_data_page({"groupedOffers": [pracuj_offer(number) for number in numbers], "groupedOffersTotalCount": total})
+
+
+def pracuj_pages(count, size, total, start=0):
+    numbers = range(start, start + count)
+    return [pracuj_page(numbers[at:at + size], total) for at in range(0, count, size)]
+
+
 class RoleShape(unittest.TestCase):
     def test_a_list_of_a_role_keeps_only_its_texts(self):
         role = common.build_role(**listing_fields(seniorities=[None], cities=["Kraków", "", None], musts=["React", None, " "]))
@@ -215,6 +231,48 @@ class JustJoinPages(unittest.TestCase):
         ids, notes, requests = self.read([100, 200, 300, 400], max_pages=2)
         self.assertEqual((ids, requests), (["jj:j0", "jj:j1"], 2))
         self.assertEqual(notes, ["stopped at 2 pages; some offers were missed"])
+
+
+class PracujPages(unittest.TestCase):
+    def read(self, answers, words=("frontend", "react"), page_size=2, max_pages=3):
+        role = dict(make_config()["role"], titles_any=list(words))
+        config = dict(make_config(), exchange_rates={}, role=role, pracuj={"page_size": page_size, "max_pages": max_pages})
+        with mock.patch.object(pracuj, "fetch_text", side_effect=answers) as fetch, mock.patch("time.sleep"):
+            roles, notes = pracuj.pracuj_listings(config, False)
+        return [role["id"] for role in roles], notes, [query_of(call.args[0]) for call in fetch.call_args_list]
+
+    def test_every_page_is_read_until_the_count_the_board_names(self):
+        ids, notes, queries = self.read(pracuj_pages(5, 2, 5) + pracuj_pages(5, 2, 5, start=10))
+        self.assertEqual((len(ids), notes), (10, []))
+        self.assertEqual([(query["kw"], query["pn"], query["rop"]) for query in queries], [
+            ("frontend", "1", "2"), ("frontend", "2", "2"), ("frontend", "3", "2"),
+            ("react", "1", "2"), ("react", "2", "2"), ("react", "3", "2"),
+        ])
+
+    def test_a_page_the_board_cuts_short_is_not_taken_for_the_last(self):
+        ids, notes, queries = self.read(pracuj_pages(5, 2, 5) + pracuj_pages(5, 2, 5, start=10), page_size=4)
+        self.assertEqual((len(ids), notes, len(queries)), (10, [], 6))
+
+    def test_an_empty_page_ends_the_word(self):
+        ids, notes, queries = self.read([pracuj_page([0, 1], 9), pracuj_page([], 9), pracuj_page([10, 11], 9), pracuj_page([], 9)])
+        self.assertEqual((ids, notes, len(queries)), (["pj:p0", "pj:p1", "pj:p10", "pj:p11"], [], 4))
+
+    def test_the_reading_stops_at_the_page_limit_and_one_note_names_every_word_that_has_more(self):
+        ids, notes, queries = self.read(pracuj_pages(9, 2, 9) + pracuj_pages(9, 2, 9, start=10), max_pages=2)
+        self.assertEqual((len(ids), len(queries)), (8, 4))
+        self.assertEqual(notes, ["“frontend”, “react” have more than 2 pages; some ads were missed"])
+        _, notes, _ = self.read(pracuj_pages(9, 2, 9), words=["frontend"], max_pages=2)
+        self.assertEqual(notes, ["“frontend” has more than 2 pages; some ads were missed"])
+
+    def test_a_page_that_does_not_say_how_many_ads_there_are_is_unread(self):
+        with self.assertRaises(KeyError):
+            self.read([next_data_page({"groupedOffers": [pracuj_offer(1)]})])
+
+    def test_the_results_are_read_not_the_positioned_ads_that_follow_them(self):
+        results = {"groupedOffers": [pracuj_offer(1)], "groupedOffersTotalCount": 1}
+        positioned = {"groupedOffers": [pracuj_offer(2), pracuj_offer(3)], "groupedOffersTotalCount": 2}
+        ids, notes, _ = self.read([next_data_page({"queries": [{"state": {"data": results}}, {"state": {"data": positioned}}]})], words=["frontend"])
+        self.assertEqual((ids, notes), (["pj:p1"], []))
 
 
 class WordsOfTheRole(unittest.TestCase):
