@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { Pagination } from '@/components/Pagination/Pagination';
+import { useFollowedFocus } from '@/core/hooks/useFollowedFocus';
 import { useRoleStatuses } from '@/core/hooks/useRoleStatuses';
 import type { RoleStatuses } from '@/core/schemas/roleStatus';
 import { DroppedRolesTable } from './DroppedRolesTable';
@@ -9,7 +10,6 @@ import { SearchSummary } from './SearchSummary';
 import { DROPPED_SECTION_ID, INITIAL_PAGE, INITIAL_SORT } from '@/features/search/constants';
 import { SearchFilters } from './SearchFilters';
 import { useDroppedSearch } from '@/features/search/hooks/useDroppedSearch';
-import { useFollowedFocus } from '@/features/search/hooks/useFollowedFocus';
 import type { ListedRoleRow, RowFilters, Sort } from '@/features/search/types';
 import { filtersToParams } from '@/features/search/utils/filterParams';
 import { clampPage, pageCountOf, pageRows } from '@/features/search/utils/paging';
@@ -36,7 +36,8 @@ export const SearchBoard = ({
   const [page, setPage] = useState(initialPage);
   const listRef = useRef<HTMLDivElement>(null);
   const savingEditor = useRoleStatuses(initialRoleStatuses);
-  const { boardRef, followingEditor: editor } = useFollowedFocus(savingEditor);
+  const boardRef = useRef<HTMLElement>(null);
+  const editor = useFollowedFocus(savingEditor, { boardRef });
   const { roleStatuses } = editor;
   const visibleRoles = sortRoles(filterRoles(roles, filters, roleStatuses), sort, roleStatuses);
   const pageCount = pageCountOf(visibleRoles.length);

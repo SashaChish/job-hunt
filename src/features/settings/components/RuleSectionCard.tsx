@@ -8,8 +8,9 @@ import { ruleSectionOf } from '@/core/schemas/boards';
 import { blankValuesOf, type SectionValues } from '@/core/schemas/ruleSections';
 import type { StoredRolePresets } from '@/core/schemas/rolePresets';
 import { useAppStore } from '@/core/state';
-import { describeError, describeIssue } from '@/core/utils/errors';
+import { describeIssue } from '@/core/utils/errors';
 import { useRoleDraft } from '@/features/settings/hooks/useRoleDraft';
+import { useSaveRequest } from '@/features/settings/hooks/useSaveRequest';
 import { useUnsavedChangesGuard } from '@/features/settings/hooks/useUnsavedChangesGuard';
 import { pendingFieldsMessage, withPendingField } from '@/features/settings/utils/pendingFields';
 import { RoleDetails } from './RoleDetails';
@@ -46,8 +47,7 @@ export const RuleSectionCard = ({
 
   const [saved, setSaved] = useState<SectionValues>(initialValues);
   const [draft, setDraft] = useState<SectionValues>(initialValues);
-  const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
+  const { isSaving, errorMessage, showError, clearError, save } = useSaveRequest();
   const [formVersion, setFormVersion] = useState(0);
   const [pendingFields, setPendingFields] = useState<ReadonlySet<string>>(new Set());
   const [isStored, setIsStored] = useState(!startsBlank);
@@ -61,7 +61,7 @@ export const RuleSectionCard = ({
   };
 
   const clearMessages = (): void => {
-    setErrorMessage('');
+    clearError();
     dismissNotice();
   };
 
@@ -80,7 +80,7 @@ export const RuleSectionCard = ({
     isSaving,
     showLists,
     clearMessages,
-    showError: setErrorMessage,
+    showError,
   });
   const isChanged = roleDraft.isChanged;
   const isBusy = isSaving || roleDraft.isRemoving;
@@ -104,31 +104,22 @@ export const RuleSectionCard = ({
   };
 
   const handleSave = async (values: SectionValues): Promise<void> => {
-    setIsSaving(true);
-    setErrorMessage('');
-    try {
-      const { values: stored, presets } = await saveRuleSection({
-        section: section.id,
-        values,
-        expected: saved,
-        preset: roleDraft.toSave,
-      });
-      setSaved(stored);
-      setDraft(stored);
-      setIsStored(true);
-      roleDraft.saved(presets);
-      rebuildForm();
-      onSaved?.(stored);
-      showNotice({
-        kind: 'success',
-        title: 'Saved',
-        text: 'The next run uses these values and judges again what was dropped before.',
-      });
-    } catch (error) {
-      setErrorMessage(describeError(error));
-    } finally {
-      setIsSaving(false);
-    }
+    const outcome = await save(() =>
+      saveRuleSection({ section: section.id, values, expected: saved, preset: roleDraft.toSave }),
+    );
+    if (!outcome.isSaved) return;
+    const { values: stored, presets } = outcome.value;
+    setSaved(stored);
+    setDraft(stored);
+    setIsStored(true);
+    roleDraft.saved(presets);
+    rebuildForm();
+    onSaved?.(stored);
+    showNotice({
+      kind: 'success',
+      title: 'Saved',
+      text: 'The next run uses these values and judges again what was dropped before.',
+    });
   };
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>): void => {
@@ -138,17 +129,17 @@ export const RuleSectionCard = ({
       const labels = section.fields
         .filter(({ id }) => pendingFields.has(id))
         .map(({ label }) => label);
-      setErrorMessage(pendingFieldsMessage(labels));
+      showError(pendingFieldsMessage(labels));
       return;
     }
     const roleProblem = roleDraft.saveProblem();
     if (roleProblem !== null) {
-      setErrorMessage(roleProblem);
+      showError(roleProblem);
       return;
     }
     const parsed = section.valuesSchema.safeParse(draft);
     if (!parsed.success) {
-      setErrorMessage(describeIssue(parsed.error));
+      showError(describeIssue(parsed.error));
       return;
     }
     void handleSave(parsed.data);

@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { Card } from '@/components/Card/Card';
 import { MatchCards } from '@/components/MatchCard/MatchCards';
 import { ROUTES } from '@/core/constants/routes';
 import type { Status } from '@/core/constants/statuses';
 import { awaitingReview, reviewNote, type ReviewCard } from '@/core/domain/reviewQueue';
+import { useFollowedFocus } from '@/core/hooks/useFollowedFocus';
 import { useRoleStatuses } from '@/core/hooks/useRoleStatuses';
 import type { RoleStatuses } from '@/core/schemas/roleStatus';
 import { useAppStore } from '@/core/state';
@@ -21,19 +22,11 @@ export const ToReviewCard = ({ cards, roleStatuses }: ToReviewCardProps) => {
   const dismissNotice = useAppStore((state) => state.dismissNotice);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const focusIndexAfterLeave = useRef<number | null>(null);
+  const followingEditor = useFollowedFocus(editor, { boardRef: listRef, fallbackRef: headingRef });
 
   const awaiting = awaitingReview(cards, editor.roleStatuses);
   const shown = awaiting.slice(0, ROLES_SHOWN_TO_REVIEW);
   const hasJudgedAll = cards.length > 0 && awaiting.length === 0;
-
-  useEffect(() => {
-    const index = focusIndexAfterLeave.current;
-    if (index === null) return;
-    focusIndexAfterLeave.current = null;
-    const selects = listRef.current?.querySelectorAll('select') ?? [];
-    (selects[Math.min(index, selects.length - 1)] ?? headingRef.current)?.focus();
-  });
 
   const undo = (key: string): void => {
     dismissNotice();
@@ -41,9 +34,7 @@ export const ToReviewCard = ({ cards, roleStatuses }: ToReviewCardProps) => {
   };
 
   const changeStatus = async (key: string, status: Status | null): Promise<boolean> => {
-    if (status !== null)
-      focusIndexAfterLeave.current = shown.findIndex(({ roleKey }) => roleKey === key);
-    const isSaved = await editor.changeStatus(key, status);
+    const isSaved = await followingEditor.changeStatus(key, status);
     const title = cards.find(({ roleKey }) => roleKey === key)?.match.title;
     if (isSaved && status !== null && title !== undefined)
       showNotice(statusSavedNotice(title, status, () => undo(key)));
@@ -59,7 +50,7 @@ export const ToReviewCard = ({ cards, roleStatuses }: ToReviewCardProps) => {
       headingRef={headingRef}
     >
       <div ref={listRef}>
-        <MatchCards cards={shown} editor={{ ...editor, changeStatus }} />
+        <MatchCards cards={shown} editor={{ ...followingEditor, changeStatus }} />
       </div>
       {awaiting.length > ROLES_SHOWN_TO_REVIEW && (
         <p className="to-review-card-more">

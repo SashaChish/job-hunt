@@ -12,6 +12,7 @@ export const MatchCards = ({ cards, editor }: MatchCardsProps) =>
   cards.map(({ roleKey, match }, index) => (
     <MatchCard
       key={`${index}:${roleKey}`}
+      roleKey={roleKey}
       match={match}
       {...roleEditorView(editor, roleKey)}
       onStatusChange={(status) => void editor.changeStatus(roleKey, status)}

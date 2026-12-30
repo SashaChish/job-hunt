@@ -6,8 +6,8 @@ import { SaveMessage } from '@/components/SaveMessage/SaveMessage';
 import { TimeField } from '@/components/TimeField/TimeField';
 import { saveSchedule } from '@/core/requests/saveSchedule';
 import type { ScheduleState } from '@/core/schemas/runSchema';
-import { describeError } from '@/core/utils/errors';
 import { useAppStore } from '@/core/state';
+import { useSaveRequest } from '@/features/settings/hooks/useSaveRequest';
 import { useUnsavedChangesGuard } from '@/features/settings/hooks/useUnsavedChangesGuard';
 import '@/features/settings/styles/settings-board.css';
 
@@ -24,8 +24,7 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
   const [schedule, setSchedule] = useState<ScheduleState>(initialSchedule);
   const [isEnabled, setIsEnabled] = useState(initialSchedule.isEnabled);
   const [time, setTime] = useState(initialSchedule.time);
-  const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
+  const { isSaving, errorMessage, save } = useSaveRequest();
   const showNotice = useAppStore((state) => state.showNotice);
   const dismissNotice = useAppStore((state) => state.dismissNotice);
 
@@ -47,19 +46,13 @@ export const ScheduleControl = ({ initialSchedule }: ScheduleControlProps) => {
   const handleSubmit = async (event: SubmitEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     if (!canSave) return;
-    setIsSaving(true);
-    setErrorMessage('');
-    try {
-      const stored = await saveSchedule({ isEnabled, time });
-      setSchedule(stored);
-      setIsEnabled(stored.isEnabled);
-      setTime(stored.time);
-      showNotice({ kind: 'success', title: 'Schedule saved', text: describeSchedule(stored) });
-    } catch (error) {
-      setErrorMessage(describeError(error));
-    } finally {
-      setIsSaving(false);
-    }
+    const outcome = await save(() => saveSchedule({ isEnabled, time }));
+    if (!outcome.isSaved) return;
+    const { value: stored } = outcome;
+    setSchedule(stored);
+    setIsEnabled(stored.isEnabled);
+    setTime(stored.time);
+    showNotice({ kind: 'success', title: 'Schedule saved', text: describeSchedule(stored) });
   };
 
   return (

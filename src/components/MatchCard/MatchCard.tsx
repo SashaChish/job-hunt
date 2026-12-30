@@ -7,6 +7,7 @@ import { StatusControl } from './StatusControl';
 import './match-card.css';
 
 interface MatchCardProps {
+  roleKey: string;
   match: Match;
   roleStatus: RoleStatus | undefined;
   isSaving: boolean;
@@ -16,6 +17,7 @@ interface MatchCardProps {
 }
 
 export const MatchCard = ({
+  roleKey,
   match,
   roleStatus,
   isSaving,
@@ -25,7 +27,7 @@ export const MatchCard = ({
 }: MatchCardProps) => {
   const { title, company, links } = match;
   return (
-    <article className="match-card">
+    <article className="match-card" data-role-key={roleKey}>
       <div className="match-card-head">
         <span className="match-card-title">{title}</span>
         <span className="match-card-company">{company}</span>
