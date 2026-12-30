@@ -69,6 +69,11 @@
   margin-top: var(--space-4);
 }
 
+.search-board-note {
+  width: max-content;
+  max-width: 150px;
+}
+
 .search-board-message {
   display: block;
   color: var(--critical);

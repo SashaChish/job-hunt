@@ -1,6 +1,6 @@
 import type { Status } from '@/core/constants/statuses';
 import type { RoleStatus } from '@/core/schemas/roleStatus';
-import { NoteField } from '@/components/NoteField/NoteField';
+import { NoteEditor } from '@/components/NoteEditor/NoteEditor';
 import { StatusSelect } from '@/components/StatusSelect/StatusSelect';
 import './status-control.css';
 
@@ -22,7 +22,7 @@ export const StatusControl = ({
   onNoteSave,
 }: StatusControlProps) => (
   <div className="status-control">
-    <div>
+    <span className="status-control-status">
       <span className="status-control-label" aria-hidden="true">
         Status
       </span>
@@ -32,8 +32,16 @@ export const StatusControl = ({
         isSaving={isSaving}
         onStatusChange={onStatusChange}
       />
+    </span>
+    <div className="status-control-note">
+      <NoteEditor
+        label={`Note on ${roleTitle}`}
+        value={roleStatus?.note ?? ''}
+        isSaving={isSaving}
+        errorMessage={errorMessage}
+        onSave={onNoteSave}
+      />
     </div>
-    <NoteField label={`Note on ${roleTitle}`} value={roleStatus?.note ?? ''} onSave={onNoteSave} />
     <span className="status-control-message" role="status">
       {errorMessage}
     </span>

@@ -1,7 +1,7 @@
-.note-cell {
+.note-editor {
   display: block;
-  width: max-content;
-  max-width: 150px;
+  width: fit-content;
+  max-width: 100%;
   padding: 0;
   border: 0;
   background: none;
@@ -11,18 +11,18 @@
   cursor: pointer;
 }
 
-.note-cell-text {
+.note-editor-text {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
-.note-cell[data-empty] .note-cell-text {
+.note-editor[data-empty] .note-editor-text {
   color: var(--ink-secondary);
 }
 
-.note-cell-dialog {
+.note-editor-dialog {
   width: min(480px, calc(100vw - 2 * var(--space-5)));
   margin: auto;
   padding: var(--space-5);
@@ -34,29 +34,29 @@
   font-size: var(--font-size-4);
 }
 
-.note-cell-dialog::backdrop {
+.note-editor-dialog::backdrop {
   background: var(--scrim);
 }
 
-.note-cell-form {
+.note-editor-form {
   display: grid;
   gap: var(--space-4);
 }
 
-.note-cell-heading {
+.note-editor-heading {
   margin: 0;
   font-size: var(--font-size-5);
   font-weight: var(--font-weight-bold);
 }
 
-.note-cell-input {
+.note-editor-input {
   height: auto;
   padding: var(--space-3);
   line-height: 1.5;
   resize: vertical;
 }
 
-.note-cell-actions {
+.note-editor-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);

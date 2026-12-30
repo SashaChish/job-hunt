@@ -40,6 +40,12 @@
     break-inside: avoid;
   }
 
+  body .page .match-card-actions {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
   summary {
     break-after: avoid;
   }

@@ -1,8 +1,7 @@
 import type { Status } from '@/core/constants/statuses';
 import type { RoleStatus } from '@/core/schemas/roleStatus';
 import type { Match } from '@/core/schemas/daySchema';
-import { formatLongDate } from '@/core/utils/formatDate';
-import { formatCvMatch, formatSalary, formatWorkMode } from '@/core/utils/formatRole';
+import { matchFacts } from '@/core/utils/formatRole';
 import { JobLinkList } from '@/components/JobLinks/JobLinkList';
 import { StatusControl } from './StatusControl';
 import './match-card.css';
@@ -24,27 +23,19 @@ export const MatchCard = ({
   onStatusChange,
   onNoteSave,
 }: MatchCardProps) => {
-  const { title, company, notes, links, posted_on: postedOn } = match;
+  const { title, company, links } = match;
   return (
     <article className="match-card">
-      <div>
-        <div className="match-card-head">
-          <span className="match-card-title">{title}</span>
-          <span className="match-card-company">{company}</span>
-        </div>
-        <ul className="match-card-facts">
-          <li>{links.map(([board]) => board).join(', ')}</li>
-          <li>{formatWorkMode(match.work_mode, match.cities)}</li>
-          <li>{formatSalary(match.contracts)}</li>
-          {postedOn !== null && <li>posted {formatLongDate(postedOn)}</li>}
-          <li>CV match {formatCvMatch(match)}</li>
-          {notes.map((note, index) => (
-            <li key={`${index}:${note}`}>{note}</li>
-          ))}
-        </ul>
+      <div className="match-card-head">
+        <span className="match-card-title">{title}</span>
+        <span className="match-card-company">{company}</span>
       </div>
-      <div>
-        <JobLinkList links={links} />
+      <ul className="match-card-facts">
+        {matchFacts(match).map((fact, index) => (
+          <li key={`${index}:${fact}`}>{fact}</li>
+        ))}
+      </ul>
+      <div className="match-card-actions">
         <StatusControl
           roleTitle={title}
           roleStatus={roleStatus}
@@ -53,6 +44,7 @@ export const MatchCard = ({
           onStatusChange={onStatusChange}
           onNoteSave={onNoteSave}
         />
+        <JobLinkList links={links} />
       </div>
     </article>
   );

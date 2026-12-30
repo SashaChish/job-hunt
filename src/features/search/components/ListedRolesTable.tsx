@@ -1,5 +1,5 @@
 import { JobLinkList } from '@/components/JobLinks/JobLinkList';
-import { NoteCell } from '@/components/NoteCell/NoteCell';
+import { NoteEditor } from '@/components/NoteEditor/NoteEditor';
 import { SortHeader } from '@/components/SortHeader/SortHeader';
 import { StatusSelect } from '@/components/StatusSelect/StatusSelect';
 import type { Status } from '@/core/constants/statuses';
@@ -89,13 +89,15 @@ export const ListedRolesTable = ({
               </span>
             </td>
             <td>
-              <NoteCell
-                label={`Note on ${row.title}`}
-                value={roleStatuses[row.key]?.note ?? ''}
-                isSaving={savingKeys.has(row.key)}
-                errorMessage={errors[row.key] ?? ''}
-                onSave={(note) => onNoteSave(row.key, note)}
-              />
+              <div className="search-board-note">
+                <NoteEditor
+                  label={`Note on ${row.title}`}
+                  value={roleStatuses[row.key]?.note ?? ''}
+                  isSaving={savingKeys.has(row.key)}
+                  errorMessage={errors[row.key] ?? ''}
+                  onSave={(note) => onNoteSave(row.key, note)}
+                />
+              </div>
             </td>
             <td>
               <JobLinkList links={row.links} />
