@@ -7,6 +7,7 @@ The page of one day, `/day/YYYY-MM-DD`: the report of that day with the roles it
 - Printing is the browser's print dialog, so a PDF is made on demand and no file is kept.
 - The roles dropped by the title rule come last, in their own groups: they are the most and say the least.
 - A role dropped before the search rules last changed is listed as dropped again only when the run opens its job page: thousands of old drops would bury the day.
+- The notes of the boards read are in their rows of the Boards table only, because a note belongs beside the numbers it explains. The notices at the top are for a report or statuses that cannot be read.
 
 ## Traps
 

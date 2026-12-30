@@ -93,9 +93,6 @@ export const foldDay = (date: string, runs: readonly RunOfADay[]): Day => {
     other_titles: runs.reduce((total, { otherTitles }) => total + otherTitles, 0),
     checked: runs.reduce((total, { checked }) => total + checked, 0),
     boards: inBoardOrder([...boards.values()]),
-    warnings: (latestRead?.boards ?? []).flatMap(({ name, notes }) =>
-      notes.map((note) => `${name}: ${note}`),
-    ),
     unread: [...(latestRead?.unread ?? [])],
     updated: lastEnd === undefined ? '' : formatClockTime(lastEnd),
   };

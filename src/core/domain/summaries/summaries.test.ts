@@ -33,7 +33,6 @@ describe('summarizeDay', () => {
       otherTitles: 40,
       boardsRead: 1,
       boardsUnread: 1,
-      warnings: 0,
     });
   });
 

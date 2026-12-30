@@ -130,7 +130,7 @@ describe('foldDay', () => {
     ]);
   });
 
-  it('takes the warnings and the boards that could not be read from the latest run that read any board', () => {
+  it('takes the boards that could not be read from the latest run that read any board', () => {
     const nfj = { name: 'No Fluff Jobs', listings: 19, fresh: 1, notes: ['a page was unreadable'] };
     const unread = [{ board: 'theprotocol.it', reason: '403' }];
 
@@ -138,14 +138,12 @@ describe('foldDay', () => {
       run({ boards: [nfj], unread }),
       run({ id: 2, startedAt: at(14), endedAt: at(14, 3) }),
     ]);
-    expect(withLaterBareRun.warnings).toEqual(['No Fluff Jobs: a page was unreadable']);
     expect(withLaterBareRun.unread).toEqual(unread);
 
     const withLaterRead = foldDay('2026-12-15', [
       run({ boards: [nfj], unread }),
       run({ id: 2, startedAt: at(14), endedAt: at(14, 3), boards: [nfj] }),
     ]);
-    expect(withLaterRead.warnings).toEqual(['No Fluff Jobs: a page was unreadable']);
     expect(withLaterRead.unread).toEqual([]);
   });
 

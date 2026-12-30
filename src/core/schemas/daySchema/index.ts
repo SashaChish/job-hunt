@@ -52,7 +52,6 @@ export const daySchema = z.object({
   other_titles: z.number(),
   checked: z.number(),
   boards: z.array(boardSchema),
-  warnings: z.array(z.string()),
   unread: z.array(unreadBoardSchema),
   updated: z.string(),
 });

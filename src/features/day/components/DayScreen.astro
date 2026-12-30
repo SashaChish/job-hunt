@@ -81,17 +81,6 @@ const summary =
 
   {day !== null && (
     <Fragment>
-      {day.warnings.length > 0 && (
-        <ul class="notice-list">
-          {day.warnings.map((warning) => (
-            <li class="notice">
-              <WarningIcon />
-              <span>{warning}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-
       <DayMatches day={day} roleStatuses={roleStatuses} />
 
       {day.rejected.length > 0 && (

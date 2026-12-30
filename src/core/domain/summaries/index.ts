@@ -11,7 +11,6 @@ export interface DaySummary {
   otherTitles: number;
   boardsRead: number;
   boardsUnread: number;
-  warnings: number;
 }
 
 const sum = (counts: Iterable<number>): number =>
@@ -28,7 +27,6 @@ export const summarizeDay = (day: DayHead, rejectedCounts: RejectedCounts): DayS
     otherTitles: day.other_titles,
     boardsRead: day.boards.length,
     boardsUnread: day.unread.length,
-    warnings: day.warnings.length,
   };
 };
 

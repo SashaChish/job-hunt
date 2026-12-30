@@ -160,7 +160,6 @@ const FOLDED_DAY: Day = {
     { name: 'No Fluff Jobs', listings: 19, fresh: 1, notes: ['a page was unreadable'] },
     { name: 'Ashby', listings: 12, fresh: 3, notes: ['slow'] },
   ],
-  warnings: ['Ashby: slow'],
   unread: [],
   updated: clockTimeOf('2026-12-15T14:03:00+01:00'),
 };
@@ -478,7 +477,7 @@ describe('loadDayHeads and loadDay', () => {
     expect(await loadDay(database.pool, OWNER_ID, '2026-12-16')).toBeNull();
   });
 
-  it('give the report the warnings and the boards that could not be read of its latest run', async () => {
+  it('give the report the boards with their notes, and the boards that could not be read, of its latest run', async () => {
     await emptyTables(database.pool);
     await insertRun(database.pool, {
       day: '2026-12-15',
@@ -495,7 +494,6 @@ describe('loadDayHeads and loadDay', () => {
         { name: 'No Fluff Jobs', listings: 19, fresh: 1, notes: ['a page was unreadable'] },
         { name: 'Ashby', listings: 10, fresh: 1, notes: [] },
       ],
-      warnings: ['No Fluff Jobs: a page was unreadable'],
       unread: [{ board: 'theprotocol.it', reason: 'HTTPError: 403' }],
     };
 
