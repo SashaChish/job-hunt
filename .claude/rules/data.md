@@ -64,7 +64,7 @@ What one file cannot show: what must change together, and what belongs to whom.
 - The scheduler (src/server/crawl/scheduler/) claims a day with one UPDATE, so that two instances cannot start the same crawl.
 - A request from another site cannot change anything, and a new endpoint keeps it so: a state change is POST only, and no endpoint sets CORS headers.
 - CRAWL_TOKEN guards only the two crawl endpoints, checked in constant time in src/server/crawl/crawlAccess/. With no token configured they answer 503.
-- A new endpoint reads its body and answers with the helpers of src/server/http.ts, and its call in src/core/requests decides by the response code and validates the answer with Zod.
+- A new endpoint reads its body with parseJsonBody and answers with the helpers of src/server/http.ts. Its call in src/core/requests is postForData when it refuses on given codes with the server's message, else it decides by the response code and validates the answer with Zod as postForData does.
 
 ## Tests
 
