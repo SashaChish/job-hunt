@@ -34,7 +34,7 @@ Nothing else is. A fix, a refactor, a restyle, a rename and a new component are 
 
 ## What stays out
 
-- What the code, a test, a hook or a config file shows: a behaviour, the files of a folder, the folder tree, the props of a component, the body of an endpoint, the rules of a linter.
+- What the code, a test, a hook or a config file shows.
 - The history of the project: what a session did, what was done step by step, what an earlier version was, what was weighed before a choice. git has it.
 - A reason that is guessed. A decision is written with its reason only where the code, a commit or the owner gave it.
 - Versions of packages.
@@ -43,4 +43,5 @@ Nothing else is. A fix, a refactor, a restyle, a rename and a new component are 
 
 - Short sentences in the present tense, as in the other files of the project.
 - One line a fact, in every file: the fact, and its reason where the reason is known. A page in docs may hold a table.
+- A rule gives the direction and names the file to open for the rest: what that file shows is not written out, not even to prevent a wrong edit.
 - No date and no commit hash, in any file: a doc describes the project as it is.
