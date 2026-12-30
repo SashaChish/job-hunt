@@ -55,17 +55,9 @@ const appendNotice = (text: string): void => {
   tooltip.append(row);
 };
 
-const appendPlain = (line: string): void => {
-  const row = document.createElement('div');
-  row.textContent = line;
-  tooltip.append(row);
-};
-
-const appendLine = (line: string, index: number, isPlain: boolean): void => {
+const appendLine = (line: string, index: number): void => {
   if (index === 0) {
     appendCategory(line);
-  } else if (isPlain) {
-    appendPlain(line);
   } else if (VALUE_LEAD.test(line)) {
     appendValue(line);
   } else {
@@ -77,8 +69,7 @@ const showTooltip = (target: HTMLElement): void => {
   const lines = (target.dataset.tooltip ?? '').split(ROW_SEPARATOR);
   (target.closest<HTMLElement>(':popover-open') ?? document.body).append(tooltip);
   tooltip.replaceChildren();
-  const isPlain = target.dataset.tooltipPlain !== undefined;
-  lines.forEach((line, index) => appendLine(line, index, isPlain));
+  lines.forEach(appendLine);
   tooltip.hidden = false;
 
   const targetBox = target.getBoundingClientRect();

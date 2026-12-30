@@ -78,14 +78,12 @@ describe('run text', () => {
         when: 'yesterday at 13:54',
         outcome: 'interrupted',
         detail: '',
-        tooltip: 'Did not finish yesterday at 13:54',
       },
       {
         key: '2026-12-14T09:00:00+01:00 7',
         when: '2 days ago at 09:00',
         outcome: 'failed',
         detail: 'why.',
-        tooltip: 'Failed 2 days ago at 09:00|why.',
       },
     ]);
     expect(new Set(rows.map(({ key }) => key)).size).toBe(rows.length);

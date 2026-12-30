@@ -11,8 +11,7 @@
   gap: var(--space-2) var(--space-4);
 }
 
-.run-card-state,
-.last-runs-state {
+.run-card-state {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -69,9 +68,9 @@
 
 .last-runs-list {
   display: grid;
-  grid-template-columns: max-content max-content minmax(0, 1fr);
-  column-gap: var(--space-3);
-  margin: 0 calc(-1 * var(--space-2));
+  grid-template-columns: max-content max-content max-content minmax(0, 1fr);
+  column-gap: var(--space-2);
+  margin: 0;
   padding: 0;
   font-size: var(--font-size-3);
   list-style: none;
@@ -82,21 +81,44 @@
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   align-items: center;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-2);
-}
-
-.last-runs-row:hover {
-  background: var(--hover-wash);
+  min-height: var(--space-6);
 }
 
 .last-runs-when {
+  padding-left: var(--space-2);
   color: var(--ink-secondary);
   white-space: nowrap;
 }
 
+.last-runs-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: end;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-2);
+  background: none;
+  color: var(--ink-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.last-runs-toggle:hover {
+  background: var(--hover-wash);
+  color: var(--ink);
+}
+
+.last-runs-chevron {
+  transition: transform var(--frame-duration) var(--frame-easing);
+}
+
+.last-runs-toggle[aria-expanded='true'] .last-runs-chevron {
+  transform: rotate(180deg);
+}
+
 .last-runs-detail {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  grid-column: 2 / -1;
+  margin: 0 0 var(--space-2);
+  color: var(--ink-secondary);
 }

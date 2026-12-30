@@ -2,14 +2,12 @@ import type { SnackbarMessage } from '@/core/schemas/snackbarSchema';
 import { ROUTES } from '@/core/constants/routes';
 import type { RunOutcome, RunRecord, RunState, RunStatus } from '@/core/schemas/runSchema';
 import { calendarDaysSince, formatTimeAgo } from '@/core/utils/formatDate';
-import { RUN_OUTCOME_LABELS } from '@/features/dashboard/constants';
 
 export interface RunHistoryRow {
   readonly key: string;
   readonly when: string;
   readonly outcome: RunOutcome;
   readonly detail: string;
-  readonly tooltip: string;
 }
 
 const clock = (moment: string): string =>
@@ -79,21 +77,14 @@ const shownOutcome = (run: RunRecord, state: RunState, isNewest: boolean): RunOu
   return state;
 };
 
-const TOOLTIP_ROW_SEPARATOR = '|';
-
 export const toRunHistory = (status: RunStatus): readonly RunHistoryRow[] => {
   const now = new Date(status.now);
   return status.runs.map((run, index) => {
-    const when = formatRunMoment(run.started_at, now);
-    const outcome = shownOutcome(run, status.state, index === 0);
-    const detail = sentence(run.detail);
-    const heading = `${RUN_OUTCOME_LABELS[outcome]} ${when}`;
     return {
       key: `${run.started_at} ${run.pid}`,
-      when,
-      outcome,
-      detail,
-      tooltip: detail === '' ? heading : `${heading}${TOOLTIP_ROW_SEPARATOR}${detail}`,
+      when: formatRunMoment(run.started_at, now),
+      outcome: shownOutcome(run, status.state, index === 0),
+      detail: sentence(run.detail),
     };
   });
 };
