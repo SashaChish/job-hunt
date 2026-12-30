@@ -12,6 +12,7 @@ paths:
 The rule of the interface of this project, beyond the global React and TypeScript rules in ~/.claude/rules/react-ts-standards.md. Read that file before the script block of an .astro file is changed. .claude/rules/placement.md says where a new part goes.
 
 - In a .astro file the props type is called Props, and the component is imported as the default export with the .astro extension. The screen is the one exception: a page imports it from the index.ts of its feature, never from a file deeper inside.
+
 - An island receives its props as JSON from the .astro file: an id and plain data, never a Zod schema or a class instance.
 - State that several pages share is one zustand store with slices, in src/core/state: useAppStore in index.ts, built by createAppStore out of the slices, one file per slice. A slice holds its state and the actions that change it, written with set and get. A consumer reads with a selector, one value per selector, as useAppStore((state) => state.notice), and acts with an action of the store: by selector in a component, with useAppStore.getState().action() outside one. There is no reducer, no event type and no helper around set. The state of one component stays in useState.
 - The store takes its storage as a parameter and validates with Zod what it reads back, so a test hands it a fake storage. It is created with the curried create<State>()(...), which needs no type assertion.

@@ -23,10 +23,6 @@ export type TickOutcome =
   | { readonly kind: 'not due' | 'claimed by another instance' | 'started' | 'conflict' }
   | { readonly kind: 'failed'; readonly message: string };
 
-/**
- * The day stays claimed, so a start that fails is not tried again every 30 seconds; a run it opened
- * shows the reason.
- */
 export const describeTickOutcome = (outcome: TickOutcome): string | null => {
   switch (outcome.kind) {
     case 'not due':
@@ -82,20 +78,25 @@ export const startDueCrawl = async ({
 
 declare global {
   var jobhuntScheduler: NodeJS.Timeout | undefined;
+  var jobhuntAwake: AwakeWindow | null | undefined;
 }
 
-/** A reload of the dev server makes this module anew, so the timer is kept on globalThis. */
+let isArmed = false;
+
 export const ensureScheduler = (
   pool: () => Pool,
   userId: () => string,
   access: () => CrawlAccess,
 ): void => {
-  if (globalThis.jobhuntScheduler !== undefined) return;
-  let awake: AwakeWindow | null = null;
+  if (isArmed) return;
+
+  isArmed = true;
+  clearTimeout(globalThis.jobhuntScheduler);
+  let awake = globalThis.jobhuntAwake ?? null;
   const tick = async (): Promise<void> => {
     try {
       const moment = new Date();
-      awake = awakeWindowAt(awake, moment);
+      awake = globalThis.jobhuntAwake = awakeWindowAt(awake, moment);
       const outcome = await startDueCrawl({
         pool: pool(),
         userId: userId(),
@@ -110,7 +111,6 @@ export const ensureScheduler = (
       console.error(`The scheduled crawl could not be started: ${describeProblem(error)}`);
     }
   };
-  // The timer is noted before the first tick: the tick asks for the pool, and asking for the pool starts the scheduler.
   globalThis.jobhuntScheduler = setInterval(() => void tick(), TICK_MS);
   void tick();
 };

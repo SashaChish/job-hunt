@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MIN_AWAKE_BEFORE_CRAWL_MS } from '@/core/constants/limits';
 import { localParts, momentOf } from '@/core/domain/scheduleRule';
 import { saveSchedule } from '@/server/db/schedules';
@@ -253,9 +253,10 @@ describe('describeTickOutcome', () => {
 });
 
 describe('ensureScheduler', () => {
-  it('starts one scheduler for a process, however often it is asked', async () => {
+  it('starts one scheduler for a making of the module, however often it is asked', async () => {
     await emptyTables(database.pool);
     globalThis.jobhuntScheduler = undefined;
+    globalThis.jobhuntAwake = undefined;
     let ticks = 0;
     const access = (): TickContext['access'] => {
       ticks += 1;
@@ -277,5 +278,38 @@ describe('ensureScheduler', () => {
     expect(ticks).toBe(1);
     clearInterval(timer);
     globalThis.jobhuntScheduler = undefined;
+    globalThis.jobhuntAwake = undefined;
+  });
+
+  it('arms the timer anew when the module is made again, and stops the one of before', async () => {
+    await emptyTables(database.pool);
+    globalThis.jobhuntScheduler = undefined;
+    globalThis.jobhuntAwake = undefined;
+    vi.useFakeTimers();
+    const ticks = { first: 0, remade: 0 };
+    const counted = (making: 'first' | 'remade') => (): TickContext['access'] => {
+      ticks[making] += 1;
+      return ACCESS;
+    };
+    const pool = (): Pool => database.pool;
+
+    try {
+      vi.resetModules();
+      const first = await import('./index');
+      first.ensureScheduler(pool, () => OWNER_ID, counted('first'));
+      vi.advanceTimersToNextTimer();
+
+      vi.resetModules();
+      const remade = await import('./index');
+      remade.ensureScheduler(pool, () => OWNER_ID, counted('remade'));
+      for (let tick = 0; tick < 3; tick += 1) vi.advanceTimersToNextTimer();
+
+      expect(ticks).toEqual({ first: 2, remade: 4 });
+    } finally {
+      clearInterval(globalThis.jobhuntScheduler);
+      globalThis.jobhuntScheduler = undefined;
+      globalThis.jobhuntAwake = undefined;
+      vi.useRealTimers();
+    }
   });
 });
