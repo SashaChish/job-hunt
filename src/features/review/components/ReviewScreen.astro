@@ -1,21 +1,17 @@
 ---
 import NoticeList from '@/components/NoticeList/NoticeList.astro';
-import { dataNotices } from '@/core/domain/dataNotices';
 import { toReviewQueue } from '@/core/domain/reviewQueue';
 import { summarizeRoles } from '@/core/domain/roleSummary';
-import { collectRoles } from '@/core/domain/roles';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { appDatabase } from '@/server/appDatabase';
-import { loadDayHeads } from '@/server/db/days';
-import { readRoleStatuses } from '@/server/db/roleStatuses';
+import { loadTrackedRoles } from '@/server/db/trackedRoles';
 import { currentUserId } from '@/server/db/users';
 import { ReviewSection } from './ReviewSection';
 
-const db = appDatabase();
-const userId = currentUserId();
-const [{ days, dayProblems }, { roleStatuses, unreadableKeys, problem: roleStatusesProblem }] =
-  await Promise.all([loadDayHeads(db, userId), readRoleStatuses(db, userId)]);
-const roles = collectRoles(days).filter(({ key }) => !unreadableKeys.includes(key));
+const { days, roles, roleStatuses, notices } = await loadTrackedRoles(
+  appDatabase(),
+  currentUserId(),
+);
 const { toReview } = summarizeRoles({ roles, roleStatuses });
 const reviewQueue = toReviewQueue({ toReview, latestDate: days[0]?.date, roleStatuses });
 ---
@@ -26,7 +22,7 @@ const reviewQueue = toReviewQueue({ toReview, latestDate: days[0]?.date, roleSta
     <p>Every listed role without a status, newest first, until it gets one.</p>
   </div>
 
-  <NoticeList notices={dataNotices({ dayProblems, roleStatusesProblem })} />
+  <NoticeList notices={notices} />
 
   <ReviewSection client:load cards={reviewQueue.cards} roleStatuses={reviewQueue.roleStatuses} />
 </BaseLayout>

@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { refuseCrawl } from '@/server/crawl/crawlAccess';
-import { jsonResponse, readJsonBody } from '@/server/http';
+import { jsonResponse, messageResponse, parseJsonBody } from '@/server/http';
 import { describeIssue } from '@/core/utils/errors';
 import { MAX_CRAWL_REQUEST_LENGTH } from '@/core/constants/limits';
 import { crawlStartRequestSchema } from '@/core/schemas/crawlSchema';
@@ -12,12 +12,10 @@ export const POST: APIRoute = async ({ request }) => {
   const refused = refuseCrawl(request);
   if (refused !== null) return refused;
 
-  const parsed = crawlStartRequestSchema.safeParse(
-    await readJsonBody(request, MAX_CRAWL_REQUEST_LENGTH),
-  );
+  const parsed = await parseJsonBody(request, crawlStartRequestSchema, MAX_CRAWL_REQUEST_LENGTH);
   if (!parsed.success)
-    return jsonResponse(
-      { message: `The body does not say how a crawl starts (${describeIssue(parsed.error)}).` },
+    return messageResponse(
+      `The body does not say how a crawl starts (${describeIssue(parsed.error)}).`,
       400,
     );
 
@@ -26,11 +24,11 @@ export const POST: APIRoute = async ({ request }) => {
     case 'started':
       return jsonResponse(started.crawl);
     case 'unknown':
-      return jsonResponse({ message: 'There is no such run for this account.' }, 404);
+      return messageResponse('There is no such run for this account.', 404);
     case 'not leased':
-      return jsonResponse({ message: 'This dashboard did not start this run.' }, 403);
+      return messageResponse('This dashboard did not start this run.', 403);
     case 'claimed':
-      return jsonResponse({ message: 'This run has started already.' }, 409);
+      return messageResponse('This run has started already.', 409);
     default: {
       const unhandled: never = started;
       throw new Error(`Unknown start of a crawl: ${JSON.stringify(unhandled)}`);

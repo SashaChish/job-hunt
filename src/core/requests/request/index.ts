@@ -51,3 +51,30 @@ export const readMessage = ({ data }: Answer): string | null => {
   const answer = messageSchema.safeParse(data);
   return answer.success ? answer.data.message : null;
 };
+
+interface DataRequest<Schema extends z.ZodType> {
+  route: string;
+  body: unknown;
+  schema: Schema;
+  refusedStatuses: readonly number[];
+  failedMessage: string;
+  unreadableMessage: string;
+}
+
+export const postForData = async <Schema extends z.ZodType>({
+  route,
+  body,
+  schema,
+  refusedStatuses,
+  failedMessage,
+  unreadableMessage,
+}: DataRequest<Schema>): Promise<z.output<Schema>> => {
+  const answer = await postJson(route, body);
+  if (refusedStatuses.includes(answer.status))
+    throw new Error(readMessage(answer) ?? failedMessage);
+  if (!isSuccessful(answer)) throw new Error(failedMessage);
+
+  const data = schema.safeParse(answer.data);
+  if (!data.success) throw new Error(unreadableMessage);
+  return data.data;
+};

@@ -1,5 +1,5 @@
 import type { APIContext, MiddlewareNext } from 'astro';
-import { isLocalHost, jsonResponse } from '@/server/http';
+import { isLocalHost, messageResponse } from '@/server/http';
 import { describeUnavailableDatabase } from '@/server/db/database';
 import { noteServerOrigin } from '@/server/crawl/serverOrigin';
 
@@ -45,6 +45,6 @@ export const onRequest = async (
     if (message === null) throw error;
     return asksForPage(request)
       ? new Response(noticePage(message), { status: 503, headers: HTML_HEADERS })
-      : jsonResponse({ message }, 503);
+      : messageResponse(message, 503);
   }
 };

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getJson, isSuccessful, postJson, readMessage } from './index';
+import { z } from 'zod';
+import { getJson, isSuccessful, postForData, postJson, readMessage } from './index';
 
 const stubFetch = (implementation: typeof fetch) => {
   const stub = vi.fn(implementation);
@@ -54,5 +55,49 @@ describe('request', () => {
     await expect(getJson('/api/run-status')).rejects.toThrow(
       'The dashboard could not reach its server.',
     );
+  });
+});
+
+const savedSchema = z.object({ key: z.string() });
+
+const saveKey = () =>
+  postForData({
+    route: '/api/status',
+    body: { key: 'a' },
+    schema: savedSchema,
+    refusedStatuses: [400, 409],
+    failedMessage: 'Not saved.',
+    unreadableMessage: 'Saved, but unreadable.',
+  });
+
+describe('postForData', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('resolves the answer read through the schema', async () => {
+    stubFetch(async () => Response.json({ key: 'a', extra: true }));
+
+    await expect(saveKey()).resolves.toEqual({ key: 'a' });
+  });
+
+  it('throws the message of a refusal, or the failed message when it has none', async () => {
+    stubFetch(async () => Response.json({ message: 'Changed in another tab.' }, { status: 409 }));
+    await expect(saveKey()).rejects.toThrow('Changed in another tab.');
+
+    stubFetch(async () => new Response(null, { status: 400 }));
+    await expect(saveKey()).rejects.toThrow('Not saved.');
+  });
+
+  it('throws the failed message for a status it does not refuse, whatever the body says', async () => {
+    stubFetch(async () => Response.json({ message: 'Internal detail.' }, { status: 500 }));
+
+    await expect(saveKey()).rejects.toThrow('Not saved.');
+  });
+
+  it('throws the unreadable message for an answer outside the schema', async () => {
+    stubFetch(async () => Response.json({ name: 'a' }));
+
+    await expect(saveKey()).rejects.toThrow('Saved, but unreadable.');
   });
 });
