@@ -44,7 +44,6 @@ A day is not a table: it is folded from the runs of that day that ended well, by
 |---|---|---|
 | `loadDayHeads(db, userId)` | every day without its filtered-out roles (`DayHead`), newest first | Dashboard, Review, Search, History |
 | `loadDay(db, userId, date)` | one date with everything | the Day page |
-| `adjacentDates(db, userId, date)` | the dates before and after with a run that ended well | the Day page |
 | `countRejectedByDayAndBoard(db, userId)` | how many roles each board filtered out on each day | History |
 | `searchRejections(db, userId, query)` | the filtered-out roles that match a query, at most `REJECTED_SEARCH_LIMIT`, with the count of all | GET /api/search/dropped |
 

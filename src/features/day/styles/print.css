@@ -21,8 +21,7 @@
   body .side-nav-scrim,
   body .snackbar-region,
   body .tooltip,
-  .page-nav a,
-  .print-button,
+  .day-actions,
   .status-control,
   .new-tab {
     display: none;

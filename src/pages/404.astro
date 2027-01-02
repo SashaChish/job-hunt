@@ -6,9 +6,12 @@ Astro.response.status = 404;
 ---
 
 <BaseLayout title="Not found" section={null}>
-  <div class="page-head">
+  <div class="page-head not-found">
+    <p class="not-found-code" aria-hidden="true">
+      404
+    </p>
     <h1>Not found</h1>
-    <p>There is no report for this address.</p>
+    <p>The page you are asking for does not exist, or you do not have access to it.</p>
     <ul class="page-nav">
       <li>
         <a href={ROUTES.dashboard}>Back to Dashboard</a>
@@ -16,3 +19,25 @@ Astro.response.status = 404;
     </ul>
   </div>
 </BaseLayout>
+
+<style is:global>
+  .page:has(.not-found) {
+    min-height: 100dvh;
+    align-content: center;
+    justify-items: center;
+    padding-block: var(--space-6);
+    text-align: center;
+  }
+
+  .not-found-code {
+    margin: 0 0 var(--space-4);
+    color: var(--ink);
+    font-size: var(--font-size-display);
+    font-weight: var(--font-weight-bold);
+    line-height: 1;
+  }
+
+  .not-found .page-nav {
+    justify-content: center;
+  }
+</style>

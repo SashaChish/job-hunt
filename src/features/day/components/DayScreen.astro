@@ -1,10 +1,9 @@
 ---
 import { Button } from '@/components/Button/Button';
 import { Card } from '@/components/Card/Card';
-import { ROUTES } from '@/core/constants/routes';
 import { appDatabase } from '@/server/appDatabase';
 import { readRoleStatuses } from '@/server/db/roleStatuses';
-import { adjacentDates, type TrackedDay } from '@/server/db/days';
+import { type TrackedDay } from '@/server/db/days';
 import { currentUserId } from '@/server/db/users';
 import { formatDayDate } from '@/core/utils/formatDate';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -12,8 +11,10 @@ import { ErrorNotice } from '@/components/ErrorNotice/ErrorNotice';
 import { WarningIcon } from '@/components/Icons/WarningIcon';
 import BoardsTable from './BoardsTable.astro';
 import { daySummary } from '@/features/day/utils/daySummary';
+import { backRouteOf } from '@/features/day/utils/backRoute';
 import DayMatches from './DayMatches.astro';
 import FilteredOutGroups from './FilteredOutGroups.astro';
+import '@/features/day/styles/day-screen.css';
 import '@/features/day/styles/print.css';
 
 interface Props {
@@ -24,32 +25,27 @@ const { tracked } = Astro.props;
 const { date, day, problem } = tracked;
 const db = appDatabase();
 const userId = currentUserId();
-const [{ older, newer }, { roleStatuses, problem: roleStatusesProblem }] = await Promise.all([
-  adjacentDates(db, userId, date),
-  readRoleStatuses(db, userId),
-]);
+const { roleStatuses, problem: roleStatusesProblem } = await readRoleStatuses(db, userId);
+const back = backRouteOf(Astro.request.headers.get('referer'), Astro.request.headers.get('host'));
 ---
 
 <BaseLayout title={`Shortlist of ${formatDayDate(date)}`} section="history">
-  <div class="page-head">
-    <h1>{formatDayDate(date)}</h1>
-    {day !== null && (
-      <p>
-        {daySummary(day).join(' ')} Updated at {day.updated}.
-      </p>
-    )}
-    <ul class="page-nav">
-      {older !== null && (
-        <li>
-          <a href={ROUTES.day(older)}>← {formatDayDate(older)}</a>
-        </li>
+  <div class="page-head day-head">
+    <div>
+      <h1>{formatDayDate(date)}</h1>
+      {day !== null && (
+        <p>
+          {daySummary(day).join(' ')} Updated at {day.updated}.
+        </p>
       )}
-      {newer !== null && (
-        <li>
-          <a href={ROUTES.day(newer)}>{formatDayDate(newer)} →</a>
-        </li>
-      )}
-      <li class="print-button" data-print>
+    </div>
+    <ul class="day-actions">
+      <li>
+        <Button href={back} variant="quiet">
+          Back
+        </Button>
+      </li>
+      <li data-print>
         <Button type="button" isDisabled={false}>
           Print this report
         </Button>

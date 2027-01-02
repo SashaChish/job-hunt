@@ -26,11 +26,12 @@ The rule of the interface of this project, beyond the global React and TypeScrip
 - A link to a job ad or a career page is ExternalLink (src/components/ExternalLink): it opens in a new tab with rel noopener noreferrer and the ↗ mark, and only when isHttpUrl (src/core/utils/httpUrl) accepts the address, because the addresses come from the boards and Astro does not block javascript: in href. Navigation inside the dashboard stays in the tab.
 - A form has one Save button and saves only when it is pressed. A control outside a form, such as a status or the switch of a board, saves on change, in its own pane and never beside a Save button.
 - A view has an address of its own and is left through a link, never through a tab that switches in place.
+- The actions of a page sit at the right of its head, never at the left.
 
 ## Look and colour
 
 - Every piece of UI looks like its Radix Themes counterpart (https://www.radix-ui.com/themes/docs): a card like Card, tabs like TabNav, a notice like Callout, a table like Table, a control like its control at size 2.
-- Font sizes and weights, radii, gaps, paddings and margins are tokens of the Radix scales in src/styles/tokens.css, never raw values: src/styles/radixScale.test.ts fails on any other, and a step that is missing is added there from the Radix scale.
+- Font sizes and weights, radii, gaps, paddings and margins are tokens of the Radix scales in src/styles/tokens.css, never raw values: src/styles/radixScale.test.ts fails on any other, and a step that is missing is added there from the Radix scale. The one size beyond the scale is `--font-size-display`, six times its largest step, because the owner wants the code of the Not found page big.
 - A component styles with the roles of src/styles/tokens.css only, never with a colour value: it is the only file with one, and pnpm stylelint and src/styles/tokens.test.ts fail on any other. The roles, the contrast floors and the steps to add one are in docs/theme.md.
 - A state is never shown by colour alone: it also has an icon, a label or a bolder weight.
 - Text never takes a series colour. The status colours --critical and --warning are fixed and never a palette tone.
@@ -42,6 +43,7 @@ The rule of the interface of this project, beyond the global React and TypeScrip
 - A class in the stylesheet of a component starts with the kebab-case name of a component file in its folder, as side-nav-link. A class in the styles folder of a page starts with the page name or the name of one of its components, as search-filters.
 - A state is a data attribute (data-open, data-kind, data-state), never a class such as is-open.
 - A class is styled by one stylesheet only; only the classes of src/styles/global.css are restyled elsewhere, in context. global.css sits in the layers base and shared, so a rule of a component, of a page or of an Astro style block wins over it without a longer selector. src/styles/classNames.test.ts fails on a class that breaks these rules.
+- The style block of an .astro file is scoped to the elements of that file, and stylelint refuses :global(): a rule there for the element of another file, such as the page frame of BaseLayout, goes in a block with is:global, as src/pages/404.astro does.
 
 ## Charts and print
 

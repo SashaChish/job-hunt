@@ -30,11 +30,6 @@ export interface DayHeads {
   dayProblems: DayProblem[];
 }
 
-export interface AdjacentDates {
-  older: string | null;
-  newer: string | null;
-}
-
 const boardSchema = z.object({
   name: z.string(),
   listings: z.number().int(),
@@ -248,28 +243,6 @@ export const loadDay = async (
   );
   const runs = z.array(runRowSchema).parse(rows);
   return runs.length === 0 ? null : track(date, () => foldWholeDay(date, runs));
-};
-
-const nearestDateSchema = z.object({ day: z.string().nullable() });
-
-export const adjacentDates = async (
-  db: Queryable,
-  userId: string,
-  date: string,
-): Promise<AdjacentDates> => {
-  const nearest = async (sql: string): Promise<string | null> => {
-    const { rows } = await db.query(sql, [userId, date]);
-    return nearestDateSchema.parse(rows[0]).day;
-  };
-  const [older, newer] = await Promise.all([
-    nearest(
-      "select max(day) as day from runs where user_id = $1 and outcome = 'ok' and day < $2::date",
-    ),
-    nearest(
-      "select min(day) as day from runs where user_id = $1 and outcome = 'ok' and day > $2::date",
-    ),
-  ]);
-  return { older, newer };
 };
 
 const rejectedCountSchema = z.object({

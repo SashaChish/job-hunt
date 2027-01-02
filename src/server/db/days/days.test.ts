@@ -5,7 +5,6 @@ import { collectRoles } from '@/core/domain/roles';
 import { summarizeBoardYield, summarizeDay } from '@/core/domain/summaries';
 import { dayHeadSchema, type Day, type Rejected } from '@/core/schemas/daySchema';
 import {
-  adjacentDates,
   countRejectedByDayAndBoard,
   isCalendarDate,
   loadDay,
@@ -252,28 +251,6 @@ describe('the reads of the pages, on three days of runs', () => {
       },
       { name: 'Ashby', listings: 12, newPostings: 3, filteredOut: 5, matches: 1, problem: null },
     ]);
-  });
-
-  it('gives the nearest dates with a run that ended well on either side', async () => {
-    await seedHistory();
-    await insertRun(database.pool, {
-      day: '2026-12-18',
-      startedAt: '2026-12-18T09:00:00+01:00',
-      outcome: 'failed',
-    });
-
-    expect(await adjacentDates(database.pool, OWNER_ID, '2026-12-15')).toEqual({
-      older: '2026-12-14',
-      newer: '2026-12-17',
-    });
-    expect(await adjacentDates(database.pool, OWNER_ID, '2026-12-14')).toEqual({
-      older: null,
-      newer: '2026-12-15',
-    });
-    expect(await adjacentDates(database.pool, OWNER_ID, '2026-12-17')).toEqual({
-      older: '2026-12-15',
-      newer: null,
-    });
   });
 
   it('finds the filtered-out roles of every word, once per day, newest first', async () => {
